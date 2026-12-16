@@ -12,7 +12,8 @@
 </head>
 <body>
 <div class="holder">
-  <iframe id="car" src="index.html" width="760" height="620"></iframe>
+  <iframe id="car" width="760" height="620"></iframe>
+<script>document.getElementById("car").src = "index.html?t=" + Date.now();</script>
 </div>
 </body>
 </html>
