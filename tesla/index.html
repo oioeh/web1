@@ -333,9 +333,8 @@
     .news-row { padding: 7px 4px; }
     .tv-slot { height: 210px; }
   }
-  @media (max-height: 640px) and (min-width: 680px) {
-    .tomorrow-line { display: none; }
-    .sched-memo { display: none; }
+  @media (max-width: 900px) {
+    .week-grid { grid-template-columns: repeat(3, 1fr); }
   }
 </style>
 </head>
@@ -675,7 +674,7 @@ function renderKr(rows) {
           `<span class="stock-name">${KR_NAMES[d.itemCode] || d.stockName}</span>` +
           `<span class="sess-badge">${marketState === "OPEN" ? "장중" : marketState === "CLOSE" ? "장마감" : "휴장"}</span>` +
         `</div>` +
-        `<div class="stock-sub">전일 종가 ${fmtInt(prev)}원 · 전일대비 ${isFinite(signedChg) ? signOf(signedChg) + fmtInt(Math.abs(signedChg)) : "-"}</div>` +
+        `<div class="stock-sub">전일 ${fmtInt(prev)} · ${isFinite(signedChg) ? signOf(signedChg) + fmtInt(Math.abs(signedChg)) : "-"}</div>` +
       `</div>` +
       `<div class="stock-right">` +
         `<div class="stock-ratio ${cls}">${isFinite(signedRate) ? signOf(signedRate) + Math.abs(signedRate).toFixed(2) + "%" : "-"}</div>` +
@@ -792,6 +791,11 @@ function issueFromMarkdown(md) {
   return out;
 }
 
+function issueCap() {
+  const h = window.innerHeight || 800;
+  return Math.max(6, Math.min(15, Math.floor((h - 180) / 52)));
+}
+
 function renderIssues() {
   const box = document.getElementById("newsList");
   if (!issues.length) {
@@ -799,7 +803,7 @@ function renderIssues() {
     return;
   }
   box.innerHTML = "";
-  issues.slice(0, 15).forEach((it) => {
+  issues.slice(0, issueCap()).forEach((it) => {
     const meta = [];
     if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
     if (isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
@@ -914,6 +918,12 @@ refreshBtn.addEventListener("click", async () => {
 });
 
 /* ================= 시작 ================= */
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { renderIssues(); }, 250);
+});
+
 renderClock();
 renderSchedule();
 renderWeek();
