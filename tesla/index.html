@@ -723,7 +723,6 @@
         <div class="todo-input-row">
           <input type="text" class="todo-input" id="todoInput" placeholder="할 일을 입력하세요" autocomplete="off" />
           <button type="button" class="todo-add" id="todoAddBtn">+ 추가</button>
-          <button type="button" class="todo-mic" id="todoMicBtn" title="음성으로 추가">🎤</button>
         </div>
         <div class="todo-note" id="todoNote" hidden></div>
         <ul class="todo-list" id="todoList"></ul>
@@ -2028,12 +2027,11 @@ document.getElementById("postModalCopy").addEventListener("click", () => {
   }
 });
 
-/* ================= 오늘 할 일 (+ 음성 입력) ================= */
+/* ================= 오늘 할 일 ================= */
 const TODO_KEY = "tesla_todos_v1";
 const todoInput = document.getElementById("todoInput");
 const todoListEl = document.getElementById("todoList");
 const todoNoteEl = document.getElementById("todoNote");
-const todoMicBtn = document.getElementById("todoMicBtn");
 let todos = [];
 
 function todoToday() { return kstDateStr(0); }
@@ -2120,74 +2118,6 @@ todoInput.addEventListener("keydown", (e) => {
       todoInput.value = "";
       setTodoNote("");
     }
-  }
-});
-
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null;
-let recognizing = false;
-const MIC_UNSUPPORTED = "이 브라우저에서는 마이크 음성인식이 지원되지 않아 직접 입력해 주세요";
-
-function stopVoiceUi() {
-  recognizing = false;
-  todoMicBtn.classList.remove("listening");
-  todoMicBtn.textContent = "🎤";
-}
-
-todoMicBtn.addEventListener("click", () => {
-  if (recognizing && recognition) {
-    try { recognition.stop(); } catch (_) {}
-    return;
-  }
-  if (!SpeechRec) {
-    setTodoNote(MIC_UNSUPPORTED, true);
-    todoInput.focus();
-    return;
-  }
-  try {
-    recognition = new SpeechRec();
-    recognition.lang = "ko-KR";
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 1;
-    recognition.continuous = false;
-    recognition.onstart = () => {
-      recognizing = true;
-      todoMicBtn.classList.add("listening");
-      todoMicBtn.textContent = "⏹";
-      setTodoNote("듣고 있어요… 할 일을 말씀해 주세요", false);
-    };
-    recognition.onresult = (ev) => {
-      let said = "";
-      try { said = (ev.results[0][0].transcript || "").trim(); } catch (_) {}
-      if (!said) return;
-      todoInput.value = said;
-      addTodo(said);
-      todoInput.value = "";
-      setTodoNote(`추가했어요 · ${said}`, false);
-    };
-    recognition.onerror = (ev) => {
-      const code = ev && ev.error ? ev.error : "";
-      if (code === "not-allowed" || code === "service-not-allowed") {
-        setTodoNote("마이크 권한이 없어 음성인식을 쓸 수 없어요. 직접 입력해 주세요", true);
-      } else if (code === "audio-capture") {
-        setTodoNote("마이크를 찾지 못했어요. 직접 입력해 주세요", true);
-      } else if (code === "no-speech") {
-        setTodoNote("말씀이 들리지 않았어요. 다시 눌러 보세요", true);
-      } else if (code === "network") {
-        setTodoNote("음성인식 서버에 연결하지 못했어요. 직접 입력해 주세요", true);
-      } else if (code && code !== "aborted") {
-        setTodoNote(MIC_UNSUPPORTED, true);
-      }
-      stopVoiceUi();
-    };
-    recognition.onend = () => {
-      stopVoiceUi();
-      if (todoNoteEl.textContent === "듣고 있어요… 할 일을 말씀해 주세요") setTodoNote("");
-    };
-    recognition.start();
-  } catch (_) {
-    stopVoiceUi();
-    setTodoNote(MIC_UNSUPPORTED, true);
   }
 });
 
