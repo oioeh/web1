@@ -1385,6 +1385,8 @@ function renderStockRows() {
         watchlist = watchlist.filter((w) => (w.reutersCode || w.code) !== rc);
         saveWatchlist();
         renderStockRows();
+        const q = searchInput.value.trim();
+        if (q) searchStocks(q);
       });
     });
   }
