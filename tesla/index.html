@@ -741,6 +741,8 @@
         <div class="panel-head">
           <button type="button" class="panel-title" id="calFilterBtn" style="background:none;border:none;color:var(--text);padding:0;cursor:pointer;font-family:var(--font-sans);text-align:left" title="캘린더 표시 설정">📅 구글 캘린더</button>
           <div class="head-actions">
+            <button type="button" class="toggle-btn" id="addCalEvBtn" style="border-color:var(--accent);color:var(--accent)">➕ 일정</button>
+            <button type="button" class="toggle-btn" id="syncTopCalBtn" style="border-color:var(--accent);color:var(--accent)">🔄 동기화</button>
             <button type="button" class="toggle-btn" id="toggleCalBtn">▼ 달력</button>
           </div>
         </div>
@@ -820,6 +822,47 @@
       </section>
     </div>
   </main>
+</div>
+
+<div class="post-modal-backdrop" id="calAddModalBackdrop">
+  <div class="post-modal" style="max-width:420px">
+    <div class="post-modal-head">
+      <div class="post-modal-title">📅 새 일정 추가</div>
+      <span id="calAddStatus" style="font-size:12px;color:var(--accent)"></span>
+    </div>
+    <div class="post-modal-body" style="white-space:normal;display:flex;flex-direction:column;gap:10px">
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">캘린더</div>
+        <select id="calAddSelect" class="todo-input" style="width:100%"></select>
+      </div>
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">날짜</div>
+        <input type="date" id="calAddDate" class="todo-input" style="width:100%" />
+      </div>
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">제목</div>
+        <input type="text" id="calAddTitle" class="todo-input" style="width:100%" placeholder="예: 치과 예약, 회의" />
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="calAddAllDay" style="width:16px;height:16px" />
+        <label for="calAddAllDay" style="font-size:13px;cursor:pointer">종일 일정</label>
+      </div>
+      <div id="calAddTimeRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">시작</div>
+          <input type="time" id="calAddStart" class="todo-input" style="width:100%" value="10:00" />
+        </div>
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">종료</div>
+          <input type="time" id="calAddEnd" class="todo-input" style="width:100%" value="11:00" />
+        </div>
+      </div>
+    </div>
+    <div class="post-modal-foot" style="justify-content:space-between">
+      <button type="button" class="post-modal-close" id="calAddCancel">닫기</button>
+      <button type="button" class="todo-add" id="calAddSave" style="padding:7px 16px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
+    </div>
+  </div>
 </div>
 
 <div class="post-modal-backdrop" id="kidAttModalBackdrop">
@@ -2632,6 +2675,131 @@ todoInput.addEventListener("keydown", (e) => {
 });
 
 /* ================= 접기/펼치기 ================= */
+const syncTopCalBtn = document.getElementById("syncTopCalBtn");
+if (syncTopCalBtn) {
+  syncTopCalBtn.addEventListener("click", async () => {
+    const pin = getSavedPinToday();
+    if (!pin) {
+      showLock("4자리 PIN을 입력해 주세요");
+      return;
+    }
+    syncTopCalBtn.disabled = true;
+    syncTopCalBtn.textContent = "동기화 중…";
+    try {
+      const res = await fetch(`./calendar.enc.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("fetch_failed");
+      encryptedCache = await res.json();
+      decrypted = await decryptPayload(encryptedCache, pin);
+      renderCalFilterBar();
+      renderCalendar();
+      renderDayDetail();
+      syncTopCalBtn.textContent = "✓ 최신 반영";
+    } catch (_) {
+      syncTopCalBtn.textContent = "동기화 실패";
+    } finally {
+      syncTopCalBtn.disabled = false;
+      setTimeout(() => { syncTopCalBtn.textContent = "🔄 동기화"; }, 2000);
+    }
+  });
+}
+
+const calAddBackdrop = document.getElementById("calAddModalBackdrop");
+const calAddSelect = document.getElementById("calAddSelect");
+const calAddDate = document.getElementById("calAddDate");
+const calAddTitle = document.getElementById("calAddTitle");
+const calAddAllDay = document.getElementById("calAddAllDay");
+const calAddTimeRow = document.getElementById("calAddTimeRow");
+const calAddStart = document.getElementById("calAddStart");
+const calAddEnd = document.getElementById("calAddEnd");
+const calAddStatus = document.getElementById("calAddStatus");
+const calAddSaveBtn = document.getElementById("calAddSave");
+
+if (calAddAllDay) {
+  calAddAllDay.addEventListener("change", () => {
+    calAddTimeRow.style.display = calAddAllDay.checked ? "none" : "grid";
+  });
+}
+document.getElementById("addCalEvBtn").addEventListener("click", () => {
+  if (!decrypted) {
+    showLock("4자리 PIN을 입력해 주세요");
+    return;
+  }
+  const cals = decrypted.calendars || [];
+  calAddSelect.innerHTML = cals.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+  calAddDate.value = selectedDate || kstDateStr(0);
+  calAddTitle.value = "";
+  calAddAllDay.checked = false;
+  calAddTimeRow.style.display = "grid";
+  calAddStart.value = "10:00";
+  calAddEnd.value = "11:00";
+  calAddStatus.textContent = "";
+  calAddBackdrop.classList.add("show");
+  setTimeout(() => calAddTitle.focus(), 50);
+});
+document.getElementById("calAddCancel").addEventListener("click", () => {
+  calAddBackdrop.classList.remove("show");
+});
+calAddBackdrop.addEventListener("click", (e) => {
+  if (e.target === calAddBackdrop) calAddBackdrop.classList.remove("show");
+});
+calAddSaveBtn.addEventListener("click", async () => {
+  const title = calAddTitle.value.trim();
+  const dateStr = calAddDate.value || kstDateStr(0);
+  if (!title) { calAddTitle.focus(); return; }
+  const calId = calAddSelect.value;
+  const calObj = (decrypted.calendars || []).find((c) => c.id === calId) || {};
+  const allDay = calAddAllDay.checked;
+  const start = allDay ? "" : (calAddStart.value || "10:00");
+  const end = allDay ? "" : (calAddEnd.value || "11:00");
+  const pin = getSavedPinToday();
+  if (!decrypted.syncUrl || !pin) {
+    calAddStatus.textContent = "잠금 해제 필요";
+    return;
+  }
+  calAddSaveBtn.disabled = true;
+  calAddStatus.textContent = "저장 중…";
+  try {
+    const res = await fetch(decrypted.syncUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({
+        pin,
+        action: "create_event",
+        calendarId: calId,
+        calendarName: calObj.name || "",
+        date: dateStr,
+        allDay,
+        start,
+        end,
+        summary: title
+      })
+    });
+    const j = await res.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || "create_failed");
+    (decrypted.events || (decrypted.events = [])).push({
+      date: dateStr,
+      allDay,
+      start,
+      end,
+      summary: title,
+      location: "",
+      calId: calObj.id || "",
+      calName: calObj.name || "",
+      calColor: calObj.color || "#14b8a6"
+    });
+    selectedDate = dateStr;
+    const [yy, mm] = dateStr.split("-").map(Number);
+    viewYear = yy;
+    viewMonth = mm;
+    renderCalendar();
+    calAddBackdrop.classList.remove("show");
+  } catch (_) {
+    calAddStatus.textContent = "저장 실패";
+  } finally {
+    calAddSaveBtn.disabled = false;
+  }
+});
+
 const toggleNewsBtn = document.getElementById("toggleNewsBtn");
 const newsListEl = document.getElementById("newsList");
 const newsHeadEl = document.getElementById("newsHead");
