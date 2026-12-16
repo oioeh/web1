@@ -354,7 +354,7 @@
     white-space: nowrap;
     flex-shrink: 0;
   }
-  .sched-memo { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sched-memo { font-size: 10px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .sched-time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); }
   .sched-row.now .sched-time { color: var(--accent); font-weight: 600; }
   .empty { text-align: center; padding: 22px 12px; color: var(--muted); font-size: 13.5px; }
@@ -1635,9 +1635,9 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
         : "";
     const dimStyle = (status === "결석" || status === "휴강") ? "opacity:0.62;" : "";
     const rowClr = it.calColor || headClr;
-    return `<button type="button" class="sched-row${isNow ? " now" : ""}" data-kid-item="${it.id}" style="width:100%;text-align:left;cursor:pointer;color:var(--text);font-family:var(--font-sans);border:1px solid var(--border);border-left:3px solid ${escapeHtml(rowClr)};padding:5px 8px;${dimStyle}">` +
+    return `<button type="button" class="sched-row${isNow ? " now" : ""}" data-kid-item="${it.id}" style="width:100%;text-align:left;cursor:pointer;color:var(--text);font-family:var(--font-sans);border:1px solid var(--border);border-left:3px solid ${escapeHtml(rowClr)};padding:4px 7px;${dimStyle}">` +
       `<div class="sched-left"><div class="sched-info">` +
-        `<div class="sched-name" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
+        `<div class="sched-name" style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
           `<span style="${(status === "결석" || status === "휴강") ? "text-decoration:line-through;" : ""}">${escapeHtml(it.name)}</span>` +
           (status ? `<span class="now-tag" style="${statusStyle}">${escapeHtml(status)}</span>` : "") +
           (makeupBadge ? `<span class="now-tag" style="background:rgba(20,184,166,0.2);color:var(--accent)">${escapeHtml(makeupBadge)}</span>` : "") +
