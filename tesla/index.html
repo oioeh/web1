@@ -921,10 +921,13 @@ async function tryUnlock(pin, opts) {
     return true;
   } catch (e) {
     const badPin = String(e && e.name) === "OperationError";
-    if (quiet) {
+    if (badPin && quiet) {
       try { localStorage.removeItem(PIN_KEY); } catch (_) {}
-      showLock("저장된 잠금이 풀리지 않았어요. PIN을 다시 입력해 주세요.", true);
-    } else if (!navigator.onLine && !encryptedCache) {
+      showLock("저장된 PIN으로 열리지 않았어요. PIN을 다시 입력해 주세요.", true);
+    } else if (!badPin && quiet) {
+      /* 일정 파일을 못 받은 경우에는 저장된 PIN을 지우지 않고 다시 시도만 안내한다 */
+      showLock("일정을 불러오지 못했어요. 연결을 확인한 뒤 PIN을 다시 입력해 주세요.", true);
+    } else if (!badPin && !navigator.onLine && !encryptedCache) {
       setLockMessage("일정을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.", true);
     } else if (badPin) {
       lockCard.classList.add("shake");
@@ -2206,6 +2209,7 @@ showLock("4자리 PIN을 입력해 주세요");
   let saved = null;
   try { saved = localStorage.getItem(PIN_KEY); } catch (_) {}
   if (saved && /^[0-9]{4}$/.test(saved)) {
+    setLockMessage("잠금을 확인하는 중…", false);
     tryUnlock(saved, { quiet: true });
   }
 })();
