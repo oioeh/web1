@@ -325,83 +325,6 @@
     display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap;
   }
 
-  /* ---------- post modal ---------- */
-  .post-modal-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.72);
-    z-index: 999;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-  }
-  .post-modal-backdrop.show { display: flex; }
-  .post-modal {
-    width: 100%;
-    max-width: 680px;
-    max-height: 86vh;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-  }
-  .post-modal-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 12px 16px; border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
-  .post-modal-title {
-    font-size: 15px; font-weight: 700; line-height: 1.35;
-    min-width: 0; overflow: hidden; text-overflow: ellipsis;
-  }
-  .post-modal-close {
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 13px;
-    padding: 4px 10px;
-    border-radius: 8px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .post-modal-body {
-    padding: 14px 16px;
-    flex: 1; min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    scroll-behavior: smooth;
-    font-size: 14px;
-    line-height: 1.55;
-    overscroll-behavior: contain;
-  }
-  .post-modal-body > * + * { margin-top: 10px; }
-  .post-modal-body .post-text { white-space: pre-wrap; }
-  .post-modal-body img { width: 100%; height: auto; border-radius: 8px; display: block; }
-  .post-modal-body .post-note { font-size: 12.5px; color: var(--muted); }
-  .post-modal-foot {
-    padding: 10px 16px;
-    border-top: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    flex-shrink: 0;
-  }
-  .post-foot-btn {
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--accent);
-    font-family: var(--font-sans);
-    font-size: 12.5px;
-    padding: 5px 11px;
-    border-radius: 8px;
-    cursor: pointer;
-    white-space: nowrap;
-    text-decoration: none;
-    flex-shrink: 0;
-  }
-
   /* ---------- in-car compaction ---------- */
   @media (max-height: 760px) and (min-width: 680px) {
     .wrap { padding-top: 18px; }
@@ -484,20 +407,6 @@
       </section>
     </div>
   </main>
-</div>
-
-<div class="post-modal-backdrop" id="postModalBackdrop">
-  <div class="post-modal">
-    <div class="post-modal-head">
-      <div class="post-modal-title" id="postModalTitle">불러오는 중…</div>
-      <button type="button" class="post-modal-close" id="postModalClose">닫기</button>
-    </div>
-    <div class="post-modal-body" id="postModalBody"></div>
-    <div class="post-modal-foot">
-      <a class="post-foot-btn" id="postOriginalLink" href="#" target="_blank" rel="noopener noreferrer">원글 열기 ↗</a>
-      <button type="button" class="post-foot-btn" id="postModalCopy">주소 복사</button>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -895,11 +804,13 @@ function renderIssues() {
     if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
     if (isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
     if (it.time) meta.push(it.time);
-    const row = document.createElement("div");
+    const row = document.createElement("a");
     row.className = "news-row";
+    row.href = it.url;
+    row.target = "_blank";
+    row.rel = "noopener noreferrer";
     row.innerHTML = `<div class="news-title">${escapeHtml(it.title)}</div>` +
       (meta.length ? `<div class="news-meta">${escapeHtml(meta.join(" · "))}</div>` : "");
-    row.addEventListener("click", () => openPost(it));
     box.appendChild(row);
   });
 }
@@ -926,217 +837,6 @@ async function refreshIssues() {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-
-/* ================= 게시글 본문 ================= */
-function stripTagsToText(html) {
-  if (!html) return "";
-  const d = document.createElement("div");
-  d.innerHTML = html
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/?(p|div|li|tr)\b[^>]*>/gi, "\n");
-  const txt = d.textContent || "";
-  return txt
-    .replace(/\u00a0/g, " ")
-    .split("\n")
-    .map((s) => s.replace(/[ \t]+/g, " ").trim())
-    .filter(Boolean)
-    .join("\n");
-}
-
-function blocksFromContent(content) {
-  const blocks = [];
-  const re = /\[sTag\](\{[\s\S]*?\})\[\/sTag\]/g;
-  let pos = 0, m;
-  while ((m = re.exec(content))) {
-    const txt = stripTagsToText(content.slice(pos, m.start()));
-    if (txt) blocks.push({ type: "text", text: txt });
-    try {
-      const o = JSON.parse(m[1]);
-      if (o && o.q) {
-        if (o.m === "img") blocks.push({ type: "img", q: o.q });
-        else blocks.push({ type: "note", text: "[동영상·움짤] 아래 '원글 열기'에서 볼 수 있어요" });
-      }
-    } catch (_) {}
-    pos = re.lastIndex;
-  }
-  const tail = stripTagsToText(content.slice(pos));
-  if (tail) blocks.push({ type: "text", text: tail });
-  return blocks;
-}
-
-function blocksFromHtmlPage(html) {
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const holder = doc.querySelector("#vContent") || doc.querySelector("#content");
-  if (!holder) return [];
-  const blocks = [];
-  holder.querySelectorAll("script, style").forEach((n) => n.remove());
-  const imgs = holder.querySelectorAll("img");
-  const text = stripTagsToText(holder.innerHTML);
-  if (text) blocks.push({ type: "text", text });
-  imgs.forEach((img) => {
-    const src = img.getAttribute("src") || img.getAttribute("data-src") || "";
-    const q = src.match(/i\.aagag\.com\/o\/([A-Za-z0-9_-]+)/);
-    if (q) blocks.push({ type: "img", q: q[1] });
-    else if (src.indexOf("http") === 0) blocks.push({ type: "img", src });
-  });
-  return blocks;
-}
-
-function blocksFromMarkdown(md) {
-  const blocks = [];
-  const body = md.indexOf("Markdown Content:");
-  let text = body >= 0 ? md.slice(body + "Markdown Content:".length) : md;
-  text = text
-    .replace(/^Title:.*$/m, "")
-    .replace(/^URL Source:.*$/m, "")
-    .replace(/^Published Time:.*$/m, "");
-  const lines = text.split("\n");
-  let buf = [];
-  const flush = () => {
-    const t = buf.join("\n").trim();
-    if (t) blocks.push({ type: "text", text: t });
-    buf = [];
-  };
-  for (const line of lines) {
-    const s = line.trim();
-    if (!s) { flush(); continue; }
-    const img = s.match(/^!\[[^\]]*\]\((\S+)\)$/);
-    if (img) {
-      flush();
-      const q = img[1].match(/i\.aagag\.com\/o\/([A-Za-z0-9_-]+)/);
-      if (q) blocks.push({ type: "img", q: q[1] });
-      continue;
-    }
-    if (/^\[(home|issue beta|mirror|deal beta)\]/.test(s)) continue;
-    if (/ader\.naver\.com|aagag\.com\/issue\/notice/.test(s)) continue;
-    if (/^(LIVE VIEW|클립|공유|정치|신고|인기|광고|댓글|TOP|LIST)/.test(s)) { flush(); continue; }
-    buf.push(s);
-  }
-  flush();
-  return blocks;
-}
-
-function parsePost(raw) {
-  let title = "";
-  let blocks = [];
-  let via = "none";
-
-  const tm = raw.match(/AAGAG_AA\.title\s*=\s*("(?:[^"\\]|\\.)*")/);
-  if (tm) { try { title = JSON.parse(tm[1]); } catch (_) {} }
-  const cm = raw.match(/AAGAG_AA\.content\s*=\s*("(?:[^"\\]|\\.)*")/);
-  if (cm) {
-    let content = "";
-    try { content = JSON.parse(cm[1]); } catch (_) { content = ""; }
-    if (content) { blocks = blocksFromContent(content); via = "content-var"; }
-  }
-  if (!blocks.length) {
-    blocks = blocksFromHtmlPage(raw);
-    if (blocks.length) via = "html";
-  }
-  if (!blocks.length) {
-    blocks = blocksFromMarkdown(raw);
-    if (blocks.length) via = "markdown";
-  }
-  window.__dbg.post = { via, blocks: blocks.length, title, contentVar: !!cm };
-  return { title, blocks };
-}
-
-async function openPost(item) {
-  const bd = document.getElementById("postModalBackdrop");
-  const titleEl = document.getElementById("postModalTitle");
-  const bodyEl = document.getElementById("postModalBody");
-  const linkEl = document.getElementById("postOriginalLink");
-  const copyBtn = document.getElementById("postModalCopy");
-
-  titleEl.textContent = item.title || "게시글";
-  linkEl.href = item.url;
-  copyBtn.textContent = "주소 복사";
-  bodyEl.innerHTML = `<div class="empty">본문을 불러오는 중…</div>`;
-  bodyEl.scrollTop = 0;
-  bd.classList.add("show");
-
-  try {
-    const raw = await fetchAny(
-      item.url + "&r=" + Date.now(),
-      { "X-Return-Format": "html" },
-      25000,
-      (t) => /AAGAG_AA\.content/.test(t) || /Markdown Content:/.test(t) || /id="vContent"/.test(t),
-      "post"
-    );
-    const parsed = parsePost(raw);
-    if (parsed.title) titleEl.textContent = parsed.title;
-    if (!parsed.blocks.length) {
-      bodyEl.innerHTML = `<div class="empty">본문을 열지 못했어요. 아래 '원글 열기'로 바로 볼 수 있어요.</div>`;
-      return;
-    }
-    renderPostBlocks(bodyEl, parsed.blocks);
-  } catch (e) {
-    bodyEl.innerHTML = `<div class="empty">본문을 열지 못했어요. 아래 '원글 열기'로 바로 볼 수 있어요.</div>`;
-  }
-}
-
-function renderPostBlocks(bodyEl, blocks) {
-  bodyEl.innerHTML = "";
-  const frag = document.createDocumentFragment();
-  blocks.forEach((b) => {
-    if (b.type === "img") {
-      const img = document.createElement("img");
-      img.loading = "lazy";
-      img.alt = "이미지";
-      if (b.src) {
-        img.src = b.src;
-      } else {
-        img.src = "https://i.aagag.com/o/" + b.q + ".webp";
-        img.onerror = () => {
-          img.onerror = () => { img.style.display = "none"; };
-          img.src = "https://i.aagag.com/o/" + b.q + ".jpg";
-        };
-      }
-      frag.appendChild(img);
-    } else if (b.type === "note") {
-      const d = document.createElement("div");
-      d.className = "post-note";
-      d.textContent = b.text;
-      frag.appendChild(d);
-    } else {
-      const d = document.createElement("div");
-      d.className = "post-text";
-      d.textContent = b.text;
-      frag.appendChild(d);
-    }
-  });
-  bodyEl.appendChild(frag);
-  bodyEl.scrollTop = 0;
-}
-
-document.getElementById("postModalClose").addEventListener("click", () => {
-  document.getElementById("postModalBackdrop").classList.remove("show");
-});
-document.getElementById("postModalBackdrop").addEventListener("click", (e) => {
-  if (e.target.id === "postModalBackdrop") {
-    document.getElementById("postModalBackdrop").classList.remove("show");
-  }
-});
-document.getElementById("postModalCopy").addEventListener("click", () => {
-  const url = document.getElementById("postOriginalLink").href || "";
-  if (!url) return;
-  const done = () => { document.getElementById("postModalCopy").textContent = "✓ 복사됨"; };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(done).catch(() => {
-      const ta = document.createElement("textarea");
-      ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand("copy"); done(); } catch (_) {}
-      document.body.removeChild(ta);
-    });
-  } else {
-    const ta = document.createElement("textarea");
-    ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); done(); } catch (_) {}
-    document.body.removeChild(ta);
-  }
-});
 
 /* ================= 접기/펼치기 ================= */
 const toggleWeekBtn = document.getElementById("toggleWeekBtn");
