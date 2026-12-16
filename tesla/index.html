@@ -1096,6 +1096,26 @@ async function tryUnlock(pin, opts) {
   }
 }
 
+async function fetchLiveCalendarEvents() {
+  if (!decrypted || !decrypted.syncUrl) return false;
+  const pin = getSavedPinToday();
+  if (!pin) return false;
+  try {
+    const res = await fetch(decrypted.syncUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ pin, action: "fetch_events" })
+    });
+    const j = await res.json();
+    if (j && j.ok && Array.isArray(j.events)) {
+      decrypted.events = j.events;
+      renderCalendar();
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
 function onUnlocked() {
   viewYear = Number(kstDateStr(0).slice(0, 4));
   viewMonth = Number(kstDateStr(0).slice(5, 7));
@@ -1105,6 +1125,7 @@ function onUnlocked() {
   renderDayDetail();
   todos = loadTodos();
   renderTodos();
+  fetchLiveCalendarEvents();
   if (!document.hidden) {
     refreshQuotes();
     refreshFx();
@@ -2765,13 +2786,16 @@ if (syncTopCalBtn) {
     syncTopCalBtn.disabled = true;
     syncTopCalBtn.textContent = "동기화 중…";
     try {
-      const res = await fetch(`./calendar.enc.json?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) throw new Error("fetch_failed");
-      encryptedCache = await res.json();
-      decrypted = await decryptPayload(encryptedCache, pin);
-      renderCalFilterBar();
-      renderCalendar();
-      renderDayDetail();
+      const liveOk = await fetchLiveCalendarEvents();
+      if (!liveOk) {
+        const res = await fetch(`./calendar.enc.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error("fetch_failed");
+        encryptedCache = await res.json();
+        decrypted = await decryptPayload(encryptedCache, pin);
+        renderCalFilterBar();
+        renderCalendar();
+        renderDayDetail();
+      }
       syncTopCalBtn.textContent = "✓ 최신 반영";
     } catch (_) {
       syncTopCalBtn.textContent = "동기화 실패";
