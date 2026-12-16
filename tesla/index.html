@@ -761,13 +761,18 @@
           </div>
           <div class="cal-grid" id="calGrid"></div>
         </div>
-        <div class="day-detail-head" id="dayDetailHead">
-          <button type="button" class="detail-date" id="detailFilterBtn" style="background:none;border:none;color:var(--text);padding:0;cursor:pointer;font-family:var(--font-sans);text-align:left" title="상세 일정 캘린더 표시 설정"><span id="detailDateLabel">상세 일정</span></button>
-          <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
+        <div class="day-detail-head" id="dayDetailHead" style="flex-wrap:wrap;gap:6px">
+          <span class="detail-date">🎒 현서·현균 시간표</span>
+          <div style="display:flex;align-items:center;gap:4px">
+            <button type="button" class="cal-nav-btn active" data-kid-filter="전체">전체</button>
+            <button type="button" class="cal-nav-btn" data-kid-filter="현서">현서</button>
+            <button type="button" class="cal-nav-btn" data-kid-filter="현균">현균</button>
+            <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
+          </div>
         </div>
-        <div class="cal-filter-bar" id="detailFilterBar"></div>
+        <div id="kidDayTabs" style="display:flex;gap:4px;margin-bottom:8px"></div>
         <div class="sched-list" id="schedList">
-          <div class="empty">잠금을 풀면 일정이 표시됩니다</div>
+          <div class="empty">잠금을 풀면 시간표가 표시됩니다</div>
         </div>
       </section>
     </div>
@@ -1026,8 +1031,8 @@ function lockNow() {
   try { localStorage.removeItem(PIN_KEY); } catch (_) {}
   decrypted = null;
   encryptedCache = null;
-  document.getElementById("schedList").innerHTML = '<div class="empty">잠금을 풀면 일정이 표시됩니다</div>';
-  document.getElementById("detailDateLabel").textContent = "상세 일정";
+  document.getElementById("schedList").innerHTML = '<div class="empty">잠금을 풀면 시간표가 표시됩니다</div>';
+  document.getElementById("kidDayTabs").innerHTML = "";
   document.getElementById("calGrid").innerHTML = "";
   document.getElementById("calFilterBar").innerHTML = "";
   document.getElementById("calFilterBar").classList.remove("show");
@@ -1289,40 +1294,100 @@ function renderCalendar() {
   });
 }
 
+const KIDS_TIMETABLE = [
+  { child: "현서", day: 1, name: "장샘", start: "14:00", end: "15:30", memo: "" },
+  { child: "현서", day: 1, name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:50 / 6:55" },
+  { child: "현균", day: 1, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { child: "현균", day: 1, name: "태권도", start: "19:00", end: "20:00", memo: "" },
+  { child: "현서", day: 2, name: "피아노", start: "15:00", end: "15:50", memo: "" },
+  { child: "현균", day: 2, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { child: "현서", day: 2, name: "플라톤독서논술", start: "17:30", end: "19:00", memo: "" },
+  { child: "현균", day: 2, name: "팩토", start: "18:00", end: "19:00", memo: "" },
+  { child: "현서", day: 3, name: "장샘", start: "14:00", end: "15:30", memo: "" },
+  { child: "현서", day: 3, name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:50 / 6:55" },
+  { child: "현균", day: 3, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { child: "현균", day: 3, name: "눈높이", start: "18:10", end: "18:30", memo: "" },
+  { child: "현균", day: 3, name: "태권도", start: "19:00", end: "20:00", memo: "" },
+  { child: "현서", day: 4, name: "피아노", start: "14:20", end: "15:10", memo: "" },
+  { child: "현서", day: 4, name: "줄넘기", start: "16:00", end: "17:00", memo: "" },
+  { child: "현균", day: 4, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { child: "현균", day: 4, name: "태권도", start: "19:00", end: "20:00", memo: "" },
+  { child: "현서", day: 5, name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
+  { child: "현서", day: 5, name: "줄넘기", start: "16:00", end: "17:00", memo: "" },
+  { child: "현균", day: 5, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { child: "현균", day: 5, name: "감성미술", start: "18:00", end: "19:00", memo: "" },
+  { child: "현서", day: 6, name: "설리반", start: "12:30", end: "15:00", memo: "" }
+];
+const KID_DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+let kidChildFilter = "전체";
+let kidViewDay = new Date().getDay();
+if (kidViewDay === 0) kidViewDay = 1;
+
+document.querySelectorAll("[data-kid-filter]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    kidChildFilter = btn.getAttribute("data-kid-filter");
+    document.querySelectorAll("[data-kid-filter]").forEach((b) => b.classList.toggle("active", b === btn));
+    renderDayDetail();
+  });
+});
+
 function renderDayDetail() {
-  const headLabel = document.getElementById("detailDateLabel");
+  const tabsEl = document.getElementById("kidDayTabs");
   const list = document.getElementById("schedList");
-  const [yy, mm, dd] = selectedDate.split("-").map(Number);
-  const dow = DAY_LONG[new Date(yy, mm - 1, dd).getDay()];
-  headLabel.textContent = `${mm}월 ${dd}일 (${dow}) 상세 일정`;
-
   if (!decrypted) {
-    list.innerHTML = '<div class="empty">잠금을 풀면 일정이 표시됩니다</div>';
+    if (tabsEl) tabsEl.innerHTML = "";
+    list.innerHTML = '<div class="empty">잠금을 풀면 시간표가 표시됩니다</div>';
     return;
   }
+  const todayDow = new Date().getDay();
+  tabsEl.innerHTML = [1, 2, 3, 4, 5, 6].map((d) => {
+    const isSel = d === kidViewDay;
+    const isTd = d === todayDow;
+    return `<button type="button" class="cal-nav-btn${isSel ? " active" : ""}" data-kid-day="${d}" style="flex:1;padding:4px 0;text-align:center">${KID_DAY_NAMES[d]}${isTd ? "·오늘" : ""}</button>`;
+  }).join("");
+  tabsEl.querySelectorAll("[data-kid-day]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      kidViewDay = Number(btn.getAttribute("data-kid-day"));
+      renderDayDetail();
+    });
+  });
 
-  const items = visibleDetailEvents(allEvents().filter((x) => x.date === selectedDate)).sort(sortEvents);
+  const items = KIDS_TIMETABLE
+    .filter((x) => x.day === kidViewDay && (kidChildFilter === "전체" || x.child === kidChildFilter))
+    .slice()
+    .sort((a, b) => toMin(a.start) - toMin(b.start));
+
   if (!items.length) {
-    list.innerHTML = '<div class="empty">이 날은 등록된 일정이 없어요</div>';
+    list.innerHTML = '<div class="empty">이 날은 등록된 학원이 없어요</div>';
     return;
   }
 
-  const isToday = selectedDate === kstDateStr(0);
+  const isToday = kidViewDay === todayDow;
   const nowMin = kstNowMinutes();
+  let nextIdx = -1;
+  if (isToday) {
+    nextIdx = items.findIndex((it) => toMin(it.start) > nowMin);
+  }
 
-  list.innerHTML = items.map((it) => {
+  list.innerHTML = items.map((it, idx) => {
     const st = toMin(it.start);
     const en = toMin(it.end);
-    const isNow = isToday && !it.allDay && nowMin >= st && nowMin <= en;
-    const border = it.calColor ? `border-left:4px solid ${escapeHtml(it.calColor)};` : "";
+    const isNow = isToday && nowMin >= st && nowMin <= en;
+    const isNext = isToday && !isNow && idx === nextIdx;
+    const isHs = it.child === "현서";
+    const border = `border-left:4px solid ${isHs ? "var(--hs-text)" : "var(--hg-text)"};`;
+    const badgeColor = isHs ? "background:var(--hs-bg);color:var(--hs-text)" : "background:var(--hg-bg);color:var(--hg-text)";
     return `<div class="sched-row${isNow ? " now" : ""}" style="${border}">` +
       `<div class="sched-left"><div class="sched-info">` +
-        `<div class="sched-name">${escapeHtml(it.summary)}` +
+        `<div class="sched-name" style="display:flex;align-items:center;gap:5px">` +
+          `<span style="font-size:10.5px;padding:1px 5px;border-radius:4px;${badgeColor}">${it.child}</span>` +
+          `<span>${escapeHtml(it.name)}</span>` +
           (isNow ? '<span class="now-tag">진행 중</span>' : "") +
+          (isNext ? '<span class="now-tag" style="background:rgba(56,189,248,0.18);color:#38bdf8">다음</span>' : "") +
         `</div>` +
-        (it.location ? `<div class="sched-memo">📍 ${escapeHtml(it.location)}</div>` : "") +
+        (it.memo ? `<div class="sched-memo">🚌 ${escapeHtml(it.memo)}</div>` : "") +
       `</div></div>` +
-      `<div class="sched-time">${it.allDay ? "종일" : `${escapeHtml(it.start)} ~ ${escapeHtml(it.end)}`}</div>` +
+      `<div class="sched-time">${escapeHtml(it.start)} ~ ${escapeHtml(it.end)}</div>` +
     `</div>`;
   }).join("");
 }
@@ -1348,12 +1413,6 @@ document.getElementById("calFilterBtn").addEventListener("click", () => {
   const bar = document.getElementById("calFilterBar");
   bar.classList.toggle("show", calFilterOpen);
   if (calFilterOpen) renderCalFilterBar();
-});
-document.getElementById("detailFilterBtn").addEventListener("click", () => {
-  detailFilterOpen = !detailFilterOpen;
-  const bar = document.getElementById("detailFilterBar");
-  bar.classList.toggle("show", detailFilterOpen);
-  if (detailFilterOpen) renderDetailFilterBar();
 });
 document.getElementById("modeWeekBtn").addEventListener("click", () => {
   calViewMode = "week";
