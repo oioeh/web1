@@ -302,10 +302,12 @@
     font-size: 11.5px; color: var(--muted);
     white-space: nowrap;
   }
-  .tv-block { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
-  .tv-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  .tv-slot { height: 250px; }
-  .tradingview-widget-container, .tradingview-widget-container__widget { height: 100%; width: 100%; }
+  .section-label {
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+    white-space: nowrap;
+  }
 
   /* ---------- community ---------- */
   .news-list { display: flex; flex-direction: column; gap: 2px; }
@@ -331,7 +333,6 @@
     .panel { padding: 11px; }
     .sched-row { padding: 8px 11px; }
     .news-row { padding: 7px 4px; }
-    .tv-slot { height: 210px; }
   }
   @media (max-width: 900px) {
     .week-grid { grid-template-columns: repeat(3, 1fr); }
@@ -388,10 +389,11 @@
             <div class="empty">시세 불러오는 중…</div>
           </div>
           <div class="kr-note"><span id="krStatus">장 상태 확인 중</span><span id="krUpdated">-</span></div>
-          <div class="tv-block">
-            <div class="tv-label">🌎 해외·환율 · TradingView (프리장/애프터마켓)</div>
-            <div class="tv-slot" id="tvSlot"></div>
+          <div class="section-label">🌎 해외 (프리·애프터마켓)</div>
+          <div class="stock-list" id="usList">
+            <div class="empty">시세 불러오는 중…</div>
           </div>
+          <div class="kr-note"><span id="usStatus">미국 장 상태 확인 중</span><span id="usUpdated">-</span></div>
         </div>
       </section>
 
@@ -714,6 +716,115 @@ function tickUpdated() {
   el.textContent = s < 2 ? "방금 갱신" : `${s}초 전 갱신`;
 }
 
+/* ================= 해외(미국) 관심종목 ================= */
+const US_STOCKS = [
+  { code: "TSLA.O", name: "테슬라" },
+  { code: "MU.O", name: "마이크론" },
+  { code: "NVDA.O", name: "엔비디아" },
+  { code: "TQQQ.O", name: "TQQQ" }
+];
+const US_CODES = US_STOCKS.map((s) => s.code);
+const US_NAMES = {};
+US_STOCKS.forEach((s) => { US_NAMES[s.code] = s.name; });
+
+let lastUsAt = null;
+let usHasData = false;
+let usFetching = false;
+
+function overLabel(d) {
+  const over = d.overMarketPriceInfo || {};
+  const t = over.tradingSessionType || "";
+  if (t === "PRE_MARKET") return "프리마켓";
+  if (t === "AFTER_MARKET") return "애프터마켓";
+  if (t === "DAY_MARKET") return "데이마켓";
+  if (t === "OVERNIGHT") return "오버나이트";
+  return "시간외";
+}
+
+function sessionLabel(d) {
+  const over = d.overMarketPriceInfo || {};
+  if (over.overMarketStatus === "OPEN" && num(over.overPrice) > 0) return overLabel(d);
+  return d.marketStatus === "OPEN" ? "정규장" : "장마감";
+}
+
+function renderUs(rows) {
+  const body = document.getElementById("usList");
+  body.innerHTML = "";
+  const ordered = rows.slice().sort((a, b) => US_CODES.indexOf(a.reutersCode) - US_CODES.indexOf(b.reutersCode));
+  ordered.forEach((d) => {
+    const over = d.overMarketPriceInfo || {};
+    const overPrice = num(over.overPrice);
+    const overRatio = num(over.fluctuationsRatio);
+    const overOpen = over.overMarketStatus === "OPEN" && overPrice > 0;
+    const regPrice = num(d.closePrice);
+    const regRatio = num(d.fluctuationsRatio);
+
+    const activePrice = overOpen ? overPrice : regPrice;
+    const activeRatio = overOpen ? overRatio : regRatio;
+    const cls = clsOf(activeRatio);
+
+    let sub = "";
+    if (overOpen) {
+      sub = `정규 $${regPrice.toFixed(2)} (${signOf(regRatio)}${Math.abs(regRatio || 0).toFixed(2)}%)`;
+    } else if (overPrice > 0) {
+      sub = `${overLabel(d)} $${overPrice.toFixed(2)} (${signOf(overRatio)}${Math.abs(overRatio || 0).toFixed(2)}%)`;
+    } else {
+      sub = `전일 종가 $${regPrice.toFixed(2)}`;
+    }
+
+    const row = document.createElement("div");
+    row.className = "stock-row";
+    row.innerHTML =
+      `<div class="stock-left">` +
+        `<div class="stock-name-line">` +
+          `<span class="stock-name">${US_NAMES[d.reutersCode] || d.stockName}</span>` +
+          `<span class="sess-badge">${sessionLabel(d)}</span>` +
+        `</div>` +
+        `<div class="stock-sub">${sub}</div>` +
+      `</div>` +
+      `<div class="stock-right">` +
+        `<div class="stock-ratio ${cls}">${isFinite(activeRatio) ? signOf(activeRatio) + Math.abs(activeRatio).toFixed(2) + "%" : "-"}</div>` +
+        `<div class="stock-price">${activePrice > 0 ? "$" + activePrice.toFixed(2) : "-"}</div>` +
+      `</div>`;
+    body.appendChild(row);
+  });
+  const anyOver = ordered.some((d) => (d.overMarketPriceInfo || {}).overMarketStatus === "OPEN");
+  const anyOpen = ordered.some((d) => d.marketStatus === "OPEN");
+  const label = anyOver ? "프리·시간외 거래" : anyOpen ? "미국 장중" : "미국 장마감";
+  document.getElementById("usStatus").textContent = label + " · 네이버 금융";
+}
+
+async function refreshUs() {
+  if (usFetching || document.hidden) return;
+  usFetching = true;
+  try {
+    const url = "https://polling.finance.naver.com/api/realtime/worldstock/stock/" +
+      US_CODES.join(",") + "?t=" + Date.now();
+    const data = jsonFromText(await fetchText(url, null, 12000));
+    const rows = (data && data.datas) || [];
+    if (!rows.length) throw new Error("empty");
+    renderUs(rows);
+    usHasData = true;
+    lastUsAt = Date.now();
+  } catch (e) {
+    document.getElementById("usStatus").textContent = usHasData ? "연결 재시도 중 · 마지막 값" : "시세를 불러오지 못했어요";
+  } finally {
+    usFetching = false;
+    usTick();
+  }
+}
+
+function usTick() {
+  const el = document.getElementById("usUpdated");
+  if (!lastUsAt) { el.textContent = "-"; return; }
+  const s = Math.round((Date.now() - lastUsAt) / 1000);
+  el.textContent = s < 2 ? "방금 갱신" : `${s}초 전 갱신`;
+}
+
+async function refreshQuotes() {
+  await Promise.allSettled([refreshKr(), refreshUs()]);
+}
+
 /* ================= 환율 (USD/KRW) ================= */
 async function refreshFx() {
   if (document.hidden) return;
@@ -860,52 +971,10 @@ toggleWatchBtn.addEventListener("click", () => {
   watchBody.classList.toggle("collapsed", !watchOpen);
   toggleWatchBtn.textContent = watchOpen ? "▲ 접기" : "▼ 펼치기";
   if (watchOpen) {
-    initTv();
-    refreshKr();
+    refreshQuotes();
     refreshFx();
   }
 });
-
-let tvLoaded = false;
-function initTv() {
-  if (tvLoaded) return;
-  tvLoaded = true;
-  const slot = document.getElementById("tvSlot");
-  const container = document.createElement("div");
-  container.className = "tradingview-widget-container";
-  const inner = document.createElement("div");
-  inner.className = "tradingview-widget-container__widget";
-  container.appendChild(inner);
-  const s = document.createElement("script");
-  s.type = "text/javascript";
-  s.async = true;
-  s.src = "https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js";
-  s.innerHTML = JSON.stringify({
-    width: "100%",
-    height: "100%",
-    symbolsGroups: [
-      {
-        name: "해외 · 환율",
-        originalName: "해외 · 환율",
-        symbols: [
-          { name: "NASDAQ:TSLA", displayName: "테슬라" },
-          { name: "NASDAQ:MU", displayName: "마이크론" },
-          { name: "NASDAQ:TQQQ", displayName: "TQQQ" },
-          { name: "NASDAQ:NVDA", displayName: "엔비디아" },
-          { name: "FX_IDC:USDKRW", displayName: "달러/원" }
-        ]
-      }
-    ],
-    showSymbolLogo: true,
-    isTransparent: true,
-    showChart: false,
-    colorTheme: "dark",
-    locale: "kr",
-    largeChartUrl: ""
-  });
-  container.appendChild(s);
-  slot.appendChild(container);
-}
 
 /* ================= 새로고침 ================= */
 const refreshBtn = document.getElementById("refreshBtn");
@@ -913,7 +982,7 @@ refreshBtn.addEventListener("click", async () => {
   refreshBtn.textContent = "불러오는 중…";
   renderSchedule();
   renderWeek();
-  await Promise.allSettled([refreshKr(), refreshFx(), refreshIssues()]);
+  await Promise.allSettled([refreshQuotes(), refreshFx(), refreshIssues()]);
   refreshBtn.textContent = "🔄 새로고침";
 });
 
@@ -929,14 +998,15 @@ renderSchedule();
 renderWeek();
 refreshFx();
 if (!document.hidden) {
-  refreshKr();
+  refreshQuotes();
   refreshIssues();
 }
 
 setInterval(renderClock, 10000);
 setInterval(tickUpdated, 1000);
+setInterval(usTick, 1000);
 setInterval(() => { renderSchedule(); renderWeek(); }, 30000);
-setInterval(() => { if (watchOpen) refreshKr(); }, 7000);
+setInterval(() => { if (watchOpen) refreshQuotes(); }, 10000);
 setInterval(refreshFx, 60000);
 setInterval(refreshIssues, 60000);
 document.addEventListener("visibilitychange", () => {
@@ -945,7 +1015,7 @@ document.addEventListener("visibilitychange", () => {
   renderSchedule();
   refreshFx();
   refreshIssues();
-  if (watchOpen) refreshKr();
+  if (watchOpen) refreshQuotes();
 });
 </script>
 </body>
