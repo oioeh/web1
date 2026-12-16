@@ -741,7 +741,6 @@
         <div class="panel-head">
           <button type="button" class="panel-title" id="calFilterBtn" style="background:none;border:none;color:var(--text);padding:0;cursor:pointer;font-family:var(--font-sans);text-align:left" title="캘린더 표시 설정">📅 구글 캘린더</button>
           <div class="head-actions">
-            <button type="button" class="toggle-btn" id="addCalEvBtn" style="border-color:var(--accent);color:var(--accent)">➕ 일정</button>
             <button type="button" class="toggle-btn" id="syncTopCalBtn" style="border-color:var(--accent);color:var(--accent)">🔄 동기화</button>
             <button type="button" class="toggle-btn" id="toggleCalBtn">▼ 달력</button>
           </div>
@@ -1418,6 +1417,7 @@ function renderCalendar() {
       viewMonth = mm;
       renderCalendar();
       renderDayDetail();
+      openCalAddModal(selectedDate);
     });
   });
 }
@@ -2798,14 +2798,14 @@ if (calAddAllDay) {
     calAddTimeRow.style.display = calAddAllDay.checked ? "none" : "grid";
   });
 }
-document.getElementById("addCalEvBtn").addEventListener("click", () => {
+function openCalAddModal(dateVal) {
   if (!decrypted) {
     showLock("4자리 PIN을 입력해 주세요");
     return;
   }
   const cals = decrypted.calendars || [];
   calAddSelect.innerHTML = cals.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
-  calAddDate.value = selectedDate || kstDateStr(0);
+  calAddDate.value = dateVal || selectedDate || kstDateStr(0);
   calAddTitle.value = "";
   calAddAllDay.checked = false;
   calAddTimeRow.style.display = "grid";
@@ -2814,7 +2814,7 @@ document.getElementById("addCalEvBtn").addEventListener("click", () => {
   calAddStatus.textContent = "";
   calAddBackdrop.classList.add("show");
   setTimeout(() => calAddTitle.focus(), 50);
-});
+}
 document.getElementById("calAddCancel").addEventListener("click", () => {
   calAddBackdrop.classList.remove("show");
 });
