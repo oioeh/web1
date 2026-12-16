@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#0a0e14" />
+<meta name="theme-color" content="#070a0f" />
 <title>테슬라 대시보드 · 스케줄 &amp; 관심종목</title>
 <style>
   :root {
@@ -19,209 +19,149 @@
     --hs-bg: rgba(56, 189, 248, 0.13);
     --hg: #fbbf24;
     --hg-bg: rgba(251, 191, 36, 0.13);
+    --up: #f6465d;
+    --down: #2f9cff;
+    --flat: #8b9ab0;
     --live: #22c55e;
-    --now: #22d3ee;
     --next: #a78bfa;
   }
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0;
-    height: 100%;
+    margin: 0; padding: 0; min-height: 100%;
     background: var(--bg);
     color: var(--text);
     font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
   }
-  .app {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    padding: 14px 18px 16px;
-    gap: 12px;
-  }
+  .app { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 14px; min-height: 100vh; }
 
   /* ---------- top bar ---------- */
   .topbar {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    padding: 10px 16px;
+    display: flex; align-items: center; gap: 18px;
+    padding: 8px 16px;
     background: linear-gradient(180deg, #131a25 0%, #0d131c 100%);
-    border: 1px solid var(--border);
-    border-radius: 16px;
+    border: 1px solid var(--border); border-radius: 16px;
+    flex: 0 0 auto;
   }
-  .clock-wrap { display: flex; align-items: baseline; gap: 12px; flex: 0 0 auto; }
+  .clock-wrap { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
   .clock {
-    font-size: 40px;
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
+    font-size: 42px; font-weight: 800; letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums; line-height: 1;
   }
-  .clock .sec { color: var(--accent); font-size: 26px; margin-left: 2px; }
-  .date-kr {
-    font-size: 15px;
-    color: var(--muted);
-    letter-spacing: -0.01em;
-    white-space: nowrap;
-  }
-  .live-dot {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
-    color: var(--live);
-    margin-left: 2px;
-  }
-  .live-dot i {
-    width: 7px; height: 7px; border-radius: 50%; background: var(--live);
-    box-shadow: 0 0 0 0 rgba(34,197,94,0.6);
-    animation: pulse 2s infinite;
-  }
+  .clock .sec { color: var(--accent); font-size: 27px; }
+  .date-kr { font-size: 15px; color: var(--text); letter-spacing: -0.01em; white-space: nowrap; font-weight: 600; }
+  .live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; color: var(--live); margin-top: 3px; }
+  .live-dot i { width: 7px; height: 7px; border-radius: 50%; background: var(--live); animation: pulse 2s infinite; }
   @keyframes pulse {
     0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
     70% { box-shadow: 0 0 0 9px rgba(34,197,94,0); }
     100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
   }
-  .ticker-slot { flex: 1 1 auto; min-width: 0; height: 52px; overflow: hidden; }
+  .ticker-slot { flex: 1 1 auto; min-width: 0; height: 54px; overflow: hidden; }
 
-  /* ---------- main grid ---------- */
+  /* ---------- layout ---------- */
   .grid {
-    flex: 1 1 auto;
-    display: grid;
-    grid-template-columns: minmax(340px, 0.82fr) 1.18fr;
-    gap: 12px;
+    flex: 1 1 auto; display: grid; gap: 12px;
+    grid-template-columns: minmax(330px, 0.78fr) 1.22fr;
     min-height: 0;
   }
   .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; }
-
   .panel {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   }
   .panel-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 12px 14px 10px;
-    border-bottom: 1px solid var(--border);
-    flex: 0 0 auto;
+    padding: 11px 14px; border-bottom: 1px solid var(--border); flex: 0 0 auto;
   }
-  .panel-title { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+  .panel-title { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em; }
   .panel-sub { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
-  .panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+  .panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
 
   /* ---------- schedule ---------- */
-  .day-tabs { display: flex; gap: 5px; padding: 10px 14px 6px; flex: 0 0 auto; }
+  .day-tabs { display: flex; gap: 5px; padding: 10px 14px 4px; flex: 0 0 auto; }
   .day-tab {
-    flex: 1 1 0;
-    padding: 7px 0;
-    border-radius: 10px;
-    border: 1px solid var(--border);
-    background: var(--panel-2);
-    color: var(--muted);
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background .15s, color .15s, border-color .15s;
+    flex: 1 1 0; padding: 8px 0; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--panel-2);
+    color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: background .15s, color .15s, border-color .15s;
   }
   .day-tab:hover { color: var(--text); }
   .day-tab.today { border-color: rgba(34,211,238,0.55); color: var(--accent); }
-  .day-tab.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #05242b;
-  }
+  .day-tab.active { background: var(--accent); border-color: var(--accent); color: #05242b; }
 
   .now-card {
-    margin: 6px 14px 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, rgba(34,211,238,0.12), rgba(167,139,250,0.10));
-    border: 1px solid rgba(34,211,238,0.28);
-    font-size: 13px;
-    line-height: 1.4;
-    flex: 0 0 auto;
+    margin: 8px 14px 8px; padding: 11px 13px; border-radius: 12px;
+    background: linear-gradient(135deg, rgba(34,211,238,0.13), rgba(167,139,250,0.10));
+    border: 1px solid rgba(34,211,238,0.30);
+    font-size: 13.5px; line-height: 1.45; flex: 0 0 auto;
   }
   .now-card b { color: var(--accent); }
-  .now-card .next-line { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
+  .now-card .next-line { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
   .now-card .next-line b { color: var(--next); }
 
-  .sched-list {
-    display: flex; flex-direction: column; gap: 7px;
-    padding: 4px 14px 14px;
-    overflow-y: auto;
-    flex: 1 1 auto;
-  }
+  .sched-list { display: flex; flex-direction: column; gap: 8px; padding: 4px 14px 12px; overflow-y: auto; flex: 1 1 auto; }
   .row {
-    display: grid;
-    grid-template-columns: 96px 1fr;
-    gap: 10px;
-    align-items: center;
-    padding: 10px 12px;
-    border-radius: 12px;
-    background: var(--panel-2);
-    border: 1px solid transparent;
-    border-left: 3px solid transparent;
+    display: grid; grid-template-columns: 104px 1fr; gap: 10px; align-items: center;
+    padding: 12px 13px; border-radius: 12px;
+    background: var(--panel-2); border: 1px solid transparent; border-left: 3px solid transparent;
   }
-  .row .time {
-    font-size: 13px; font-variant-numeric: tabular-nums;
-    color: var(--muted); letter-spacing: -0.01em; white-space: nowrap;
-  }
-  .row .main { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .who {
-    flex: 0 0 auto;
-    font-size: 11.5px; font-weight: 800;
-    padding: 3px 7px; border-radius: 7px;
-    letter-spacing: -0.01em;
-  }
+  .row .time { font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  .row .main { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+  .who { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; padding: 3px 7px; border-radius: 7px; }
   .who.hs { color: var(--hs); background: var(--hs-bg); }
   .who.hg { color: var(--hg); background: var(--hg-bg); }
-  .row .name {
-    font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
-  .row .memo {
-    font-size: 11.5px; color: var(--dim);
-    white-space: nowrap;
-  }
+  .row .name { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; }
+  .row .memo { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
   .row.active {
-    background: linear-gradient(90deg, rgba(34,211,238,0.16), rgba(34,211,238,0.04));
-    border-color: rgba(34,211,238,0.45);
-    border-left-color: var(--now);
-    box-shadow: 0 0 0 1px rgba(34,211,238,0.12) inset;
+    background: linear-gradient(90deg, rgba(34,211,238,0.18), rgba(34,211,238,0.04));
+    border-color: rgba(34,211,238,0.45); border-left-color: var(--accent);
   }
   .row.active .time { color: var(--accent); font-weight: 700; }
-  .badge {
-    font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em;
-    padding: 2px 6px; border-radius: 6px; flex: 0 0 auto;
-  }
-  .badge.now { background: var(--now); color: #05242b; }
+  .badge { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 6px; }
+  .badge.now { background: var(--accent); color: #05242b; }
   .badge.next { background: rgba(167,139,250,0.18); color: var(--next); border: 1px solid rgba(167,139,250,0.45); }
   .row.next-up { border-left-color: var(--next); }
-  .empty {
-    padding: 26px 12px; text-align: center; color: var(--dim); font-size: 13.5px;
-  }
+  .empty { padding: 24px 12px; text-align: center; color: var(--dim); font-size: 13.5px; }
 
-  /* ---------- stocks ---------- */
-  .quotes { flex: 1.28 1 0; min-height: 320px; }
-  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1 1 0; min-height: 220px; }
-  .chart-panel { min-height: 0; }
+  .tomorrow {
+    margin: 0 14px 12px; padding: 10px 12px; border-radius: 12px;
+    background: var(--panel-2); border: 1px dashed var(--border); flex: 0 0 auto;
+    font-size: 12.5px; color: var(--muted); line-height: 1.5;
+  }
+  .tomorrow b { color: var(--text); }
+
+  /* ---------- korean realtime table ---------- */
+  .kr-wrap { display: flex; flex-direction: column; flex: 0 0 auto; }
+  .kr-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .kr-table th {
+    font-size: 11.5px; font-weight: 600; color: var(--dim); text-align: right;
+    padding: 7px 10px 6px; border-bottom: 1px solid var(--border);
+  }
+  .kr-table th:first-child { text-align: left; }
+  .kr-table td { padding: 9px 10px; border-bottom: 1px solid rgba(35,45,60,0.55); text-align: right; font-size: 15px; }
+  .kr-table tr:last-child td { border-bottom: none; }
+  .kr-table td:first-child { text-align: left; font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; }
+  .kr-price { font-weight: 700; }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  .flat { color: var(--flat); }
+  .cell-sub { display: block; font-size: 11px; color: var(--dim); font-weight: 400; margin-top: 2px; }
+  .kr-note { padding: 8px 12px 10px; font-size: 11.5px; color: var(--dim); display: flex; justify-content: space-between; gap: 8px; }
+
+  /* ---------- markets ---------- */
+  .us-quotes { flex: 1.15 1 0; min-height: 250px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1 1 0; min-height: 210px; }
   .tv-box { height: 100%; width: 100%; }
 
-  @media (max-width: 980px) {
+  @media (max-width: 1020px) {
     .grid { grid-template-columns: 1fr; }
     .clock { font-size: 34px; }
-    .charts { min-height: 200px; }
   }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- ===== top bar ===== -->
   <header class="topbar">
     <div class="clock-wrap">
       <div class="clock" id="clock">--:--<span class="sec">:--</span></div>
@@ -231,18 +171,16 @@
       </div>
     </div>
     <div class="ticker-slot">
-      <div class="tradingview-widget-container" style="height:52px">
+      <div class="tradingview-widget-container" style="height:54px">
         <div class="tradingview-widget-container__widget"></div>
         <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
         {
           "symbols": [
             { "proName": "FX_IDC:USDKRW", "title": "달러/원" },
-            { "proName": "KRX:000660", "title": "SK하이닉스" },
-            { "proName": "KRX:005930", "title": "삼성전자" },
+            { "proName": "NASDAQ:TSLA", "title": "테슬라" },
             { "proName": "NASDAQ:MU", "title": "마이크론" },
             { "proName": "NASDAQ:TQQQ", "title": "TQQQ" },
-            { "proName": "NASDAQ:NVDA", "title": "엔비디아" },
-            { "proName": "NASDAQ:TSLA", "title": "테슬라" }
+            { "proName": "NASDAQ:NVDA", "title": "엔비디아" }
           ],
           "showSymbolLogo": true,
           "isTransparent": true,
@@ -262,17 +200,38 @@
         <h1 class="panel-title">📅 현서·현균 스케줄</h1>
         <span class="panel-sub" id="dayLabel">-</span>
       </div>
-      <div class="day-tabs" id="dayTabs"></div>
-      <div class="now-card" id="nowCard" hidden></div>
-      <div class="sched-list" id="schedList"></div>
+      <div class="panel-body">
+        <div class="day-tabs" id="dayTabs"></div>
+        <div class="now-card" id="nowCard" hidden></div>
+        <div class="sched-list" id="schedList"></div>
+        <div class="tomorrow" id="tomorrow"></div>
+      </div>
     </section>
 
     <!-- ===== right: markets ===== -->
     <div class="col">
-      <section class="panel quotes">
+      <section class="panel kr-wrap">
         <div class="panel-head">
-          <h2 class="panel-title">📈 실시간 관심종목</h2>
-          <span class="panel-sub">TradingView 실시간 · 국내/해외/환율</span>
+          <h2 class="panel-title">🇰🇷 국내 관심종목 <span style="font-size:11.5px;font-weight:600;color:var(--accent)">실시간</span></h2>
+          <span class="panel-sub" id="krSub">네이버 금융 · 갱신 대기</span>
+        </div>
+        <div class="panel-body">
+          <table class="kr-table">
+            <thead>
+              <tr><th>종목</th><th>현재가</th><th>전일대비</th><th>등락률</th><th>전일 종가</th></tr>
+            </thead>
+            <tbody id="krBody">
+              <tr><td colspan="5" style="text-align:center;color:var(--dim);font-size:13px;padding:22px 0">시세 불러오는 중…</td></tr>
+            </tbody>
+          </table>
+          <div class="kr-note"><span id="krStatus">장 상태 확인 중</span><span id="krUpdated">-</span></div>
+        </div>
+      </section>
+
+      <section class="panel us-quotes">
+        <div class="panel-head">
+          <h2 class="panel-title">🌎 해외·환율</h2>
+          <span class="panel-sub">TradingView · 프리장/애프터마켓</span>
         </div>
         <div class="panel-body">
           <div class="tradingview-widget-container tv-box">
@@ -283,22 +242,13 @@
               "height": "100%",
               "symbolsGroups": [
                 {
-                  "name": "국내 관심종목",
-                  "originalName": "국내 관심종목",
+                  "name": "해외 관심종목",
+                  "originalName": "해외 관심종목",
                   "symbols": [
-                    { "name": "KRX:000660", "displayName": "SK하이닉스" },
-                    { "name": "KRX:005930", "displayName": "삼성전자" },
-                    { "name": "KRX:006400", "displayName": "삼성SDI" },
-                    { "name": "KRX:280360", "displayName": "롯데웰푸드" }
-                  ]
-                },
-                {
-                  "name": "해외·환율",
-                  "originalName": "해외·환율",
-                  "symbols": [
+                    { "name": "NASDAQ:TSLA", "displayName": "테슬라" },
                     { "name": "NASDAQ:MU", "displayName": "마이크론" },
                     { "name": "NASDAQ:TQQQ", "displayName": "TQQQ" },
-                    { "name": "NASDAQ:TSLA", "displayName": "테슬라" },
+                    { "name": "NASDAQ:NVDA", "displayName": "엔비디아" },
                     { "name": "FX_IDC:USDKRW", "displayName": "달러/원" }
                   ]
                 }
@@ -316,9 +266,9 @@
       </section>
 
       <div class="charts">
-        <section class="panel chart-panel">
+        <section class="panel">
           <div class="panel-head">
-            <h3 class="panel-title" style="font-size:14px">테슬라 · TSLA</h3>
+            <h3 class="panel-title" style="font-size:13.5px">테슬라 · TSLA</h3>
             <span class="panel-sub">1일</span>
           </div>
           <div class="panel-body">
@@ -327,23 +277,17 @@
               <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
               {
                 "symbol": "NASDAQ:TSLA",
-                "width": "100%",
-                "height": "100%",
-                "locale": "kr",
-                "dateRange": "1D",
-                "colorTheme": "dark",
-                "isTransparent": true,
-                "autosize": true,
-                "largeChartUrl": ""
+                "width": "100%", "height": "100%", "locale": "kr",
+                "dateRange": "1D", "colorTheme": "dark", "isTransparent": true,
+                "autosize": true, "largeChartUrl": ""
               }
               </script>
             </div>
           </div>
         </section>
-
-        <section class="panel chart-panel">
+        <section class="panel">
           <div class="panel-head">
-            <h3 class="panel-title" style="font-size:14px">SK하이닉스 · 000660</h3>
+            <h3 class="panel-title" style="font-size:13.5px">마이크론 · MU</h3>
             <span class="panel-sub">1일</span>
           </div>
           <div class="panel-body">
@@ -351,15 +295,10 @@
               <div class="tradingview-widget-container__widget tv-box"></div>
               <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
               {
-                "symbol": "KRX:000660",
-                "width": "100%",
-                "height": "100%",
-                "locale": "kr",
-                "dateRange": "1D",
-                "colorTheme": "dark",
-                "isTransparent": true,
-                "autosize": true,
-                "largeChartUrl": ""
+                "symbol": "NASDAQ:MU",
+                "width": "100%", "height": "100%", "locale": "kr",
+                "dateRange": "1D", "colorTheme": "dark", "isTransparent": true,
+                "autosize": true, "largeChartUrl": ""
               }
               </script>
             </div>
@@ -371,121 +310,105 @@
 </div>
 
 <script>
-  /* ---------------- schedule data (이름·학원·시간만: 주소·연락처 없음) ---------------- */
+  /* ============ 스케줄 데이터 (이름·학원·시간만 — 주소/연락처 없음) ============ */
   const SCHEDULE = [
-    // 월
     { day: 1, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
     { day: 1, who: "현서", name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:55" },
     { day: 1, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
     { day: 1, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
-    // 화
+
     { day: 2, who: "현서", name: "이화루체피아노", start: "14:20", end: "15:10", memo: "" },
     { day: 2, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
     { day: 2, who: "현서", name: "플라톤독서논술", start: "17:30", end: "19:00", memo: "" },
     { day: 2, who: "현균", name: "플레이팩토", start: "18:00", end: "19:00", memo: "" },
-    // 수
+
     { day: 3, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
     { day: 3, who: "현서", name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:55" },
     { day: 3, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
     { day: 3, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
     { day: 3, who: "현균", name: "눈높이", start: "20:30", end: "21:00", memo: "" },
-    // 목
+
     { day: 4, who: "현서", name: "이화루체피아노", start: "14:20", end: "15:10", memo: "" },
     { day: 4, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
     { day: 4, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
-    // 금
+
     { day: 5, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
     { day: 5, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
     { day: 5, who: "현균", name: "감성미술", start: "18:00", end: "18:55", memo: "" },
-    // 토
+
     { day: 6, who: "현서", name: "설리반", start: "12:30", end: "15:00", memo: "셔틀 3:55" }
   ];
 
   const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
   const DAY_LONG = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+  const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
-  /* ---------------- KST clock ---------------- */
   function kstParts() {
-    const fmt = new Intl.DateTimeFormat("ko-KR", {
-      timeZone: "Asia/Seoul",
-      year: "numeric", month: "long", day: "numeric",
-      hour: "2-digit", minute: "2-digit", second: "2-digit",
-      hour12: false, weekday: "long"
-    }).formatToParts(new Date());
     const p = {};
-    fmt.forEach(({ type, value }) => { p[type] = value; });
+    new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric",
+      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, weekday: "long"
+    }).formatToParts(new Date()).forEach(({ type, value }) => { p[type] = value; });
     return p;
   }
   function kstNowMinutes() {
-    const d = new Date();
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false
-    }).formatToParts(d);
     const o = {};
-    parts.forEach(({ type, value }) => { o[type] = value; });
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(new Date()).forEach(({ type, value }) => { o[type] = value; });
     return Number(o.hour) * 60 + Number(o.minute);
   }
-  function kstWeekdayIndex() {
+  function kstWeekday() {
     const w = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", weekday: "short" }).format(new Date());
-    return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(w);
+    return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(w);
   }
-  const toMin = (hhmm) => {
-    const [h, m] = hhmm.split(":").map(Number);
-    return h * 60 + m;
-  };
 
-  /* ---------------- state ---------------- */
-  let selectedDay = kstWeekdayIndex();
-  if (selectedDay === 0) selectedDay = 1; // 일요일은 수업 없음 → 월요일 보기
-
+  let selectedDay = kstWeekday() === 0 ? 1 : kstWeekday();
   const tabsEl = document.getElementById("dayTabs");
   const listEl = document.getElementById("schedList");
   const nowCardEl = document.getElementById("nowCard");
   const dayLabelEl = document.getElementById("dayLabel");
+  const tomorrowEl = document.getElementById("tomorrow");
+
+  const sortRows = (arr) => arr.slice().sort((a, b) => toMin(a.start) - toMin(b.start));
 
   function renderTabs() {
-    const todayIdx = kstWeekdayIndex();
+    const todayIdx = kstWeekday();
     tabsEl.innerHTML = "";
-    [1,2,3,4,5,6].forEach((d) => {
+    [1, 2, 3, 4, 5, 6].forEach((d) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "day-tab";
+      b.className = "day-tab" + (d === todayIdx ? " today" : "") + (d === selectedDay ? " active" : "");
       b.textContent = DAY_NAMES[d];
-      if (d === todayIdx) b.classList.add("today");
-      if (d === selectedDay) b.classList.add("active");
-      b.addEventListener("click", () => { selectedDay = d; renderAll(); });
+      b.addEventListener("click", () => { selectedDay = d; renderSchedule(); });
       tabsEl.appendChild(b);
     });
   }
 
   function renderSchedule() {
+    renderTabs();
     const nowMin = kstNowMinutes();
-    const todayIdx = kstWeekdayIndex();
+    const todayIdx = kstWeekday();
     const isToday = selectedDay === todayIdx;
-    const items = SCHEDULE
-      .filter((r) => r.day === selectedDay)
-      .sort((a, b) => toMin(a.start) - toMin(b.start) || a.who.localeCompare(b.who));
-
+    const items = sortRows(SCHEDULE.filter((r) => r.day === selectedDay));
     dayLabelEl.textContent = DAY_LONG[selectedDay] + " · " + items.length + "개";
 
-    // 진행 중 / 다음 수업
     let active = null, next = null;
     if (isToday) {
       active = items.find((r) => nowMin >= toMin(r.start) && nowMin < toMin(r.end)) || null;
       next = items.find((r) => toMin(r.start) > nowMin) || null;
+      nowCardEl.hidden = false;
       if (active) {
         const left = toMin(active.end) - nowMin;
-        nowCardEl.hidden = false;
         nowCardEl.innerHTML =
-          `<div>지금 <b>${active.who} ${active.name}</b> 진행 중 · ${active.start}~${active.memo ? "" : ""}${active.end} <span style="color:var(--dim)">(종료까지 ${left}분)</span></div>` +
-          (next ? `<div class="next-line">다음은 <b>${next.start}</b> ${next.who} ${next.name}</div>` : `<div class="next-line">오늘 마지막 수업이에요</div>`);
+          `<div>지금 <b>${active.who} ${active.name}</b> 진행 중 · ${active.start}~${active.end} <span style="color:var(--dim)">(종료까지 ${left}분)</span></div>` +
+          (next ? `<div class="next-line">다음은 <b>${next.start}</b> ${next.who} ${next.name}</div>`
+                : `<div class="next-line">오늘 마지막 수업이에요</div>`);
       } else if (next) {
-        const minsLeft = toMin(next.start) - nowMin;
-        nowCardEl.hidden = false;
+        const d = toMin(next.start) - nowMin;
+        const when = d >= 60 ? `${Math.floor(d / 60)}시간 ${d % 60}분` : `${d}분`;
         nowCardEl.innerHTML =
-          `<div>지금은 수업 시간이 아니에요 · 다음은 <b>${next.start}</b> ${next.who} ${next.name} <span style="color:var(--dim)">(${minsLeft >= 60 ? Math.floor(minsLeft / 60) + "시간 " + (minsLeft % 60) + "분" : minsLeft + "분"} 뒤)</span></div>`;
+          `<div>지금은 수업 시간이 아니에요 · 다음은 <b>${next.start}</b> ${next.who} ${next.name} <span style="color:var(--dim)">(${when} 뒤)</span></div>`;
       } else {
-        nowCardEl.hidden = false;
         nowCardEl.innerHTML = `<div>오늘 스케줄은 모두 끝났어요 🌙</div>`;
       }
     } else {
@@ -493,33 +416,39 @@
     }
 
     listEl.innerHTML = "";
-    if (items.length === 0) {
+    if (!items.length) {
       const e = document.createElement("div");
       e.className = "empty";
       e.textContent = "이 날은 학원 수업이 없어요";
       listEl.appendChild(e);
-      return;
+    } else {
+      items.forEach((r) => {
+        const row = document.createElement("div");
+        const isActive = isToday && active === r;
+        const isNext = isToday && !active && next === r;
+        row.className = "row" + (isActive ? " active" : "") + (isNext ? " next-up" : "");
+        const whoCls = r.who === "현서" ? "hs" : "hg";
+        row.innerHTML =
+          `<div class="time">${r.start}~${r.end}</div>` +
+          `<div class="main">` +
+            `<span class="who ${whoCls}">${r.who}</span>` +
+            `<span class="name">${r.name}</span>` +
+            (r.memo ? `<span class="memo">${r.memo}</span>` : "") +
+            (isActive ? `<span class="badge now">진행 중</span>` : (isNext ? `<span class="badge next">다음</span>` : "")) +
+          `</div>`;
+        listEl.appendChild(row);
+      });
     }
 
-    items.forEach((r) => {
-      const row = document.createElement("div");
-      row.className = "row";
-      const isActive = isToday && active === r;
-      const isNext = isToday && !active && next === r;
-      if (isActive) row.classList.add("active");
-      if (isNext) row.classList.add("next-up");
-
-      const whoCls = r.who === "현서" ? "hs" : "hg";
-      row.innerHTML =
-        `<div class="time">${r.start}~${r.end}</div>` +
-        `<div class="main">` +
-          `<span class="who ${whoCls}">${r.who}</span>` +
-          `<span class="name">${r.name}</span>` +
-          (r.memo ? `<span class="memo">${r.memo}</span>` : "") +
-          (isActive ? `<span class="badge now">진행 중</span>` : (isNext ? `<span class="badge next">다음</span>` : "")) +
-        `</div>`;
-      listEl.appendChild(row);
-    });
+    // 내일 미리보기
+    const tIdx = todayIdx;
+    const tomorrowIdx = (tIdx + 1) % 7;
+    const tItems = sortRows(SCHEDULE.filter((r) => r.day === tomorrowIdx));
+    if (tItems.length) {
+      tomorrowEl.innerHTML = `내일 <b>${DAY_LONG[tomorrowIdx]}</b> · 첫 수업 <b>${tItems[0].start}</b> ${tItems[0].who} ${tItems[0].name} · 모두 ${tItems.length}개`;
+    } else {
+      tomorrowEl.innerHTML = `내일 <b>${DAY_LONG[tomorrowIdx]}</b> · 학원 수업 없음`;
+    }
   }
 
   function renderClock() {
@@ -529,24 +458,105 @@
     document.getElementById("dateKr").textContent = `${p.year} ${p.month} ${p.day} ${p.weekday}`;
   }
 
-  function renderAll() {
-    renderTabs();
-    renderSchedule();
+  /* ============ 국내 실시간 시세 (네이버 금융 polling) ============ */
+  const KR_CODES = ["005930", "000660", "006400", "280360"];   // 삼성전자 · SK하이닉스 · 삼성SDI · 롯데웰푸드
+  const KR_NAMES = { "005930": "삼성전자", "000660": "SK하이닉스", "006400": "삼성SDI", "280360": "롯데웰푸드" };
+  const NA_STOCK = "https://polling.finance.naver.com/api/realtime/domestic/stock/" + KR_CODES.join(",");
+
+  const PROXIES = [
+    (u) => "https://r.jina.ai/" + u,
+    (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+    (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)
+  ];
+
+  const num = (s) => {
+    if (s === null || s === undefined) return NaN;
+    const v = String(s).replace(/[^0-9.\-]/g, "");
+    return v === "" ? NaN : Number(v);
+  };
+  const fmtInt = (n) => (isFinite(n) ? n.toLocaleString("ko-KR") : "-");
+
+  async function fetchJsonWithProxy(url) {
+    let lastErr = null;
+    for (const wrap of PROXIES) {
+      try {
+        const ctl = new AbortController();
+        const tid = setTimeout(() => ctl.abort(), 9000);
+        const r = await fetch(wrap(url), { signal: ctl.signal, cache: "no-store" });
+        clearTimeout(tid);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const text = await r.text();
+        const i = text.indexOf("{");
+        if (i < 0) throw new Error("no json");
+        return JSON.parse(text.slice(i));
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error("fetch failed");
+  }
+
+  const CLS = (v) => (v > 0 ? "up" : v < 0 ? "down" : "flat");
+  const SIG = (v) => (v > 0 ? "+" : v < 0 ? "-" : "");
+  let lastUpdatedAt = null;
+  let krFail = 0;
+
+  function renderKr(rows) {
+    const body = document.getElementById("krBody");
+    body.innerHTML = "";
+    let marketState = "";
+    rows.forEach((d) => {
+      const price = num(d.closePrice);
+      const chg = num(d.compareToPreviousClosePrice);
+      const rate = num(d.fluctuationsRatio);
+      const prev = (isFinite(price) && isFinite(chg)) ? price - chg : NaN;
+      const cls = CLS(chg);
+      if (d.marketStatus) marketState = d.marketStatus;
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        `<td>${KR_NAMES[d.itemCode] || d.stockName}</td>` +
+        `<td class="kr-price ${cls}">${fmtInt(price)}<span class="cell-sub">원</span></td>` +
+        `<td class="${cls}">${isFinite(chg) ? SIG(chg) + fmtInt(Math.abs(chg)) : "-"}</td>` +
+        `<td class="${cls}">${isFinite(rate) ? SIG(rate) + Math.abs(rate).toFixed(2) + "%" : "-"}</td>` +
+        `<td style="color:var(--muted)">${fmtInt(prev)}</td>`;
+      body.appendChild(tr);
+    });
+    const label = marketState === "OPEN" ? "국내 장중" : (marketState === "CLOSE" ? "국내 장마감" : marketState || "");
+    document.getElementById("krStatus").textContent = label ? label + " · 네이버 금융 실시간" : "네이버 금융";
+  }
+
+  async function refreshKr() {
+    try {
+      const data = await fetchJsonWithProxy(NA_STOCK);
+      const rows = (data && data.datas) || [];
+      if (!rows.length) throw new Error("empty");
+      const order = KR_CODES;
+      rows.sort((a, b) => order.indexOf(a.itemCode) - order.indexOf(b.itemCode));
+      renderKr(rows);
+      krFail = 0;
+      lastUpdatedAt = new Date();
+    } catch (e) {
+      krFail++;
+      document.getElementById("krSub").textContent = "시세 조회 실패 · 재시도 중";
+      if (krFail >= 4) {
+        document.getElementById("krBody").innerHTML =
+          '<tr><td colspan="5" style="text-align:center;color:var(--dim);font-size:13px;padding:22px 0">시세를 불러오지 못했어요 · 자동으로 다시 시도합니다</td></tr>';
+      }
+    }
+  }
+
+  function tickUpdated() {
+    const el = document.getElementById("krUpdated");
+    if (!lastUpdatedAt) return;
+    const s = Math.round((Date.now() - lastUpdatedAt.getTime()) / 1000);
+    el.textContent = s < 2 ? "방금 갱신" : `${s}초 전 갱신`;
   }
 
   renderClock();
-  renderAll();
+  renderSchedule();
+  refreshKr();
   setInterval(renderClock, 1000);
-  // 30초마다 진행 중/다음 수업 갱신 + 날짜가 바뀌면 자동으로 오늘 요일로
-  let lastDay = kstWeekdayIndex();
-  setInterval(() => {
-    const d = kstWeekdayIndex();
-    if (d !== lastDay) {
-      lastDay = d;
-      if (d !== 0) selectedDay = d;
-    }
-    renderAll();
-  }, 30000);
+  setInterval(tickUpdated, 1000);
+  setInterval(refreshKr, 12000);
+  setInterval(renderSchedule, 30000);
 </script>
 </body>
 </html>
