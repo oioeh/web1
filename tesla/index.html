@@ -689,21 +689,36 @@ const PROXIES = [
   (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)
 ];
 
-async function fetchText(url, headers, timeoutMs) {
-  let lastErr = null;
-  for (const wrap of PROXIES) {
+window.__dbg = { tries: {} };
+
+/* accept(text) 로 응답 내용까지 확인하고, 조건에 못 미치면 다음 경로로 넘어간다 */
+async function fetchAny(url, headers, timeoutMs, accept, tag) {
+  const tries = [];
+  for (let i = 0; i < PROXIES.length; i++) {
     try {
       const ctl = new AbortController();
       const tid = setTimeout(() => ctl.abort(), timeoutMs || 16000);
-      const r = await fetch(wrap(url), { signal: ctl.signal, cache: "no-store", headers: headers || {} });
+      const r = await fetch(PROXIES[i](url), { signal: ctl.signal, cache: "no-store", headers: headers || {} });
       clearTimeout(tid);
-      if (!r.ok) throw new Error("HTTP " + r.status);
       const t = await r.text();
+      tries.push({ i, status: r.status, len: (t || "").length, head: (t || "").slice(0, 50) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
       if (!t || t.trim().length < 20) throw new Error("empty");
+      if (accept && !accept(t)) throw new Error("unexpected content");
+      if (tag) window.__dbg.tries[tag] = tries;
       return t;
-    } catch (e) { lastErr = e; }
+    } catch (e) {
+      const last = tries[tries.length - 1];
+      if (last && !last.err) last.err = String(e).slice(0, 120);
+      else tries.push({ i, err: String(e).slice(0, 120) });
+      if (tag) window.__dbg.tries[tag] = tries;
+    }
   }
-  throw lastErr || new Error("fetch failed");
+  throw new Error("all routes failed");
+}
+
+function fetchText(url, headers, timeoutMs, accept) {
+  return fetchAny(url, headers, timeoutMs, accept, "text");
 }
 
 function jsonFromText(text) {
@@ -893,7 +908,13 @@ async function refreshIssues() {
   if (issuesFetching || document.hidden) return;
   issuesFetching = true;
   try {
-    const raw = await fetchText(AAGAG_LIST + "?r=" + Date.now(), { "X-Return-Format": "html" }, 18000);
+    const raw = await fetchAny(
+      AAGAG_LIST + "?r=" + Date.now(),
+      { "X-Return-Format": "html" },
+      18000,
+      (t) => /aagag\.com\/issue\/\?idx=\d+/.test(t) || /class="article/.test(t),
+      "list"
+    );
     let list = [];
     if (raw.indexOf("<a") >= 0 && raw.indexOf("idx=") >= 0) list = issueFromHtml(raw);
     if (!list.length) list = issueFromMarkdown(raw);
@@ -995,6 +1016,31 @@ function blocksFromMarkdown(md) {
   return blocks;
 }
 
+function parsePost(raw) {
+  let title = "";
+  let blocks = [];
+  let via = "none";
+
+  const tm = raw.match(/AAGAG_AA\.title\s*=\s*("(?:[^"\\]|\\.)*")/);
+  if (tm) { try { title = JSON.parse(tm[1]); } catch (_) {} }
+  const cm = raw.match(/AAGAG_AA\.content\s*=\s*("(?:[^"\\]|\\.)*")/);
+  if (cm) {
+    let content = "";
+    try { content = JSON.parse(cm[1]); } catch (_) { content = ""; }
+    if (content) { blocks = blocksFromContent(content); via = "content-var"; }
+  }
+  if (!blocks.length) {
+    blocks = blocksFromHtmlPage(raw);
+    if (blocks.length) via = "html";
+  }
+  if (!blocks.length) {
+    blocks = blocksFromMarkdown(raw);
+    if (blocks.length) via = "markdown";
+  }
+  window.__dbg.post = { via, blocks: blocks.length, title, contentVar: !!cm };
+  return { title, blocks };
+}
+
 async function openPost(item) {
   const bd = document.getElementById("postModalBackdrop");
   const titleEl = document.getElementById("postModalTitle");
@@ -1010,29 +1056,22 @@ async function openPost(item) {
   bd.classList.add("show");
 
   try {
-    const html = await fetchText(item.url + "&r=" + Date.now(), { "X-Return-Format": "html" }, 20000);
-    let title = "";
-    let blocks = [];
-
-    const tm = html.match(/AAGAG_AA\.title\s*=\s*("(?:[^"\\]|\\.)*")/);
-    if (tm) { try { title = JSON.parse(tm[1]); } catch (_) {} }
-    const cm = html.match(/AAGAG_AA\.content\s*=\s*("(?:[^"\\]|\\.)*")/);
-    if (cm) {
-      let content = "";
-      try { content = JSON.parse(cm[1]); } catch (_) { content = ""; }
-      if (content) blocks = blocksFromContent(content);
-    }
-    if (!blocks.length) blocks = blocksFromHtmlPage(html);
-    if (!blocks.length) blocks = blocksFromMarkdown(html);
-
-    if (title) titleEl.textContent = title;
-    if (!blocks.length) {
-      bodyEl.innerHTML = `<div class="empty">본문을 불러오지 못했어요. 아래 '원글 열기'로 확인해 주세요.</div>`;
+    const raw = await fetchAny(
+      item.url + "&r=" + Date.now(),
+      { "X-Return-Format": "html" },
+      25000,
+      (t) => /AAGAG_AA\.content/.test(t) || /Markdown Content:/.test(t) || /id="vContent"/.test(t),
+      "post"
+    );
+    const parsed = parsePost(raw);
+    if (parsed.title) titleEl.textContent = parsed.title;
+    if (!parsed.blocks.length) {
+      bodyEl.innerHTML = `<div class="empty">본문을 열지 못했어요. 아래 '원글 열기'로 바로 볼 수 있어요.</div>`;
       return;
     }
-    renderPostBlocks(bodyEl, blocks);
+    renderPostBlocks(bodyEl, parsed.blocks);
   } catch (e) {
-    bodyEl.innerHTML = `<div class="empty">본문을 불러오지 못했어요. 아래 '원글 열기'로 확인해 주세요.</div>`;
+    bodyEl.innerHTML = `<div class="empty">본문을 열지 못했어요. 아래 '원글 열기'로 바로 볼 수 있어요.</div>`;
   }
 }
 
