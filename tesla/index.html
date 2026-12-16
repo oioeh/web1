@@ -763,10 +763,11 @@
         </div>
         <div class="day-detail-head" id="dayDetailHead" style="flex-wrap:wrap;gap:6px">
           <span class="detail-date">🎒 현서·현균 시간표</span>
-          <div style="display:flex;align-items:center;gap:4px">
+          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
             <button type="button" class="cal-nav-btn active" data-kid-filter="전체">전체</button>
             <button type="button" class="cal-nav-btn" data-kid-filter="현서">현서</button>
             <button type="button" class="cal-nav-btn" data-kid-filter="현균">현균</button>
+            <button type="button" class="cal-nav-btn" id="syncKidGcalBtn" style="border-color:var(--accent);color:var(--accent)">📤 구글 동기화</button>
             <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
           </div>
         </div>
@@ -807,9 +808,12 @@
       </section>
 
       <section class="panel">
-        <div class="panel-head">
+        <div class="panel-head" id="newsHead">
           <h2 class="panel-title">🔥 커뮤니티 베스트 · 이슈</h2>
-          <span class="live-tag"><span class="live-dot"></span>실시간</span>
+          <div class="head-actions">
+            <span class="live-tag"><span class="live-dot"></span>실시간</span>
+            <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
+          </div>
         </div>
         <div class="news-list" id="newsList">
           <div class="empty">베스트 글을 불러오는 중…</div>
@@ -1362,7 +1366,7 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
           ? "background:rgba(20,184,166,0.2);color:var(--accent)"
           : "";
     const dimStyle = (status === "결석" || status === "휴강") ? "opacity:0.55;" : "";
-    return `<button type="button" class="sched-row${isNow ? " now" : ""}" data-kid-item="${it.id}" style="width:100%;text-align:left;cursor:pointer;border:1px solid var(--border);border-left:3px solid ${headClr};padding:7px 9px;${dimStyle}">` +
+    return `<button type="button" class="sched-row${isNow ? " now" : ""}" data-kid-item="${it.id}" style="width:100%;text-align:left;cursor:pointer;color:var(--text);font-family:var(--font-sans);border:1px solid var(--border);border-left:3px solid ${headClr};padding:7px 9px;${dimStyle}">` +
       `<div class="sched-left"><div class="sched-info">` +
         `<div class="sched-name" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
           `<span style="${(status === "결석" || status === "휴강") ? "text-decoration:line-through;" : ""}">${escapeHtml(it.name)}</span>` +
@@ -1428,6 +1432,66 @@ function renderDayDetail() {
       saveKidStatuses(statusMap);
       renderDayDetail();
     });
+  });
+}
+
+function targetDateForKidDay(dayNum) {
+  const todayDow = new Date().getDay();
+  const diff = dayNum - todayDow;
+  return kstDateStr(diff);
+}
+
+const syncKidGcalBtn = document.getElementById("syncKidGcalBtn");
+if (syncKidGcalBtn) {
+  syncKidGcalBtn.addEventListener("click", async () => {
+    if (!decrypted || !decrypted.syncUrl) {
+      syncKidGcalBtn.textContent = "잠금 해제 필요";
+      setTimeout(() => { syncKidGcalBtn.textContent = "📤 구글 동기화"; }, 1800);
+      return;
+    }
+    const pin = getSavedPinToday();
+    if (!pin) {
+      syncKidGcalBtn.textContent = "PIN 필요";
+      setTimeout(() => { syncKidGcalBtn.textContent = "📤 구글 동기화"; }, 1800);
+      return;
+    }
+    const targetDate = targetDateForKidDay(kidViewDay);
+    const statusMap = loadKidStatuses();
+    const dayItems = KIDS_TIMETABLE.filter((x) => x.day === kidViewDay);
+    const changes = dayItems.map((it) => ({
+      child: it.child,
+      name: it.name,
+      start: it.start,
+      end: it.end,
+      status: statusMap[kidStatusKey(it.id)] || ""
+    }));
+    syncKidGcalBtn.disabled = true;
+    syncKidGcalBtn.textContent = "반영 중…";
+    try {
+      const res = await fetch(decrypted.syncUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ pin, date: targetDate, changes })
+      });
+      const j = await res.json();
+      if (!j || !j.ok) throw new Error((j && j.error) || "sync_failed");
+      changes.forEach((ch) => {
+        const prefix = ch.status ? `[${ch.status}] ` : "";
+        const newTitle = `${prefix}${ch.child}.${ch.name}`;
+        (decrypted.events || []).forEach((ev) => {
+          if (ev.date === targetDate && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name)) {
+            ev.summary = newTitle;
+          }
+        });
+      });
+      renderCalendar();
+      syncKidGcalBtn.textContent = "✓ 구글 반영됨";
+    } catch (_) {
+      syncKidGcalBtn.textContent = "반영 실패";
+    } finally {
+      syncKidGcalBtn.disabled = false;
+      setTimeout(() => { syncKidGcalBtn.textContent = "📤 구글 동기화"; }, 2200);
+    }
   });
 }
 
@@ -2356,6 +2420,19 @@ todoInput.addEventListener("keydown", (e) => {
 });
 
 /* ================= 접기/펼치기 ================= */
+const toggleNewsBtn = document.getElementById("toggleNewsBtn");
+const newsListEl = document.getElementById("newsList");
+const newsHeadEl = document.getElementById("newsHead");
+let newsOpen = true;
+if (toggleNewsBtn) {
+  toggleNewsBtn.addEventListener("click", () => {
+    newsOpen = !newsOpen;
+    newsListEl.style.display = newsOpen ? "" : "none";
+    newsHeadEl.style.marginBottom = newsOpen ? "" : "0";
+    toggleNewsBtn.textContent = newsOpen ? "▲ 접기" : "▼ 펼치기";
+  });
+}
+
 const toggleWatchBtn = document.getElementById("toggleWatchBtn");
 const watchBody = document.getElementById("watchBody");
 let watchOpen = false;
