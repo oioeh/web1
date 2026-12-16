@@ -275,16 +275,36 @@
   .cal-chip.on { color: var(--text); border-color: var(--accent); }
   .cal-chip-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
   .day-detail-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
     font-size: 13px;
     font-weight: 600;
     color: var(--muted);
     margin-bottom: 8px;
     padding-top: 10px;
     border-top: 1px solid var(--border);
+  }
+  .detail-date {
+    min-width: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
+  .detail-toggle {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .sched-list.collapsed { display: none; }
 
   /* ---------- schedule rows ---------- */
   .sched-list { display: flex; flex-direction: column; gap: 8px; }
@@ -697,6 +717,19 @@
     <!-- ===== left: google calendar ===== -->
     <div class="left-col">
       <section class="panel">
+        <div class="panel-head" style="margin-bottom:8px">
+          <h2 class="panel-title">✅ 오늘 할 일 <span id="todoCount" class="todo-count"></span></h2>
+        </div>
+        <div class="todo-input-row">
+          <input type="text" class="todo-input" id="todoInput" placeholder="할 일을 입력하세요" autocomplete="off" />
+          <button type="button" class="todo-add" id="todoAddBtn">+ 추가</button>
+          <button type="button" class="todo-mic" id="todoMicBtn" title="음성으로 추가">🎤</button>
+        </div>
+        <div class="todo-note" id="todoNote" hidden></div>
+        <ul class="todo-list" id="todoList"></ul>
+      </section>
+
+      <section class="panel">
         <div class="panel-head">
           <h1 class="panel-title">📅 구글 캘린더</h1>
           <div class="head-actions">
@@ -719,22 +752,13 @@
           </div>
           <div class="cal-grid" id="calGrid"></div>
         </div>
-        <div class="day-detail-head" id="dayDetailHead">상세 일정</div>
+        <div class="day-detail-head" id="dayDetailHead">
+          <span class="detail-date" id="detailDateLabel">상세 일정</span>
+          <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
+        </div>
         <div class="sched-list" id="schedList">
           <div class="empty">잠금을 풀면 일정이 표시됩니다</div>
         </div>
-      </section>
-      <section class="panel">
-        <div class="panel-head" style="margin-bottom:8px">
-          <h2 class="panel-title">✅ 오늘 할 일 <span id="todoCount" class="todo-count"></span></h2>
-        </div>
-        <div class="todo-input-row">
-          <input type="text" class="todo-input" id="todoInput" placeholder="할 일을 입력하세요" autocomplete="off" />
-          <button type="button" class="todo-add" id="todoAddBtn">+ 추가</button>
-          <button type="button" class="todo-mic" id="todoMicBtn" title="음성으로 추가">🎤</button>
-        </div>
-        <div class="todo-note" id="todoNote" hidden></div>
-        <ul class="todo-list" id="todoList"></ul>
       </section>
     </div>
 
@@ -967,7 +991,7 @@ function lockNow() {
   decrypted = null;
   encryptedCache = null;
   document.getElementById("schedList").innerHTML = '<div class="empty">잠금을 풀면 일정이 표시됩니다</div>';
-  document.getElementById("dayDetailHead").textContent = "상세 일정";
+  document.getElementById("detailDateLabel").textContent = "상세 일정";
   document.getElementById("calGrid").innerHTML = "";
   document.getElementById("calFilterBar").innerHTML = "";
   document.getElementById("calFilterBar").classList.remove("show");
@@ -1135,11 +1159,11 @@ function renderCalendar() {
 }
 
 function renderDayDetail() {
-  const head = document.getElementById("dayDetailHead");
+  const headLabel = document.getElementById("detailDateLabel");
   const list = document.getElementById("schedList");
   const [yy, mm, dd] = selectedDate.split("-").map(Number);
   const dow = DAY_LONG[new Date(yy, mm - 1, dd).getDay()];
-  head.textContent = `${mm}월 ${dd}일 (${dow}) 상세 일정`;
+  headLabel.textContent = `${mm}월 ${dd}일 (${dow}) 상세 일정`;
 
   if (!decrypted) {
     list.innerHTML = '<div class="empty">잠금을 풀면 일정이 표시됩니다</div>';
@@ -1179,6 +1203,15 @@ toggleCalBtn.addEventListener("click", () => {
   calBody.classList.toggle("collapsed", !calOpen);
   toggleCalBtn.textContent = calOpen ? "▲ 달력" : "▼ 달력";
 });
+const toggleDetailBtn = document.getElementById("toggleDetailBtn");
+const schedListEl = document.getElementById("schedList");
+let detailOpen = true;
+toggleDetailBtn.addEventListener("click", () => {
+  detailOpen = !detailOpen;
+  schedListEl.classList.toggle("collapsed", !detailOpen);
+  toggleDetailBtn.textContent = detailOpen ? "▲ 접기" : "▼ 상세";
+});
+
 document.getElementById("calFilterBtn").addEventListener("click", () => {
   calFilterOpen = !calFilterOpen;
   const bar = document.getElementById("calFilterBar");
