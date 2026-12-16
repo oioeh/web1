@@ -881,9 +881,8 @@
         <button type="button" class="cal-nav-btn" data-att-mode="결석" style="padding:9px 4px">❌ 결석</button>
         <button type="button" class="cal-nav-btn" data-att-mode="휴강" style="padding:9px 4px">🚫 휴강</button>
       </div>
-      <div id="kidMakeupChoiceRow" style="display:none;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
-        <button type="button" class="cal-nav-btn" id="kidMakeupNoBtn" style="padding:8px 4px">보강 없음</button>
-        <button type="button" class="cal-nav-btn" id="kidMakeupYesBtn" style="padding:8px 4px">📅 보강 있음</button>
+      <div id="kidMakeupChoiceRow" style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
+        <button type="button" class="cal-nav-btn" id="kidMakeupToggleBtn" style="width:100%;padding:9px 10px;text-align:left">📅 보강 날짜 잡기</button>
       </div>
       <div id="kidMakeupBox" style="display:none;flex-direction:column;gap:8px;padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
         <div>
@@ -1249,6 +1248,13 @@ function parseKidEventSummary(summary) {
   return { child, name, gcalStatus };
 }
 
+const KID_DEFAULT_MEMO = {
+  "설리반": "3:55 · 월·수·토 영어",
+  "리틀팍스": "04:30 / 06:05",
+  "스카이태권도": "/ 07:00",
+  "태권도": "/ 07:00"
+};
+
 function getLiveKidBaseItems(dayNum) {
   const targetDate = targetDateForKidDay(dayNum);
   const kidsCal = getKidsCalMeta();
@@ -1263,6 +1269,7 @@ function getLiveKidBaseItems(dayNum) {
       const parsed = parseKidEventSummary(ev.summary);
       if (!parsed.child) return null;
       const safeName = parsed.name.replace(/\s+/g, "_");
+      const memoText = ev.description || ev.location || KID_DEFAULT_MEMO[parsed.name] || "";
       return {
         id: `live-${dayNum}-${parsed.child}-${safeName}`,
         child: parsed.child,
@@ -1270,7 +1277,7 @@ function getLiveKidBaseItems(dayNum) {
         name: parsed.name,
         start: ev.start || "",
         end: ev.end || "",
-        memo: ev.location || "",
+        memo: memoText,
         gcalStatus: parsed.gcalStatus,
         calColor: ev.calColor || ""
       };
@@ -1655,7 +1662,7 @@ function renderDayDetail() {
     return;
   }
   const todayDow = new Date().getDay();
-  tabsEl.innerHTML = [1, 2, 3, 4, 5, 6].map((d) => {
+  tabsEl.innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => {
     const isSel = d === kidViewDay;
     const isTd = d === todayDow;
     return `<button type="button" class="cal-nav-btn${isSel ? " active" : ""}" data-kid-day="${d}" style="flex:1;padding:4px 0;text-align:center">${KID_DAY_NAMES[d]}${isTd ? "·오늘" : ""}</button>`;
@@ -1727,9 +1734,7 @@ let attEditItem = null;
 let attEditMode = "";
 let attHasMakeup = false;
 const kidAttBackdrop = document.getElementById("kidAttModalBackdrop");
-const kidMakeupChoiceRow = document.getElementById("kidMakeupChoiceRow");
-const kidMakeupNoBtn = document.getElementById("kidMakeupNoBtn");
-const kidMakeupYesBtn = document.getElementById("kidMakeupYesBtn");
+const kidMakeupToggleBtn = document.getElementById("kidMakeupToggleBtn");
 const kidMakeupBox = document.getElementById("kidMakeupBox");
 const kidMDate = document.getElementById("kidMDate");
 const kidMStart = document.getElementById("kidMStart");
@@ -1739,11 +1744,9 @@ function syncAttModeBtns() {
   document.querySelectorAll("[data-att-mode]").forEach((b) => {
     b.classList.toggle("active", b.getAttribute("data-att-mode") === attEditMode);
   });
-  const needChoice = attEditMode === "결석" || attEditMode === "휴강";
-  kidMakeupChoiceRow.style.display = needChoice ? "grid" : "none";
-  kidMakeupNoBtn.classList.toggle("active", !attHasMakeup);
-  kidMakeupYesBtn.classList.toggle("active", attHasMakeup);
-  kidMakeupBox.style.display = (needChoice && attHasMakeup) ? "flex" : "none";
+  kidMakeupToggleBtn.classList.toggle("active", attHasMakeup);
+  kidMakeupToggleBtn.textContent = attHasMakeup ? "📅 보강 날짜 잡기 (선택됨)" : "📅 보강 날짜 잡기";
+  kidMakeupBox.style.display = attHasMakeup ? "flex" : "none";
 }
 
 function openKidAttModal(itemId) {
@@ -1756,7 +1759,7 @@ function openKidAttModal(itemId) {
   attEditMode = rec.status || "";
   attHasMakeup = Boolean(rec.hasMakeup);
   document.getElementById("kidAttTitle").textContent = `🎒 ${it.child} · ${it.name}`;
-  document.getElementById("kidAttDateBadge").textContent = targetDate;
+  document.getElementById("kidAttDateBadge").textContent = `${DAY_LONG[kidViewDay]} ${it.start}~${it.end} · ${targetDate}`;
   kidMDate.value = rec.makeupDate || kstDateStr(1);
   kidMStart.value = rec.makeupStart || it.start;
   kidMEnd.value = rec.makeupEnd || it.end;
@@ -1771,12 +1774,9 @@ document.querySelectorAll("[data-att-mode]").forEach((btn) => {
     syncAttModeBtns();
   });
 });
-kidMakeupNoBtn.addEventListener("click", () => {
-  attHasMakeup = false;
-  syncAttModeBtns();
-});
-kidMakeupYesBtn.addEventListener("click", () => {
-  attHasMakeup = true;
+kidMakeupToggleBtn.addEventListener("click", () => {
+  attHasMakeup = !attHasMakeup;
+  if (attHasMakeup && !attEditMode) attEditMode = "결석";
   syncAttModeBtns();
 });
 document.getElementById("kidAttCancel").addEventListener("click", () => {
