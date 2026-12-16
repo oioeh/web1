@@ -882,7 +882,7 @@
         <button type="button" class="cal-nav-btn" data-att-mode="휴강" style="padding:9px 4px">🚫 휴강</button>
       </div>
       <div id="kidMakeupChoiceRow" style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
-        <button type="button" class="cal-nav-btn" id="kidMakeupToggleBtn" style="width:100%;padding:9px 10px;text-align:left">📅 보강 날짜 잡기</button>
+        <button type="button" class="cal-nav-btn" id="kidMakeupToggleBtn" style="width:100%;padding:9px 10px;text-align:center">📅 보강 날짜 잡기</button>
       </div>
       <div id="kidMakeupBox" style="display:none;flex-direction:column;gap:8px;padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px">
         <div>
@@ -1648,7 +1648,7 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
     `</button>`;
   }).join("") : '<div class="empty" style="padding:14px 6px;font-size:12px">수업 없음</div>';
   return `<div style="min-width:0;display:flex;flex-direction:column;gap:5px">` +
-    `<div style="font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:${headBg};color:${headClr}">${childName}</div>` +
+    `<div style="font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:${headBg};color:${headClr};text-align:center">${childName}</div>` +
     rows +
   `</div>`;
 }
