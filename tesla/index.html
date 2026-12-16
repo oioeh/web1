@@ -2,629 +2,1202 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#070a0f" />
-<title>테슬라 대시보드 · 스케줄 &amp; 관심종목</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0b0f14" />
+<title>테슬라 대시보드 · 스케줄 · 관심종목 · 커뮤니티</title>
 <style>
   :root {
-    --bg: #070a0f;
-    --panel: #11161f;
-    --panel-2: #161d28;
-    --border: #232d3c;
-    --text: #eef3f9;
-    --muted: #8b9ab0;
-    --dim: #5f6e83;
-    --accent: #22d3ee;
-    --hs: #38bdf8;
-    --hs-bg: rgba(56, 189, 248, 0.13);
-    --hg: #fbbf24;
-    --hg-bg: rgba(251, 191, 36, 0.13);
-    --up: #f6465d;
-    --down: #2f9cff;
-    --flat: #8b9ab0;
-    --live: #22c55e;
+    --bg: #0b0f14;
+    --surface: #141a22;
+    --surface-2: #1c2430;
+    --border: #273242;
+    --text: #f3f6fa;
+    --muted: #8f9bb0;
+    --up: #f04452;
+    --down: #3182f6;
+    --flat: #8f9bb0;
+    --hs-bg: rgba(56, 189, 248, 0.14);
+    --hs-text: #38bdf8;
+    --hg-bg: rgba(251, 191, 36, 0.14);
+    --hg-text: #fbbf24;
+    --accent: #14b8a6;
     --next: #a78bfa;
+    --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #f1f4f8;
+      --border: #e2e8f0;
+      --text: #111827;
+      --muted: #64748b;
+      --up: #e11d48;
+      --down: #2563eb;
+      --flat: #64748b;
+      --hs-bg: #e0f2fe;
+      --hs-text: #0284c7;
+      --hg-bg: #fef3c7;
+      --hg-text: #d97706;
+      --accent: #0f766e;
+      --next: #7c3aed;
+    }
+  }
+
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; padding: 0; min-height: 100%;
+    margin: 0; padding: 0;
     background: var(--bg);
     color: var(--text);
-    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
-  .app { display: flex; flex-direction: column; gap: 12px; padding: 10px 16px 12px; height: 100vh; overflow: hidden; }
+
+  .wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 18px 14px calc(20px + env(safe-area-inset-bottom));
+  }
 
   /* ---------- top bar ---------- */
   .topbar {
-    display: flex; align-items: center; gap: 18px;
-    padding: 8px 16px;
-    background: linear-gradient(180deg, #131a25 0%, #0d131c 100%);
-    border: 1px solid var(--border); border-radius: 16px;
-    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: nowrap;
+    margin-bottom: 12px;
   }
-  .clock-wrap { display: flex; align-items: center; gap: 14px; flex: 0 0 auto; }
+  .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
   .clock {
-    font-size: 42px; font-weight: 800; letter-spacing: -0.035em;
-    font-variant-numeric: tabular-nums; line-height: 1;
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
-  .clock .sec { color: var(--accent); font-size: 27px; }
-  .date-kr { font-size: 15px; color: var(--text); letter-spacing: -0.01em; white-space: nowrap; font-weight: 600; }
-  .live-dot { display: inline-flex; align-items: center; gap: 6px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.09em; color: var(--live); margin-top: 3px; }
-  .live-dot i { width: 7px; height: 7px; border-radius: 50%; background: var(--live); animation: pulse 2s infinite; }
-  @keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.55); }
-    70% { box-shadow: 0 0 0 9px rgba(34,197,94,0); }
-    100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); }
+  .date-label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .fx-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
   }
-  .ticker-slot { flex: 1 1 auto; min-width: 0; height: 54px; overflow: hidden; }
+  .fx-pill strong { font-weight: 700; }
+  .refresh-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 
   /* ---------- layout ---------- */
-  .grid {
-    flex: 1 1 auto; display: grid; gap: 12px;
-    grid-template-columns: minmax(330px, 0.78fr) 1.22fr;
-    min-height: 0; overflow: hidden;
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  @media (min-width: 680px) {
+    .grid { grid-template-columns: 1.12fr 0.88fr; align-items: start; }
   }
-  .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow: hidden; }
+  .left-col, .right-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
   .panel {
-    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 13px;
+    min-width: 0;
   }
   .panel-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 11px 14px; border-bottom: 1px solid var(--border); flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: nowrap;
+    margin-bottom: 10px;
   }
-  .panel-title { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em; }
-  .panel-sub { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
-  .panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0;
+    white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .toggle-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .live-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .live-dot {
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 999px;
+    background: var(--up);
+  }
 
   /* ---------- schedule ---------- */
-  .day-tabs { display: flex; gap: 5px; padding: 10px 14px 4px; flex: 0 0 auto; }
+  .day-tabs { display: flex; gap: 4px; flex-wrap: nowrap; margin-bottom: 10px; }
   .day-tab {
-    flex: 1 1 0; padding: 8px 0; border-radius: 10px;
-    border: 1px solid var(--border); background: var(--panel-2);
-    color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700;
-    cursor: pointer; transition: background .15s, color .15s, border-color .15s;
+    flex: 1 1 0;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    padding: 5px 0;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
   }
-  .day-tab:hover { color: var(--text); }
-  .day-tab.today { border-color: rgba(34,211,238,0.55); color: var(--accent); }
-  .day-tab.active { background: var(--accent); border-color: var(--accent); color: #05242b; }
+  .day-tab.today { border-color: var(--accent); color: var(--accent); }
+  .day-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 
   .now-card {
-    margin: 8px 14px 8px; padding: 11px 13px; border-radius: 12px;
-    background: linear-gradient(135deg, rgba(34,211,238,0.13), rgba(167,139,250,0.10));
-    border: 1px solid rgba(34,211,238,0.30);
-    font-size: 13.5px; line-height: 1.45; flex: 0 0 auto;
+    margin-bottom: 9px;
+    padding: 9px 11px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, rgba(20,184,166,0.14), rgba(167,139,250,0.10));
+    border: 1px solid rgba(20,184,166,0.35);
+    font-size: 13px;
+    line-height: 1.4;
   }
   .now-card b { color: var(--accent); }
-  .now-card .next-line { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .now-card .next-line { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
   .now-card .next-line b { color: var(--next); }
 
-  .sched-list { display: flex; flex-direction: column; justify-content: space-evenly; gap: 7px; padding: 4px 14px 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
-  .row {
-    display: grid; grid-template-columns: 104px 1fr; gap: 10px; align-items: center;
-    padding: 11px 13px; border-radius: 12px;
-    background: var(--panel-2); border: 1px solid transparent; border-left: 3px solid transparent;
-    flex: 0 0 auto;
+  .sched-list { display: flex; flex-direction: column; gap: 8px; }
+  .sched-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--surface-2);
+    border: 1px solid transparent;
   }
-  .row .time { font-size: 13.5px; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
-  .row .main { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
-  .who { flex: 0 0 auto; font-size: 11.5px; font-weight: 800; padding: 3px 7px; border-radius: 7px; }
-  .who.hs { color: var(--hs); background: var(--hs-bg); }
-  .who.hg { color: var(--hg); background: var(--hg-bg); }
-  .row .name { font-size: 16.5px; font-weight: 700; letter-spacing: -0.02em; }
-  .row .memo { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
-  .row.active {
-    background: linear-gradient(90deg, rgba(34,211,238,0.18), rgba(34,211,238,0.04));
-    border-color: rgba(34,211,238,0.45); border-left-color: var(--accent);
+  .sched-row.now { border-color: var(--accent); background: linear-gradient(90deg, rgba(20,184,166,0.16), rgba(20,184,166,0.03)); }
+  .sched-row.next-up { border-color: rgba(167,139,250,0.5); }
+  .sched-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .child-badge {
+    font-size: 12px; font-weight: 600;
+    padding: 4px 8px; border-radius: 8px;
+    white-space: nowrap; flex-shrink: 0;
   }
-  .row.active .time { color: var(--accent); font-weight: 700; }
-  .badge { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 6px; }
-  .badge.now { background: var(--accent); color: #05242b; }
-  .badge.next { background: rgba(167,139,250,0.18); color: var(--next); border: 1px solid rgba(167,139,250,0.45); }
-  .row.next-up { border-left-color: var(--next); }
-  .empty { padding: 24px 12px; text-align: center; color: var(--dim); font-size: 13.5px; }
+  .child-badge.hs { background: var(--hs-bg); color: var(--hs-text); }
+  .child-badge.hg { background: var(--hg-bg); color: var(--hg-text); }
+  .sched-info { min-width: 0; }
+  .sched-name { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .now-tag {
+    font-size: 10.5px; color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  }
+  .next-tag {
+    font-size: 10.5px; color: var(--next);
+    border: 1px solid rgba(167,139,250,0.65);
+    padding: 1px 6px; border-radius: 999px; white-space: nowrap;
+  }
+  .sched-memo { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+  .sched-time { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text); }
+  .sched-row.now .sched-time { color: var(--accent); font-weight: 600; }
+  .empty { text-align: center; padding: 22px 12px; color: var(--muted); font-size: 13.5px; }
 
-  .tomorrow {
-    margin: 0 14px 12px; padding: 10px 12px; border-radius: 12px;
-    background: var(--panel-2); border: 1px dashed var(--border); flex: 0 0 auto;
-    font-size: 12.5px; color: var(--muted); line-height: 1.5;
+  .tomorrow-line {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .tomorrow b { color: var(--text); }
+  .tomorrow-line b { color: var(--text); }
 
-  /* ---------- korean realtime table ---------- */
-  .kr-wrap { display: flex; flex-direction: column; flex: 0 0 auto; }
-  .kr-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-  .kr-table th {
-    font-size: 11.5px; font-weight: 600; color: var(--dim); text-align: right;
-    padding: 7px 10px 6px; border-bottom: 1px solid var(--border);
+  /* ---------- weekly grid ---------- */
+  .week-body.collapsed { display: none; }
+  .week-body { margin-top: 12px; }
+  .week-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .week-col {
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 6px 6px 7px;
+    min-width: 0;
+    cursor: pointer;
   }
-  .kr-table th:first-child { text-align: left; }
-  .kr-table td { padding: 8px 10px; border-bottom: 1px solid rgba(35,45,60,0.55); text-align: right; font-size: 15px; }
-  .kr-table tr:last-child td { border-bottom: none; }
-  .kr-table td:first-child { text-align: left; font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; }
-  .kr-price { font-weight: 700; }
+  .week-col.today { border-color: var(--accent); background: rgba(20,184,166,0.08); }
+  .week-col h4 { margin: 0 0 5px; font-size: 12px; font-weight: 800; color: var(--muted); text-align: center; white-space: nowrap; }
+  .week-col.today h4 { color: var(--accent); }
+  .week-item { display: flex; align-items: baseline; gap: 4px; font-size: 10.5px; line-height: 1.2; margin-bottom: 4px; min-width: 0; }
+  .week-item .t { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 9.5px; flex: 0 0 auto; }
+  .week-item .n { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .week-item .n.hs { color: var(--hs-text); }
+  .week-item .n.hg { color: var(--hg-text); }
+  .week-empty { font-size: 10.5px; color: var(--muted); text-align: center; padding: 6px 0; }
+
+  /* ---------- watchlist ---------- */
+  .watch-body.collapsed { display: none; }
+  .watch-body { margin-top: 12px; }
+  .stock-list { display: flex; flex-direction: column; gap: 2px; }
+  .stock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .stock-row:last-child { border-bottom: none; }
+  .stock-left { min-width: 0; flex: 1; }
+  .stock-name-line { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .stock-name { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess-badge {
+    font-size: 10.5px; color: var(--muted);
+    background: var(--surface-2);
+    padding: 2px 6px; border-radius: 6px; white-space: nowrap; flex-shrink: 0;
+  }
+  .stock-sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stock-right { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+  .stock-ratio { font-size: 16px; font-weight: 600; }
+  .stock-price { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
   .up { color: var(--up); }
   .down { color: var(--down); }
   .flat { color: var(--flat); }
-  .unit { font-size: 11px; color: var(--dim); font-weight: 400; margin-left: 2px; }
-  .kr-note { padding: 8px 12px 10px; font-size: 11.5px; color: var(--dim); display: flex; justify-content: space-between; gap: 8px; }
 
-  /* ---------- markets ---------- */
-  .us-quotes { flex: 1 1 0; min-height: 330px; }
-  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 0.8 1 0; min-height: 175px; }
-  .tv-box { height: 100%; width: 100%; }
+  .kr-note {
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 8px 4px 2px;
+    font-size: 11.5px; color: var(--muted);
+    white-space: nowrap;
+  }
+  .tv-block { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .tv-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .tv-slot { height: 250px; }
+  .tradingview-widget-container, .tradingview-widget-container__widget { height: 100%; width: 100%; }
 
-  /* ---------- weekly grid ---------- */
-  .week-panel { flex: 0 0 auto; }
-  .week-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 8px 12px 10px; overflow: hidden; }
-  .week-col { background: var(--panel-2); border: 1px solid transparent; border-radius: 10px; padding: 6px 6px 7px; min-width: 0; }
-  .week-col.today { border-color: rgba(34,211,238,0.55); background: rgba(34,211,238,0.07); }
-  .week-col h4 { margin: 0 0 5px; font-size: 12px; font-weight: 800; color: var(--muted); text-align: center; }
-  .week-col.today h4 { color: var(--accent); }
-  .week-item { display: flex; align-items: baseline; gap: 4px; font-size: 10.5px; line-height: 1.15; margin-bottom: 4px; min-width: 0; }
-  .week-item .t { color: var(--dim); font-variant-numeric: tabular-nums; font-size: 9.5px; flex: 0 0 auto; }
-  .week-item .n { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .week-item .n.hs { color: var(--hs); }
-  .week-item .n.hg { color: var(--hg); }
-  .week-empty { font-size: 10.5px; color: var(--dim); text-align: center; padding: 6px 0; }
-
-  @media (max-width: 1020px) {
-    .app { height: auto; min-height: 100vh; overflow: visible; }
-    .grid { grid-template-columns: 1fr; overflow: visible; }
-    .col { overflow: visible; }
-    .clock { font-size: 34px; }
-    .sched-list { overflow: visible; }
-    .us-quotes { min-height: 320px; }
+  /* ---------- community ---------- */
+  .news-list { display: flex; flex-direction: column; gap: 2px; }
+  .news-row {
+    display: block;
+    text-decoration: none;
+    color: var(--text);
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .news-row:last-child { border-bottom: none; }
+  .news-row:active { background: var(--surface-2); }
+  .news-title { font-size: 13.5px; line-height: 1.4; font-weight: 500; }
+  .news-meta {
+    margin-top: 3px; font-size: 11.5px; color: var(--muted);
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap;
   }
 
-  /* 차량 브라우저 주소창 등으로 세로가 줄어들 때 */
-  @media (max-height: 900px) and (min-width: 1021px) {
-    .week-panel { display: none; }
-    .us-quotes { min-height: 250px; }
-    .charts { min-height: 150px; }
-    .row { padding: 8px 13px; }
+  /* ---------- post modal ---------- */
+  .post-modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .post-modal-backdrop.show { display: flex; }
+  .post-modal {
+    width: 100%;
+    max-width: 680px;
+    max-height: 86vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .post-modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .post-modal-title {
+    font-size: 15px; font-weight: 700; line-height: 1.35;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  }
+  .post-modal-close {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .post-modal-body {
+    padding: 14px 16px;
+    flex: 1; min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    font-size: 14px;
+    line-height: 1.55;
+    overscroll-behavior: contain;
+  }
+  .post-modal-body > * + * { margin-top: 10px; }
+  .post-modal-body .post-text { white-space: pre-wrap; }
+  .post-modal-body img { width: 100%; height: auto; border-radius: 8px; display: block; }
+  .post-modal-body .post-note { font-size: 12.5px; color: var(--muted); }
+  .post-modal-foot {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-shrink: 0;
+  }
+  .post-foot-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--accent);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    padding: 5px 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    flex-shrink: 0;
+  }
+
+  /* ---------- in-car compaction ---------- */
+  @media (max-height: 760px) and (min-width: 680px) {
+    .wrap { padding-top: 18px; }
+    .panel { padding: 11px; }
+    .sched-row { padding: 8px 11px; }
+    .news-row { padding: 7px 4px; }
+    .tv-slot { height: 210px; }
+  }
+  @media (max-height: 640px) and (min-width: 680px) {
+    .tomorrow-line { display: none; }
+    .sched-memo { display: none; }
   }
 </style>
 </head>
 <body>
-<div class="app">
+<div class="wrap">
   <header class="topbar">
-    <div class="clock-wrap">
-      <div class="clock" id="clock">--:--<span class="sec">:--</span></div>
-      <div>
-        <div class="date-kr" id="dateKr">-</div>
-        <div class="live-dot"><i></i>LIVE</div>
-      </div>
+    <div class="brand">
+      <span class="clock" id="clock">--:--</span>
+      <span class="date-label" id="dateLabel"></span>
     </div>
-    <div class="ticker-slot">
-      <div class="tradingview-widget-container" style="height:54px">
-        <div class="tradingview-widget-container__widget"></div>
-        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
-        {
-          "symbols": [
-            { "proName": "FX_IDC:USDKRW", "title": "달러/원" },
-            { "proName": "NASDAQ:TSLA", "title": "테슬라" },
-            { "proName": "NASDAQ:MU", "title": "마이크론" },
-            { "proName": "NASDAQ:TQQQ", "title": "TQQQ" },
-            { "proName": "NASDAQ:NVDA", "title": "엔비디아" }
-          ],
-          "showSymbolLogo": true,
-          "isTransparent": true,
-          "displayMode": "adaptive",
-          "colorTheme": "dark",
-          "locale": "kr"
-        }
-        </script>
-      </div>
+    <div class="topbar-right">
+      <div class="fx-pill" id="fxPill">달러 -</div>
+      <button type="button" class="refresh-btn" id="refreshBtn">🔄 새로고침</button>
     </div>
   </header>
 
   <main class="grid">
     <!-- ===== left: kids schedule ===== -->
-    <div class="col">
-      <section class="panel" style="flex:1 1 auto">
+    <div class="left-col">
+      <section class="panel">
         <div class="panel-head">
           <h1 class="panel-title">📅 현서·현균 스케줄</h1>
-          <span class="panel-sub" id="dayLabel">-</span>
+          <span class="date-label" id="dayLabel">-</span>
         </div>
-        <div class="panel-body">
-          <div class="day-tabs" id="dayTabs"></div>
-          <div class="now-card" id="nowCard" hidden></div>
-          <div class="sched-list" id="schedList"></div>
-          <div class="tomorrow" id="tomorrow"></div>
-        </div>
+        <div class="day-tabs" id="dayTabs"></div>
+        <div class="now-card" id="nowCard" hidden></div>
+        <div class="sched-list" id="schedList"></div>
+        <div class="tomorrow-line" id="tomorrow"></div>
       </section>
 
-      <section class="panel week-panel">
-        <div class="panel-head" style="padding:9px 14px">
-          <h2 class="panel-title" style="font-size:14px">🗓 이번 주 학원</h2>
-          <span class="panel-sub">현서 <span style="color:var(--hs)">●</span> 현균 <span style="color:var(--hg)">●</span></span>
+      <section class="panel">
+        <div class="panel-head" style="margin-bottom:0">
+          <h2 class="panel-title">🗓 이번 주 학원</h2>
+          <button type="button" class="toggle-btn" id="toggleWeekBtn">▼ 주간 시간표</button>
         </div>
-        <div class="week-grid" id="weekGrid"></div>
+        <div class="week-body collapsed" id="weekBody">
+          <div class="week-grid" id="weekGrid"></div>
+        </div>
       </section>
     </div>
 
-    <!-- ===== right: markets ===== -->
-    <div class="col">
-      <section class="panel kr-wrap">
-        <div class="panel-head">
-          <h2 class="panel-title">🇰🇷 국내 관심종목 <span style="font-size:11.5px;font-weight:600;color:var(--accent)">실시간</span></h2>
-          <span class="panel-sub" id="krSub">네이버 금융 · 갱신 대기</span>
+    <!-- ===== right: markets + community ===== -->
+    <div class="right-col">
+      <section class="panel">
+        <div class="panel-head" style="margin-bottom:0">
+          <h2 class="panel-title">📈 관심종목 <span id="watchCount" style="font-size:12.5px;font-weight:400;color:var(--muted)">(4)</span></h2>
+          <button type="button" class="toggle-btn" id="toggleWatchBtn">▼ 펼치기</button>
         </div>
-        <div class="panel-body">
-          <table class="kr-table">
-            <thead>
-              <tr><th>종목</th><th>현재가</th><th>전일대비</th><th>등락률</th><th>전일 종가</th></tr>
-            </thead>
-            <tbody id="krBody">
-              <tr><td colspan="5" style="text-align:center;color:var(--dim);font-size:13px;padding:22px 0">시세 불러오는 중…</td></tr>
-            </tbody>
-          </table>
+        <div class="watch-body collapsed" id="watchBody">
+          <div class="stock-list" id="stockList">
+            <div class="empty">시세 불러오는 중…</div>
+          </div>
           <div class="kr-note"><span id="krStatus">장 상태 확인 중</span><span id="krUpdated">-</span></div>
+          <div class="tv-block">
+            <div class="tv-label">🌎 해외·환율 · TradingView (프리장/애프터마켓)</div>
+            <div class="tv-slot" id="tvSlot"></div>
+          </div>
         </div>
       </section>
 
-      <section class="panel us-quotes">
+      <section class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">🌎 해외·환율</h2>
-          <span class="panel-sub">TradingView · 프리장/애프터마켓</span>
+          <h2 class="panel-title">🔥 커뮤니티 베스트 · 이슈</h2>
+          <span class="live-tag"><span class="live-dot"></span>실시간</span>
         </div>
-        <div class="panel-body">
-          <div class="tradingview-widget-container tv-box">
-            <div class="tradingview-widget-container__widget tv-box"></div>
-            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
-            {
-              "width": "100%",
-              "height": "100%",
-              "symbolsGroups": [
-                {
-                  "name": "해외 관심종목",
-                  "originalName": "해외 관심종목",
-                  "symbols": [
-                    { "name": "NASDAQ:TSLA", "displayName": "테슬라" },
-                    { "name": "NASDAQ:MU", "displayName": "마이크론" },
-                    { "name": "NASDAQ:TQQQ", "displayName": "TQQQ" },
-                    { "name": "NASDAQ:NVDA", "displayName": "엔비디아" },
-                    { "name": "FX_IDC:USDKRW", "displayName": "달러/원" }
-                  ]
-                }
-              ],
-              "showSymbolLogo": true,
-              "isTransparent": true,
-              "showChart": true,
-              "colorTheme": "dark",
-              "locale": "kr",
-              "largeChartUrl": ""
-            }
-            </script>
-          </div>
+        <div class="news-list" id="newsList">
+          <div class="empty">베스트 글을 불러오는 중…</div>
         </div>
       </section>
-
-      <div class="charts">
-        <section class="panel">
-          <div class="panel-head">
-            <h3 class="panel-title" style="font-size:13.5px">테슬라 · TSLA</h3>
-            <span class="panel-sub">1일</span>
-          </div>
-          <div class="panel-body">
-            <div class="tradingview-widget-container tv-box">
-              <div class="tradingview-widget-container__widget tv-box"></div>
-              <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
-              {
-                "symbol": "NASDAQ:TSLA",
-                "width": "100%", "height": "100%", "locale": "kr",
-                "dateRange": "1D", "colorTheme": "dark", "isTransparent": true,
-                "autosize": true, "largeChartUrl": ""
-              }
-              </script>
-            </div>
-          </div>
-        </section>
-        <section class="panel">
-          <div class="panel-head">
-            <h3 class="panel-title" style="font-size:13.5px">마이크론 · MU</h3>
-            <span class="panel-sub">1일</span>
-          </div>
-          <div class="panel-body">
-            <div class="tradingview-widget-container tv-box">
-              <div class="tradingview-widget-container__widget tv-box"></div>
-              <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
-              {
-                "symbol": "NASDAQ:MU",
-                "width": "100%", "height": "100%", "locale": "kr",
-                "dateRange": "1D", "colorTheme": "dark", "isTransparent": true,
-                "autosize": true, "largeChartUrl": ""
-              }
-              </script>
-            </div>
-          </div>
-        </section>
-      </div>
     </div>
   </main>
 </div>
 
+<div class="post-modal-backdrop" id="postModalBackdrop">
+  <div class="post-modal">
+    <div class="post-modal-head">
+      <div class="post-modal-title" id="postModalTitle">불러오는 중…</div>
+      <button type="button" class="post-modal-close" id="postModalClose">닫기</button>
+    </div>
+    <div class="post-modal-body" id="postModalBody"></div>
+    <div class="post-modal-foot">
+      <a class="post-foot-btn" id="postOriginalLink" href="#" target="_blank" rel="noopener noreferrer">원글 열기 ↗</a>
+      <button type="button" class="post-foot-btn" id="postModalCopy">주소 복사</button>
+    </div>
+  </div>
+</div>
+
 <script>
-  /* ============ 스케줄 데이터 (이름·학원·시간만 — 주소/연락처 없음) ============ */
-  const SCHEDULE = [
-    { day: 1, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
-    { day: 1, who: "현서", name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:55" },
-    { day: 1, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
-    { day: 1, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
+/* ================= 공통 유틸 ================= */
+const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+const DAY_LONG = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
+const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
-    { day: 2, who: "현서", name: "이화루체피아노", start: "14:20", end: "15:10", memo: "" },
-    { day: 2, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
-    { day: 2, who: "현서", name: "플라톤독서논술", start: "17:30", end: "19:00", memo: "" },
-    { day: 2, who: "현균", name: "플레이팩토", start: "18:00", end: "19:00", memo: "" },
+function kstParts() {
+  const p = {};
+  new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric",
+    hour: "2-digit", minute: "2-digit", hour12: false, weekday: "long"
+  }).formatToParts(new Date()).forEach(({ type, value }) => { p[type] = value; });
+  return p;
+}
+function kstHm() {
+  const parts = {};
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false })
+    .formatToParts(new Date()).forEach(({ type, value }) => { parts[type] = value; });
+  return { h: Number(parts.hour), m: Number(parts.minute) };
+}
+function kstNowMinutes() { const { h, m } = kstHm(); return h * 60 + m; }
+function kstWeekday() {
+  const w = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", weekday: "short" }).format(new Date());
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(w);
+}
+const num = (s) => {
+  if (s === null || s === undefined) return NaN;
+  const v = String(s).replace(/[^0-9.\-]/g, "");
+  return v === "" ? NaN : Number(v);
+};
+const fmtInt = (n) => (isFinite(n) ? Math.round(n).toLocaleString("ko-KR") : "-");
+const clsOf = (v) => (v > 0 ? "up" : v < 0 ? "down" : "flat");
+const signOf = (v) => (v > 0 ? "+" : v < 0 ? "-" : "");
 
-    { day: 3, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
-    { day: 3, who: "현서", name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:55" },
-    { day: 3, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
-    { day: 3, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
-    { day: 3, who: "현균", name: "눈높이", start: "20:30", end: "21:00", memo: "" },
+/* ================= 스케줄 (이름·학원·시간만) ================= */
+const SCHEDULE = [
+  { day: 1, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
+  { day: 1, who: "현서", name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:55" },
+  { day: 1, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
+  { day: 1, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
 
-    { day: 4, who: "현서", name: "이화루체피아노", start: "14:20", end: "15:10", memo: "" },
-    { day: 4, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
-    { day: 4, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
+  { day: 2, who: "현서", name: "이화루체피아노", start: "14:20", end: "15:10", memo: "" },
+  { day: 2, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
+  { day: 2, who: "현서", name: "플라톤독서논술", start: "17:30", end: "19:00", memo: "" },
+  { day: 2, who: "현균", name: "플레이팩토", start: "18:00", end: "19:00", memo: "" },
 
-    { day: 5, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
-    { day: 5, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
-    { day: 5, who: "현균", name: "감성미술", start: "18:00", end: "18:55", memo: "" },
+  { day: 3, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
+  { day: 3, who: "현서", name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:55" },
+  { day: 3, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
+  { day: 3, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
+  { day: 3, who: "현균", name: "눈높이", start: "20:30", end: "21:00", memo: "" },
 
-    { day: 6, who: "현서", name: "설리반", start: "12:30", end: "15:00", memo: "셔틀 3:55" }
-  ];
+  { day: 4, who: "현서", name: "이화루체피아노", start: "14:20", end: "15:10", memo: "" },
+  { day: 4, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
+  { day: 4, who: "현균", name: "스카이태권도", start: "18:00", end: "19:00", memo: "셔틀 / 7:00" },
 
-  const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
-  const DAY_LONG = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
-  const toMin = (t) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  { day: 5, who: "현서", name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
+  { day: 5, who: "현균", name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 / 6:05" },
+  { day: 5, who: "현균", name: "감성미술", start: "18:00", end: "18:55", memo: "" },
 
-  function kstParts() {
-    const p = {};
-    new Intl.DateTimeFormat("ko-KR", {
-      timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric",
-      hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false, weekday: "long"
-    }).formatToParts(new Date()).forEach(({ type, value }) => { p[type] = value; });
-    return p;
+  { day: 6, who: "현서", name: "설리반", start: "12:30", end: "15:00", memo: "셔틀 3:55" }
+];
+
+const sortRows = (arr) => arr.slice().sort((a, b) => toMin(a.start) - toMin(b.start));
+
+let selectedDay = kstWeekday() === 0 ? 1 : kstWeekday();
+const tabsEl = document.getElementById("dayTabs");
+const listEl = document.getElementById("schedList");
+const nowCardEl = document.getElementById("nowCard");
+const dayLabelEl = document.getElementById("dayLabel");
+const tomorrowEl = document.getElementById("tomorrow");
+
+function renderTabs() {
+  const todayIdx = kstWeekday();
+  tabsEl.innerHTML = "";
+  [1, 2, 3, 4, 5, 6].forEach((d) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "day-tab" + (d === todayIdx ? " today" : "") + (d === selectedDay ? " active" : "");
+    b.textContent = DAY_NAMES[d];
+    b.addEventListener("click", () => { selectedDay = d; renderSchedule(); });
+    tabsEl.appendChild(b);
+  });
+}
+
+function renderSchedule() {
+  renderTabs();
+  const nowMin = kstNowMinutes();
+  const todayIdx = kstWeekday();
+  const isToday = selectedDay === todayIdx;
+  const items = sortRows(SCHEDULE.filter((r) => r.day === selectedDay));
+  dayLabelEl.textContent = DAY_LONG[selectedDay] + " · " + items.length + "개";
+
+  let active = null, next = null;
+  if (isToday) {
+    active = items.find((r) => nowMin >= toMin(r.start) && nowMin < toMin(r.end)) || null;
+    next = items.find((r) => toMin(r.start) > nowMin) || null;
+    nowCardEl.hidden = false;
+    if (active) {
+      const left = toMin(active.end) - nowMin;
+      nowCardEl.innerHTML =
+        `<div>지금 <b>${active.who} ${active.name}</b> 진행 중 · ${active.start}~${active.end} <span style="color:var(--muted)">(종료까지 ${left}분)</span></div>` +
+        (next ? `<div class="next-line">다음은 <b>${next.start}</b> ${next.who} ${next.name}</div>`
+              : `<div class="next-line">오늘 마지막 수업이에요</div>`);
+    } else if (next) {
+      const d = toMin(next.start) - nowMin;
+      const when = d >= 60 ? `${Math.floor(d / 60)}시간 ${d % 60}분` : `${d}분`;
+      nowCardEl.innerHTML =
+        `<div>지금은 수업 시간이 아니에요 · 다음은 <b>${next.start}</b> ${next.who} ${next.name} <span style="color:var(--muted)">(${when} 뒤)</span></div>`;
+    } else {
+      nowCardEl.innerHTML = `<div>오늘 스케줄은 모두 끝났어요 🌙</div>`;
+    }
+  } else {
+    nowCardEl.hidden = true;
   }
-  function kstNowMinutes() {
-    const o = {};
-    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false })
-      .formatToParts(new Date()).forEach(({ type, value }) => { o[type] = value; });
-    return Number(o.hour) * 60 + Number(o.minute);
-  }
-  function kstWeekday() {
-    const w = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", weekday: "short" }).format(new Date());
-    return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(w);
-  }
 
-  let selectedDay = kstWeekday() === 0 ? 1 : kstWeekday();
-  const tabsEl = document.getElementById("dayTabs");
-  const listEl = document.getElementById("schedList");
-  const nowCardEl = document.getElementById("nowCard");
-  const dayLabelEl = document.getElementById("dayLabel");
-  const tomorrowEl = document.getElementById("tomorrow");
-
-  const sortRows = (arr) => arr.slice().sort((a, b) => toMin(a.start) - toMin(b.start));
-
-  function renderTabs() {
-    const todayIdx = kstWeekday();
-    tabsEl.innerHTML = "";
-    [1, 2, 3, 4, 5, 6].forEach((d) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "day-tab" + (d === todayIdx ? " today" : "") + (d === selectedDay ? " active" : "");
-      b.textContent = DAY_NAMES[d];
-      b.addEventListener("click", () => { selectedDay = d; renderSchedule(); });
-      tabsEl.appendChild(b);
+  listEl.innerHTML = "";
+  if (!items.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "이 날은 학원 수업이 없어요";
+    listEl.appendChild(e);
+  } else {
+    items.forEach((r) => {
+      const isActive = isToday && active === r;
+      const isNext = isToday && !active && next === r;
+      const row = document.createElement("div");
+      row.className = "sched-row" + (isActive ? " now" : "") + (isNext ? " next-up" : "");
+      row.innerHTML =
+        `<div class="sched-left">` +
+          `<span class="child-badge ${r.who === "현서" ? "hs" : "hg"}">${r.who}</span>` +
+          `<div class="sched-info">` +
+            `<div class="sched-name">${r.name}` +
+              (isActive ? `<span class="now-tag">진행 중</span>` : (isNext ? `<span class="next-tag">다음</span>` : "")) +
+            `</div>` +
+            (r.memo ? `<div class="sched-memo">${r.memo}</div>` : "") +
+          `</div>` +
+        `</div>` +
+        `<div class="sched-time">${r.start} ~ ${r.end}</div>`;
+      listEl.appendChild(row);
     });
   }
 
-  function renderSchedule() {
-    renderTabs();
-    const nowMin = kstNowMinutes();
-    const todayIdx = kstWeekday();
-    const isToday = selectedDay === todayIdx;
-    const items = sortRows(SCHEDULE.filter((r) => r.day === selectedDay));
-    dayLabelEl.textContent = DAY_LONG[selectedDay] + " · " + items.length + "개";
+  const tomorrowIdx = (todayIdx + 1) % 7;
+  const tItems = sortRows(SCHEDULE.filter((r) => r.day === tomorrowIdx));
+  if (tItems.length) {
+    tomorrowEl.innerHTML = `내일 <b>${DAY_LONG[tomorrowIdx]}</b> · 첫 수업 <b>${tItems[0].start}</b> ${tItems[0].who} ${tItems[0].name} · 모두 ${tItems.length}개`;
+  } else {
+    tomorrowEl.innerHTML = `내일 <b>${DAY_LONG[tomorrowIdx]}</b> · 학원 수업 없음`;
+  }
+}
 
-    let active = null, next = null;
-    if (isToday) {
-      active = items.find((r) => nowMin >= toMin(r.start) && nowMin < toMin(r.end)) || null;
-      next = items.find((r) => toMin(r.start) > nowMin) || null;
-      nowCardEl.hidden = false;
-      if (active) {
-        const left = toMin(active.end) - nowMin;
-        nowCardEl.innerHTML =
-          `<div>지금 <b>${active.who} ${active.name}</b> 진행 중 · ${active.start}~${active.end} <span style="color:var(--dim)">(종료까지 ${left}분)</span></div>` +
-          (next ? `<div class="next-line">다음은 <b>${next.start}</b> ${next.who} ${next.name}</div>`
-                : `<div class="next-line">오늘 마지막 수업이에요</div>`);
-      } else if (next) {
-        const d = toMin(next.start) - nowMin;
-        const when = d >= 60 ? `${Math.floor(d / 60)}시간 ${d % 60}분` : `${d}분`;
-        nowCardEl.innerHTML =
-          `<div>지금은 수업 시간이 아니에요 · 다음은 <b>${next.start}</b> ${next.who} ${next.name} <span style="color:var(--dim)">(${when} 뒤)</span></div>`;
-      } else {
-        nowCardEl.innerHTML = `<div>오늘 스케줄은 모두 끝났어요 🌙</div>`;
-      }
-    } else {
-      nowCardEl.hidden = true;
-    }
-
-    listEl.innerHTML = "";
+function renderWeek() {
+  const grid = document.getElementById("weekGrid");
+  const todayIdx = kstWeekday();
+  grid.innerHTML = "";
+  [1, 2, 3, 4, 5, 6].forEach((d) => {
+    const col = document.createElement("div");
+    col.className = "week-col" + (d === todayIdx ? " today" : "");
+    const items = sortRows(SCHEDULE.filter((r) => r.day === d));
+    let inner = `<h4>${DAY_NAMES[d]}</h4>`;
     if (!items.length) {
-      const e = document.createElement("div");
-      e.className = "empty";
-      e.textContent = "이 날은 학원 수업이 없어요";
-      listEl.appendChild(e);
+      inner += `<div class="week-empty">수업 없음</div>`;
     } else {
       items.forEach((r) => {
-        const row = document.createElement("div");
-        const isActive = isToday && active === r;
-        const isNext = isToday && !active && next === r;
-        row.className = "row" + (isActive ? " active" : "") + (isNext ? " next-up" : "");
-        const whoCls = r.who === "현서" ? "hs" : "hg";
-        row.innerHTML =
-          `<div class="time">${r.start}~${r.end}</div>` +
-          `<div class="main">` +
-            `<span class="who ${whoCls}">${r.who}</span>` +
-            `<span class="name">${r.name}</span>` +
-            (r.memo ? `<span class="memo">${r.memo}</span>` : "") +
-            (isActive ? `<span class="badge now">진행 중</span>` : (isNext ? `<span class="badge next">다음</span>` : "")) +
-          `</div>`;
-        listEl.appendChild(row);
+        inner += `<div class="week-item"><span class="t">${r.start}</span>` +
+                 `<span class="n ${r.who === "현서" ? "hs" : "hg"}" title="${r.who} ${r.name}">${r.name}</span></div>`;
       });
     }
+    col.innerHTML = inner;
+    col.addEventListener("click", () => { selectedDay = d; renderSchedule(); });
+    grid.appendChild(col);
+  });
+}
 
-    // 내일 미리보기
-    const tIdx = todayIdx;
-    const tomorrowIdx = (tIdx + 1) % 7;
-    const tItems = sortRows(SCHEDULE.filter((r) => r.day === tomorrowIdx));
-    if (tItems.length) {
-      tomorrowEl.innerHTML = `내일 <b>${DAY_LONG[tomorrowIdx]}</b> · 첫 수업 <b>${tItems[0].start}</b> ${tItems[0].who} ${tItems[0].name} · 모두 ${tItems.length}개`;
-    } else {
-      tomorrowEl.innerHTML = `내일 <b>${DAY_LONG[tomorrowIdx]}</b> · 학원 수업 없음`;
-    }
-  }
+function renderClock() {
+  const p = kstParts();
+  const hh = p.hour === "24" ? "00" : p.hour;
+  document.getElementById("clock").textContent = `${hh}:${p.minute}`;
+  document.getElementById("dateLabel").textContent = `${Number(p.month.replace(/[^0-9]/g, ""))}월 ${Number(p.day.replace(/[^0-9]/g, ""))}일 (${p.weekday})`;
+}
 
-  function renderWeek() {
-    const grid = document.getElementById("weekGrid");
-    if (!grid) return;
-    const todayIdx = kstWeekday();
-    grid.innerHTML = "";
-    [1, 2, 3, 4, 5, 6].forEach((d) => {
-      const col = document.createElement("div");
-      col.className = "week-col" + (d === todayIdx ? " today" : "");
-      const items = sortRows(SCHEDULE.filter((r) => r.day === d));
-      let inner = `<h4>${DAY_NAMES[d]}</h4>`;
-      if (!items.length) {
-        inner += `<div class="week-empty">수업 없음</div>`;
-      } else {
-        items.forEach((r) => {
-          inner += `<div class="week-item"><span class="t">${r.start}</span>` +
-                   `<span class="n ${r.who === "현서" ? "hs" : "hg"}" title="${r.who} ${r.name}">${r.name}</span></div>`;
-        });
-      }
-      col.innerHTML = inner;
-      col.addEventListener("click", () => { selectedDay = d; renderSchedule(); });
-      col.style.cursor = "pointer";
-      grid.appendChild(col);
-    });
-  }
+/* ================= 네트워크 (r.jina.ai + 프록시) ================= */
+const PROXIES = [
+  (u) => "https://r.jina.ai/" + u,
+  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)
+];
 
-  function renderClock() {
-    const p = kstParts();
-    const hh = p.hour === "24" ? "00" : p.hour;
-    document.getElementById("clock").innerHTML = `${hh}:${p.minute}<span class="sec">:${p.second}</span>`;
-    document.getElementById("dateKr").textContent = `${p.year} ${p.month} ${p.day} ${p.weekday}`;
-  }
-
-  /* ============ 국내 실시간 시세 (네이버 금융 polling) ============ */
-  const KR_CODES = ["005930", "000660", "006400", "280360"];   // 삼성전자 · SK하이닉스 · 삼성SDI · 롯데웰푸드
-  const KR_NAMES = { "005930": "삼성전자", "000660": "SK하이닉스", "006400": "삼성SDI", "280360": "롯데웰푸드" };
-  const NA_STOCK = "https://polling.finance.naver.com/api/realtime/domestic/stock/" + KR_CODES.join(",");
-
-  const PROXIES = [
-    (u) => "https://r.jina.ai/" + u,
-    (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-    (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)
-  ];
-
-  const num = (s) => {
-    if (s === null || s === undefined) return NaN;
-    const v = String(s).replace(/[^0-9.\-]/g, "");
-    return v === "" ? NaN : Number(v);
-  };
-  const fmtInt = (n) => (isFinite(n) ? n.toLocaleString("ko-KR") : "-");
-
-  async function fetchJsonWithProxy(url) {
-    let lastErr = null;
-    for (const wrap of PROXIES) {
-      try {
-        const ctl = new AbortController();
-        const tid = setTimeout(() => ctl.abort(), 12000);
-        const r = await fetch(wrap(url), { signal: ctl.signal, cache: "no-store" });
-        clearTimeout(tid);
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        const text = await r.text();
-        const i = text.indexOf("{");
-        if (i < 0) throw new Error("no json");
-        return JSON.parse(text.slice(i));
-      } catch (e) { lastErr = e; }
-    }
-    throw lastErr || new Error("fetch failed");
-  }
-
-  const CLS = (v) => (v > 0 ? "up" : v < 0 ? "down" : "flat");
-  const SIG = (v) => (v > 0 ? "+" : v < 0 ? "-" : "");
-  let lastUpdatedAt = null;
-  let krFail = 0;
-  let hasData = false;
-
-  function renderKr(rows) {
-    const body = document.getElementById("krBody");
-    body.innerHTML = "";
-    let marketState = "";
-    rows.forEach((d) => {
-      const price = num(d.closePrice);
-      const chg = num(d.compareToPreviousClosePrice);
-      const rate = num(d.fluctuationsRatio);
-      const prev = (isFinite(price) && isFinite(chg)) ? price - chg : NaN;
-      const cls = CLS(chg);
-      if (d.marketStatus) marketState = d.marketStatus;
-      const tr = document.createElement("tr");
-      tr.innerHTML =
-        `<td>${KR_NAMES[d.itemCode] || d.stockName}</td>` +
-        `<td class="kr-price ${cls}">${fmtInt(price)}<span class="unit">원</span></td>` +
-        `<td class="${cls}">${isFinite(chg) ? SIG(chg) + fmtInt(Math.abs(chg)) : "-"}</td>` +
-        `<td class="${cls}">${isFinite(rate) ? SIG(rate) + Math.abs(rate).toFixed(2) + "%" : "-"}</td>` +
-        `<td style="color:var(--muted)">${fmtInt(prev)}</td>`;
-      body.appendChild(tr);
-    });
-    const label = marketState === "OPEN" ? "국내 장중" : (marketState === "CLOSE" ? "국내 장마감" : marketState || "");
-    document.getElementById("krStatus").textContent = label ? label + " · 네이버 금융 실시간" : "네이버 금융";
-  }
-
-  async function refreshKr() {
-    const subEl = document.getElementById("krSub");
+async function fetchText(url, headers, timeoutMs) {
+  let lastErr = null;
+  for (const wrap of PROXIES) {
     try {
-      const data = await fetchJsonWithProxy(NA_STOCK);
-      const rows = (data && data.datas) || [];
-      if (!rows.length) throw new Error("empty");
-      const order = KR_CODES;
-      rows.sort((a, b) => order.indexOf(a.itemCode) - order.indexOf(b.itemCode));
-      renderKr(rows);
-      krFail = 0;
-      hasData = true;
-      lastUpdatedAt = new Date();
-      subEl.textContent = "네이버 금융 · 실시간";
-    } catch (e) {
-      krFail++;
-      subEl.textContent = hasData ? "연결 재시도 중 · 마지막 값" : "연결 중…";
-      if (!hasData && krFail >= 3) {
-        document.getElementById("krBody").innerHTML =
-          '<tr><td colspan="5" style="text-align:center;color:var(--dim);font-size:13px;padding:22px 0">시세를 불러오지 못했어요 · 자동으로 다시 시도합니다</td></tr>';
-      }
-      if (krFail > 2) setTimeout(refreshKr, 6000);
+      const ctl = new AbortController();
+      const tid = setTimeout(() => ctl.abort(), timeoutMs || 16000);
+      const r = await fetch(wrap(url), { signal: ctl.signal, cache: "no-store", headers: headers || {} });
+      clearTimeout(tid);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const t = await r.text();
+      if (!t || t.trim().length < 20) throw new Error("empty");
+      return t;
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("fetch failed");
+}
+
+function jsonFromText(text) {
+  const i = text.indexOf("{");
+  if (i < 0) throw new Error("no json");
+  return JSON.parse(text.slice(i));
+}
+
+/* ================= 국내 관심종목 ================= */
+const KR_STOCKS = [
+  { code: "005930", name: "삼성전자" },
+  { code: "000660", name: "SK하이닉스" },
+  { code: "006400", name: "삼성SDI" },
+  { code: "280360", name: "롯데웰푸드" }
+];
+const KR_CODES = KR_STOCKS.map((s) => s.code);
+const KR_NAMES = {};
+KR_STOCKS.forEach((s) => { KR_NAMES[s.code] = s.name; });
+
+const fxEl = document.getElementById("fxPill");
+let lastKrAt = null;
+let krHasData = false;
+let krFetching = false;
+
+function renderKr(rows) {
+  const body = document.getElementById("stockList");
+  body.innerHTML = "";
+  const ordered = rows.slice().sort((a, b) => KR_CODES.indexOf(a.itemCode) - KR_CODES.indexOf(b.itemCode));
+  const marketState = (ordered[0] && ordered[0].marketStatus) || "";
+  ordered.forEach((d) => {
+    const price = num(d.closePrice);
+    const chg = num(d.compareToPreviousClosePrice);
+    const rate = num(d.fluctuationsRatio);
+    const rf = (d.compareToPreviousPrice || {}).code || "";
+    const signedChg = (rf === "4" || rf === "5") && chg > 0 ? -chg : chg;
+    const signedRate = (rf === "4" || rf === "5") && rate > 0 ? -rate : rate;
+    const prev = (isFinite(price) && isFinite(signedChg)) ? price - signedChg : NaN;
+    const cls = clsOf(signedRate);
+
+    const row = document.createElement("div");
+    row.className = "stock-row";
+    row.innerHTML =
+      `<div class="stock-left">` +
+        `<div class="stock-name-line">` +
+          `<span class="stock-name">${KR_NAMES[d.itemCode] || d.stockName}</span>` +
+          `<span class="sess-badge">${marketState === "OPEN" ? "장중" : marketState === "CLOSE" ? "장마감" : "휴장"}</span>` +
+        `</div>` +
+        `<div class="stock-sub">전일 종가 ${fmtInt(prev)}원 · 전일대비 ${isFinite(signedChg) ? signOf(signedChg) + fmtInt(Math.abs(signedChg)) : "-"}</div>` +
+      `</div>` +
+      `<div class="stock-right">` +
+        `<div class="stock-ratio ${cls}">${isFinite(signedRate) ? signOf(signedRate) + Math.abs(signedRate).toFixed(2) + "%" : "-"}</div>` +
+        `<div class="stock-price">${fmtInt(price)}원</div>` +
+      `</div>`;
+    body.appendChild(row);
+  });
+  const label = marketState === "OPEN" ? "국내 장중" : marketState === "CLOSE" ? "국내 장마감" : "국내 휴장";
+  document.getElementById("krStatus").textContent = label + " · 네이버 금융";
+}
+
+async function refreshKr() {
+  if (krFetching || document.hidden) return;
+  krFetching = true;
+  const sub = document.getElementById("krStatus");
+  try {
+    const url = "https://polling.finance.naver.com/api/realtime/domestic/stock/" +
+      KR_CODES.join(",") + "?t=" + Date.now();
+    const data = jsonFromText(await fetchText(url, null, 12000));
+    const rows = (data && data.datas) || [];
+    if (!rows.length) throw new Error("empty");
+    renderKr(rows);
+    krHasData = true;
+    lastKrAt = Date.now();
+  } catch (e) {
+    sub.textContent = krHasData ? "연결 재시도 중 · 마지막 값" : "시세를 불러오지 못했어요";
+  } finally {
+    krFetching = false;
+    tickUpdated();
+  }
+}
+
+function tickUpdated() {
+  const el = document.getElementById("krUpdated");
+  if (!lastKrAt) { el.textContent = "-"; return; }
+  const s = Math.round((Date.now() - lastKrAt) / 1000);
+  el.textContent = s < 2 ? "방금 갱신" : `${s}초 전 갱신`;
+}
+
+/* ================= 환율 (USD/KRW) ================= */
+async function refreshFx() {
+  if (document.hidden) return;
+  try {
+    const url = "https://m.stock.naver.com/front-api/marketIndex/productDetail?category=exchange&reutersCode=FX_USDKRW&t=" + Date.now();
+    const d = jsonFromText(await fetchText(url, null, 12000));
+    const r = (d && d.result) || {};
+    const price = num(r.closePrice);
+    const ratio = num(r.fluctuationsRatio);
+    const rf = (r.fluctuationsType || {}).code || "";
+    const signed = (rf === "4" || rf === "5") && ratio > 0 ? -ratio : ratio;
+    if (!isFinite(price) || !price) return;
+    fxEl.innerHTML =
+      `<span>달러</span> <strong>${Math.round(price).toLocaleString()}원</strong> ` +
+      `<span class="${clsOf(signed)}">${signOf(signed)}${Math.abs(signed || 0).toFixed(2)}%</span>`;
+  } catch (e) { /* 이전 값 유지 */ }
+}
+
+/* ================= 커뮤니티 베스트 (aagag.com/issue) ================= */
+const AAGAG_LIST = "https://aagag.com/issue/";
+let issues = [];
+let issuesFetching = false;
+
+function issueFromHtml(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const out = [];
+  const seen = new Set();
+  doc.querySelectorAll("a.article").forEach((a) => {
+    const href = a.getAttribute("href") || "";
+    const m = href.match(/idx=(\d+)/);
+    if (!m || seen.has(m[1])) return;
+    const titleEl = a.querySelector(".title");
+    if (!titleEl) return;
+    const clone = titleEl.cloneNode(true);
+    clone.querySelectorAll(".btmlayer").forEach((n) => n.remove());
+    const title = (clone.textContent || "").replace(/\s+/g, " ").trim();
+    if (!title) return;
+    seen.add(m[1]);
+    const hitEl = a.querySelector(".hit u");
+    const goodEls = a.querySelectorAll(".good u");
+    const timeEl = a.querySelector(".time u");
+    out.push({
+      idx: m[1],
+      title,
+      views: hitEl ? num(hitEl.textContent) : NaN,
+      comments: goodEls[1] ? num(goodEls[1].textContent) : NaN,
+      time: timeEl ? (timeEl.textContent || "").trim() : "",
+      url: "https://aagag.com/issue/?idx=" + m[1]
+    });
+  });
+  return out;
+}
+
+function issueFromMarkdown(md) {
+  const out = [];
+  const seen = new Set();
+  const re = /\[((?:[^\[\]]|\[[^\]]*\])*)\]\((https?:\/\/aagag\.com\/issue\/\?idx=(\d+)[^)]*)\)/g;
+  let m;
+  while ((m = re.exec(md))) {
+    const idx = m[3];
+    if (seen.has(idx)) continue;
+    let label = m[1].replace(/\s+/g, " ").trim();
+    const meta = label.match(/\s+\d+(?:\.\d+)?\s*(?:MB|KB|GB)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\S+)$/i);
+    let views = NaN, comments = NaN, time = "";
+    if (meta) {
+      label = label.slice(0, meta.index).trim();
+      views = num(meta[1]);
+      comments = num(meta[3]);
+      time = meta[4];
     }
+    if (!label) continue;
+    seen.add(idx);
+    out.push({ idx, title: label, views, comments, time, url: "https://aagag.com/issue/?idx=" + idx });
   }
+  return out;
+}
 
-  function tickUpdated() {
-    const el = document.getElementById("krUpdated");
-    if (!lastUpdatedAt) return;
-    const s = Math.round((Date.now() - lastUpdatedAt.getTime()) / 1000);
-    el.textContent = s < 2 ? "방금 갱신" : `${s}초 전 갱신`;
+function renderIssues() {
+  const box = document.getElementById("newsList");
+  if (!issues.length) {
+    box.innerHTML = `<div class="empty">베스트 글을 불러오지 못했어요 · 새로고침을 눌러 보세요</div>`;
+    return;
   }
+  box.innerHTML = "";
+  issues.slice(0, 15).forEach((it) => {
+    const meta = [];
+    if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
+    if (isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
+    if (it.time) meta.push(it.time);
+    const row = document.createElement("div");
+    row.className = "news-row";
+    row.innerHTML = `<div class="news-title">${escapeHtml(it.title)}</div>` +
+      (meta.length ? `<div class="news-meta">${escapeHtml(meta.join(" · "))}</div>` : "");
+    row.addEventListener("click", () => openPost(it));
+    box.appendChild(row);
+  });
+}
 
-  renderClock();
+async function refreshIssues() {
+  if (issuesFetching || document.hidden) return;
+  issuesFetching = true;
+  try {
+    const raw = await fetchText(AAGAG_LIST + "?r=" + Date.now(), { "X-Return-Format": "html" }, 18000);
+    let list = [];
+    if (raw.indexOf("<a") >= 0 && raw.indexOf("idx=") >= 0) list = issueFromHtml(raw);
+    if (!list.length) list = issueFromMarkdown(raw);
+    if (list.length) { issues = list; renderIssues(); }
+  } catch (e) { /* 이전 목록 유지 */ }
+  finally { issuesFetching = false; }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ================= 게시글 본문 ================= */
+function stripTagsToText(html) {
+  if (!html) return "";
+  const d = document.createElement("div");
+  d.innerHTML = html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/?(p|div|li|tr)\b[^>]*>/gi, "\n");
+  const txt = d.textContent || "";
+  return txt
+    .replace(/\u00a0/g, " ")
+    .split("\n")
+    .map((s) => s.replace(/[ \t]+/g, " ").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+function blocksFromContent(content) {
+  const blocks = [];
+  const re = /\[sTag\](\{[\s\S]*?\})\[\/sTag\]/g;
+  let pos = 0, m;
+  while ((m = re.exec(content))) {
+    const txt = stripTagsToText(content.slice(pos, m.start()));
+    if (txt) blocks.push({ type: "text", text: txt });
+    try {
+      const o = JSON.parse(m[1]);
+      if (o && o.q) {
+        if (o.m === "img") blocks.push({ type: "img", q: o.q });
+        else blocks.push({ type: "note", text: "[동영상·움짤] 아래 '원글 열기'에서 볼 수 있어요" });
+      }
+    } catch (_) {}
+    pos = re.lastIndex;
+  }
+  const tail = stripTagsToText(content.slice(pos));
+  if (tail) blocks.push({ type: "text", text: tail });
+  return blocks;
+}
+
+function blocksFromHtmlPage(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const holder = doc.querySelector("#vContent") || doc.querySelector("#content");
+  if (!holder) return [];
+  const blocks = [];
+  holder.querySelectorAll("script, style").forEach((n) => n.remove());
+  const imgs = holder.querySelectorAll("img");
+  const text = stripTagsToText(holder.innerHTML);
+  if (text) blocks.push({ type: "text", text });
+  imgs.forEach((img) => {
+    const src = img.getAttribute("src") || img.getAttribute("data-src") || "";
+    const q = src.match(/i\.aagag\.com\/o\/([A-Za-z0-9_-]+)/);
+    if (q) blocks.push({ type: "img", q: q[1] });
+    else if (src.indexOf("http") === 0) blocks.push({ type: "img", src });
+  });
+  return blocks;
+}
+
+function blocksFromMarkdown(md) {
+  const blocks = [];
+  const body = md.indexOf("Markdown Content:");
+  let text = body >= 0 ? md.slice(body + "Markdown Content:".length) : md;
+  text = text
+    .replace(/^Title:.*$/m, "")
+    .replace(/^URL Source:.*$/m, "")
+    .replace(/^Published Time:.*$/m, "");
+  const lines = text.split("\n");
+  let buf = [];
+  const flush = () => {
+    const t = buf.join("\n").trim();
+    if (t) blocks.push({ type: "text", text: t });
+    buf = [];
+  };
+  for (const line of lines) {
+    const s = line.trim();
+    if (!s) { flush(); continue; }
+    const img = s.match(/^!\[[^\]]*\]\((\S+)\)$/);
+    if (img) {
+      flush();
+      const q = img[1].match(/i\.aagag\.com\/o\/([A-Za-z0-9_-]+)/);
+      if (q) blocks.push({ type: "img", q: q[1] });
+      continue;
+    }
+    if (/^\[(home|issue beta|mirror|deal beta)\]/.test(s)) continue;
+    if (/ader\.naver\.com|aagag\.com\/issue\/notice/.test(s)) continue;
+    if (/^(LIVE VIEW|클립|공유|정치|신고|인기|광고|댓글|TOP|LIST)/.test(s)) { flush(); continue; }
+    buf.push(s);
+  }
+  flush();
+  return blocks;
+}
+
+async function openPost(item) {
+  const bd = document.getElementById("postModalBackdrop");
+  const titleEl = document.getElementById("postModalTitle");
+  const bodyEl = document.getElementById("postModalBody");
+  const linkEl = document.getElementById("postOriginalLink");
+  const copyBtn = document.getElementById("postModalCopy");
+
+  titleEl.textContent = item.title || "게시글";
+  linkEl.href = item.url;
+  copyBtn.textContent = "주소 복사";
+  bodyEl.innerHTML = `<div class="empty">본문을 불러오는 중…</div>`;
+  bodyEl.scrollTop = 0;
+  bd.classList.add("show");
+
+  try {
+    const html = await fetchText(item.url + "&r=" + Date.now(), { "X-Return-Format": "html" }, 20000);
+    let title = "";
+    let blocks = [];
+
+    const tm = html.match(/AAGAG_AA\.title\s*=\s*("(?:[^"\\]|\\.)*")/);
+    if (tm) { try { title = JSON.parse(tm[1]); } catch (_) {} }
+    const cm = html.match(/AAGAG_AA\.content\s*=\s*("(?:[^"\\]|\\.)*")/);
+    if (cm) {
+      let content = "";
+      try { content = JSON.parse(cm[1]); } catch (_) { content = ""; }
+      if (content) blocks = blocksFromContent(content);
+    }
+    if (!blocks.length) blocks = blocksFromHtmlPage(html);
+    if (!blocks.length) blocks = blocksFromMarkdown(html);
+
+    if (title) titleEl.textContent = title;
+    if (!blocks.length) {
+      bodyEl.innerHTML = `<div class="empty">본문을 불러오지 못했어요. 아래 '원글 열기'로 확인해 주세요.</div>`;
+      return;
+    }
+    renderPostBlocks(bodyEl, blocks);
+  } catch (e) {
+    bodyEl.innerHTML = `<div class="empty">본문을 불러오지 못했어요. 아래 '원글 열기'로 확인해 주세요.</div>`;
+  }
+}
+
+function renderPostBlocks(bodyEl, blocks) {
+  bodyEl.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  blocks.forEach((b) => {
+    if (b.type === "img") {
+      const img = document.createElement("img");
+      img.loading = "lazy";
+      img.alt = "이미지";
+      if (b.src) {
+        img.src = b.src;
+      } else {
+        img.src = "https://i.aagag.com/o/" + b.q + ".webp";
+        img.onerror = () => {
+          img.onerror = () => { img.style.display = "none"; };
+          img.src = "https://i.aagag.com/o/" + b.q + ".jpg";
+        };
+      }
+      frag.appendChild(img);
+    } else if (b.type === "note") {
+      const d = document.createElement("div");
+      d.className = "post-note";
+      d.textContent = b.text;
+      frag.appendChild(d);
+    } else {
+      const d = document.createElement("div");
+      d.className = "post-text";
+      d.textContent = b.text;
+      frag.appendChild(d);
+    }
+  });
+  bodyEl.appendChild(frag);
+  bodyEl.scrollTop = 0;
+}
+
+document.getElementById("postModalClose").addEventListener("click", () => {
+  document.getElementById("postModalBackdrop").classList.remove("show");
+});
+document.getElementById("postModalBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "postModalBackdrop") {
+    document.getElementById("postModalBackdrop").classList.remove("show");
+  }
+});
+document.getElementById("postModalCopy").addEventListener("click", () => {
+  const url = document.getElementById("postOriginalLink").href || "";
+  if (!url) return;
+  const done = () => { document.getElementById("postModalCopy").textContent = "✓ 복사됨"; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => {
+      const ta = document.createElement("textarea");
+      ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (_) {}
+      document.body.removeChild(ta);
+    });
+  } else {
+    const ta = document.createElement("textarea");
+    ta.value = url; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done(); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+});
+
+/* ================= 접기/펼치기 ================= */
+const toggleWeekBtn = document.getElementById("toggleWeekBtn");
+const weekBody = document.getElementById("weekBody");
+let weekOpen = false;
+toggleWeekBtn.addEventListener("click", () => {
+  weekOpen = !weekOpen;
+  weekBody.classList.toggle("collapsed", !weekOpen);
+  toggleWeekBtn.textContent = weekOpen ? "▲ 접기" : "▼ 주간 시간표";
+});
+
+const toggleWatchBtn = document.getElementById("toggleWatchBtn");
+const watchBody = document.getElementById("watchBody");
+let watchOpen = false;
+toggleWatchBtn.addEventListener("click", () => {
+  watchOpen = !watchOpen;
+  watchBody.classList.toggle("collapsed", !watchOpen);
+  toggleWatchBtn.textContent = watchOpen ? "▲ 접기" : "▼ 펼치기";
+  if (watchOpen) {
+    initTv();
+    refreshKr();
+    refreshFx();
+  }
+});
+
+let tvLoaded = false;
+function initTv() {
+  if (tvLoaded) return;
+  tvLoaded = true;
+  const slot = document.getElementById("tvSlot");
+  const container = document.createElement("div");
+  container.className = "tradingview-widget-container";
+  const inner = document.createElement("div");
+  inner.className = "tradingview-widget-container__widget";
+  container.appendChild(inner);
+  const s = document.createElement("script");
+  s.type = "text/javascript";
+  s.async = true;
+  s.src = "https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js";
+  s.innerHTML = JSON.stringify({
+    width: "100%",
+    height: "100%",
+    symbolsGroups: [
+      {
+        name: "해외 · 환율",
+        originalName: "해외 · 환율",
+        symbols: [
+          { name: "NASDAQ:TSLA", displayName: "테슬라" },
+          { name: "NASDAQ:MU", displayName: "마이크론" },
+          { name: "NASDAQ:TQQQ", displayName: "TQQQ" },
+          { name: "NASDAQ:NVDA", displayName: "엔비디아" },
+          { name: "FX_IDC:USDKRW", displayName: "달러/원" }
+        ]
+      }
+    ],
+    showSymbolLogo: true,
+    isTransparent: true,
+    showChart: false,
+    colorTheme: "dark",
+    locale: "kr",
+    largeChartUrl: ""
+  });
+  container.appendChild(s);
+  slot.appendChild(container);
+}
+
+/* ================= 새로고침 ================= */
+const refreshBtn = document.getElementById("refreshBtn");
+refreshBtn.addEventListener("click", async () => {
+  refreshBtn.textContent = "불러오는 중…";
   renderSchedule();
   renderWeek();
+  await Promise.allSettled([refreshKr(), refreshFx(), refreshIssues()]);
+  refreshBtn.textContent = "🔄 새로고침";
+});
+
+/* ================= 시작 ================= */
+renderClock();
+renderSchedule();
+renderWeek();
+refreshFx();
+if (!document.hidden) {
   refreshKr();
-  setInterval(renderClock, 1000);
-  setInterval(tickUpdated, 1000);
-  setInterval(refreshKr, 12000);
-  setInterval(() => { renderSchedule(); renderWeek(); }, 30000);
+  refreshIssues();
+}
+
+setInterval(renderClock, 10000);
+setInterval(tickUpdated, 1000);
+setInterval(() => { renderSchedule(); renderWeek(); }, 30000);
+setInterval(() => { if (watchOpen) refreshKr(); }, 7000);
+setInterval(refreshFx, 60000);
+setInterval(refreshIssues, 60000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  renderClock();
+  renderSchedule();
+  refreshFx();
+  refreshIssues();
+  if (watchOpen) refreshKr();
+});
 </script>
 </body>
 </html>
