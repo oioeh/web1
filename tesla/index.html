@@ -1144,6 +1144,7 @@ function parsePost(raw) {
   let title = "";
   let blocks = [];
   let via = "none";
+  window.__dbg.postRaw = { len: (raw || "").length, head: (raw || "").slice(0, 120) };
 
   const tm = raw.match(/AAGAG_AA\.title\s*=\s*("(?:[^"\\]|\\.)*")/);
   if (tm) { try { title = JSON.parse(tm[1]); } catch (_) {} }
@@ -1216,6 +1217,7 @@ async function openPost(item) {
     }
     renderPostBlocks(bodyEl, parsed.blocks);
   } catch (e) {
+    window.__dbg.postErr = String((e && e.stack) || e).slice(0, 300);
     bodyEl.innerHTML = `<div class="empty">본문을 열지 못했어요. 아래 '원글 열기'로 바로 볼 수 있어요.</div>`;
   }
 }
