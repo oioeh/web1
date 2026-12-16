@@ -749,8 +749,7 @@
         <div class="panel-head">
           <button type="button" class="panel-title" id="calFilterBtn" style="background:none;border:none;color:var(--text);padding:0;cursor:pointer;font-family:var(--font-sans);text-align:left" title="캘린더 표시 설정">📅 구글 캘린더</button>
           <div class="head-actions">
-            <button type="button" class="toggle-btn" id="syncTopCalBtn" style="border-color:var(--accent);color:var(--accent)">🔄 동기화</button>
-            <button type="button" class="toggle-btn" id="toggleCalBtn">▼ 달력</button>
+            <button type="button" class="toggle-btn" id="toggleCalBtn">▼ 펼치기</button>
           </div>
         </div>
         <div class="cal-filter-bar" id="calFilterBar"></div>
@@ -774,8 +773,8 @@
         </div>
         <div class="day-detail-head" id="dayDetailHead" style="flex-wrap:wrap;gap:6px">
           <span class="detail-date">🎒 현서·현균 시간표</span>
-          <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">
-            <button type="button" class="cal-nav-btn" id="syncKidGcalBtn" style="border-color:var(--accent);color:var(--accent)">📤 구글 동기화</button>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span id="kidSyncHint" style="font-size:11px;color:var(--accent)"></span>
             <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
           </div>
         </div>
@@ -1818,6 +1817,7 @@ document.getElementById("kidAttSave").addEventListener("click", () => {
   kidAttBackdrop.classList.remove("show");
   renderDayDetail();
   renderCalendar();
+  syncKidDayToGcal();
 });
 
 function targetDateForKidDay(dayNum) {
@@ -1826,127 +1826,120 @@ function targetDateForKidDay(dayNum) {
   return kstDateStr(diff);
 }
 
-const syncKidGcalBtn = document.getElementById("syncKidGcalBtn");
-if (syncKidGcalBtn) {
-  syncKidGcalBtn.addEventListener("click", async () => {
-    if (!decrypted || !decrypted.syncUrl) {
-      syncKidGcalBtn.textContent = "잠금 해제 필요";
-      setTimeout(() => { syncKidGcalBtn.textContent = "📤 구글 동기화"; }, 1800);
-      return;
-    }
-    const pin = getSavedPinToday();
-    if (!pin) {
-      syncKidGcalBtn.textContent = "PIN 필요";
-      setTimeout(() => { syncKidGcalBtn.textContent = "📤 구글 동기화"; }, 1800);
-      return;
-    }
-    const targetDate = targetDateForKidDay(kidViewDay);
-    const statusMap = loadKidStatuses();
-    const dayItems = getLiveKidBaseItems(kidViewDay);
-    const baseChanges = [];
-    const makeupGroups = {};
-    dayItems.forEach((it) => {
-      const rec = getKidRecord(statusMap, it.id, kidViewDay);
-      const st = rec.status || "";
-      baseChanges.push({ child: it.child, name: it.name, start: it.start, end: it.end, status: st });
-      if ((st === "결석" || st === "휴강") && rec.hasMakeup && rec.makeupDate) {
-        if (!makeupGroups[rec.makeupDate]) makeupGroups[rec.makeupDate] = [];
-        makeupGroups[rec.makeupDate].push({
-          child: it.child,
-          name: it.name,
-          start: rec.makeupStart || it.start,
-          end: rec.makeupEnd || it.end,
-          status: "보강"
-        });
-      }
-    });
-    syncKidGcalBtn.disabled = true;
-    syncKidGcalBtn.textContent = "반영 중…";
-    try {
-      if (baseChanges.length) {
-        const res = await fetch(decrypted.syncUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ pin, date: targetDate, changes: baseChanges })
-        });
-        const j = await res.json();
-        if (!j || !j.ok) throw new Error((j && j.error) || "sync_failed");
-        baseChanges.forEach((ch) => {
-          const prefix = ch.status ? `[${ch.status}] ` : "";
-          const newTitle = `${prefix}${ch.child}.${ch.name}`;
-          (decrypted.events || []).forEach((ev) => {
-            if (ev.date === targetDate && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name)) {
-              ev.summary = newTitle;
-            }
-          });
-        });
-      }
-      const kidsCal = (decrypted.calendars || []).find((c) => (c.name || "").includes("현서") || (c.name || "").includes("시간표")) || {};
-      const kidsCalId = kidsCal.id || "";
-      const kidsCalName = kidsCal.name || "시간표(현서,현균)";
-      const kidsCalColor = kidsCal.color || "#38bdf8";
-
-      for (const mDate of Object.keys(makeupGroups)) {
-        const resM = await fetch(decrypted.syncUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=UTF-8" },
-          body: JSON.stringify({ pin, date: mDate, changes: makeupGroups[mDate] })
-        });
-        const jm = await resM.json();
-        if (!jm || !jm.ok) throw new Error((jm && jm.error) || "sync_failed");
-        makeupGroups[mDate].forEach((ch) => {
-          const newTitle = `[보강] ${ch.child}.${ch.name}`;
-          const evList = decrypted.events || (decrypted.events = []);
-          const existingEv = evList.find((ev) => ev.date === mDate && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name));
-          if (existingEv) {
-            existingEv.summary = newTitle;
-            existingEv.start = ch.start;
-            existingEv.end = ch.end;
-          } else {
-            evList.push({
-              date: mDate,
-              allDay: false,
-              start: ch.start,
-              end: ch.end,
-              summary: newTitle,
-              location: "",
-              calId: kidsCalId,
-              calName: kidsCalName,
-              calColor: kidsCalColor
-            });
-          }
-        });
-      }
-      const pendingDels = loadKidDeletes();
-      if (pendingDels.length) {
-        const delByDate = {};
-        pendingDels.forEach((d) => {
-          if (!delByDate[d.date]) delByDate[d.date] = [];
-          delByDate[d.date].push({ child: d.child, name: d.name, status: "__delete__" });
-        });
-        for (const dDate of Object.keys(delByDate)) {
-          const resD = await fetch(decrypted.syncUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=UTF-8" },
-            body: JSON.stringify({ pin, date: dDate, changes: delByDate[dDate] })
-          });
-          const jd = await resD.json();
-          if (!jd || !jd.ok) throw new Error((jd && jd.error) || "delete_failed");
-          delByDate[dDate].forEach((ch) => {
-            decrypted.events = (decrypted.events || []).filter((ev) => !(ev.date === dDate && (ev.summary || "").includes("[보강]") && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name)));
-          });
-        }
-        saveKidDeletes([]);
-      }
-      renderCalendar();
-      syncKidGcalBtn.textContent = "✓ 구글 반영됨";
-    } catch (_) {
-      syncKidGcalBtn.textContent = "반영 실패";
-    } finally {
-      syncKidGcalBtn.disabled = false;
-      setTimeout(() => { syncKidGcalBtn.textContent = "📤 구글 동기화"; }, 2200);
+async function syncKidDayToGcal() {
+  const hint = document.getElementById("kidSyncHint");
+  if (!decrypted || !decrypted.syncUrl) return;
+  const pin = getSavedPinToday();
+  if (!pin) return;
+  const targetDate = targetDateForKidDay(kidViewDay);
+  const statusMap = loadKidStatuses();
+  const dayItems = getLiveKidBaseItems(kidViewDay);
+  const baseChanges = [];
+  const makeupGroups = {};
+  dayItems.forEach((it) => {
+    const rec = getKidRecord(statusMap, it.id, kidViewDay);
+    const st = rec.status || "";
+    baseChanges.push({ child: it.child, name: it.name, start: it.start, end: it.end, status: st });
+    if ((st === "결석" || st === "휴강") && rec.hasMakeup && rec.makeupDate) {
+      if (!makeupGroups[rec.makeupDate]) makeupGroups[rec.makeupDate] = [];
+      makeupGroups[rec.makeupDate].push({
+        child: it.child,
+        name: it.name,
+        start: rec.makeupStart || it.start,
+        end: rec.makeupEnd || it.end,
+        status: "보강"
+      });
     }
   });
+  if (hint) hint.textContent = "구글 반영 중…";
+  try {
+    if (baseChanges.length) {
+      const res = await fetch(decrypted.syncUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ pin, date: targetDate, changes: baseChanges })
+      });
+      const j = await res.json();
+      if (!j || !j.ok) throw new Error((j && j.error) || "sync_failed");
+      baseChanges.forEach((ch) => {
+        const prefix = ch.status ? `[${ch.status}] ` : "";
+        const newTitle = `${prefix}${ch.child}.${ch.name}`;
+        (decrypted.events || []).forEach((ev) => {
+          if (ev.date === targetDate && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name)) {
+            ev.summary = newTitle;
+          }
+        });
+      });
+    }
+    const kidsCal = getKidsCalMeta() || {};
+    const kidsCalId = kidsCal.id || "";
+    const kidsCalName = kidsCal.name || "시간표(현서,현균)";
+    const kidsCalColor = kidsCal.color || "#38bdf8";
+
+    for (const mDate of Object.keys(makeupGroups)) {
+      const resM = await fetch(decrypted.syncUrl, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ pin, date: mDate, changes: makeupGroups[mDate] })
+      });
+      const jm = await resM.json();
+      if (!jm || !jm.ok) throw new Error((jm && jm.error) || "sync_failed");
+      makeupGroups[mDate].forEach((ch) => {
+        const newTitle = `[보강] ${ch.child}.${ch.name}`;
+        const evList = decrypted.events || (decrypted.events = []);
+        const existingEv = evList.find((ev) => ev.date === mDate && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name));
+        if (existingEv) {
+          existingEv.summary = newTitle;
+          existingEv.start = ch.start;
+          existingEv.end = ch.end;
+        } else {
+          evList.push({
+            date: mDate,
+            allDay: false,
+            start: ch.start,
+            end: ch.end,
+            summary: newTitle,
+            location: "",
+            calId: kidsCalId,
+            calName: kidsCalName,
+            calColor: kidsCalColor
+          });
+        }
+      });
+    }
+    const pendingDels = loadKidDeletes();
+    if (pendingDels.length) {
+      const delByDate = {};
+      pendingDels.forEach((d) => {
+        if (!delByDate[d.date]) delByDate[d.date] = [];
+        delByDate[d.date].push({ child: d.child, name: d.name, status: "__delete__" });
+      });
+      for (const dDate of Object.keys(delByDate)) {
+        const resD = await fetch(decrypted.syncUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=UTF-8" },
+          body: JSON.stringify({ pin, date: dDate, changes: delByDate[dDate] })
+        });
+        const jd = await resD.json();
+        if (!jd || !jd.ok) throw new Error((jd && jd.error) || "delete_failed");
+        delByDate[dDate].forEach((ch) => {
+          decrypted.events = (decrypted.events || []).filter((ev) => !(ev.date === dDate && (ev.summary || "").includes("[보강]") && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name)));
+        });
+      }
+      saveKidDeletes([]);
+    }
+    renderCalendar();
+    renderDayDetail();
+    if (hint) {
+      hint.textContent = "✓ 구글 반영됨";
+      setTimeout(() => { hint.textContent = ""; }, 2200);
+    }
+  } catch (_) {
+    if (hint) {
+      hint.textContent = "반영 실패";
+      setTimeout(() => { hint.textContent = ""; }, 2500);
+    }
+  }
 }
 
 const toggleCalBtn = document.getElementById("toggleCalBtn");
@@ -1954,7 +1947,7 @@ const calBody = document.getElementById("calBody");
 toggleCalBtn.addEventListener("click", () => {
   calOpen = !calOpen;
   calBody.classList.toggle("collapsed", !calOpen);
-  toggleCalBtn.textContent = calOpen ? "▲ 달력" : "▼ 달력";
+  toggleCalBtn.textContent = calOpen ? "▲ 접기" : "▼ 펼치기";
 });
 const toggleDetailBtn = document.getElementById("toggleDetailBtn");
 const schedListEl = document.getElementById("schedList");
