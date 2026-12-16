@@ -592,7 +592,7 @@
   .post-modal-foot {
     padding: 10px 16px;
     border-top: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: flex-start; gap: 8px;
     flex-shrink: 0;
   }
   .post-foot-btn {
@@ -808,12 +808,14 @@
   <div class="post-modal">
     <div class="post-modal-head">
       <div class="post-modal-title" id="postModalTitle">불러오는 중…</div>
-      <button type="button" class="post-modal-close" id="postModalClose">닫기</button>
+      <div style="display:flex;align-items:center;gap:6px;flex-shrink:0">
+        <a class="post-foot-btn" id="postOriginalLink" href="#" target="_blank" rel="noopener noreferrer">원글 열기 ↗</a>
+        <button type="button" class="post-foot-btn" id="postModalCopy">주소 복사</button>
+      </div>
     </div>
     <div class="post-modal-body" id="postModalBody"></div>
     <div class="post-modal-foot">
-      <a class="post-foot-btn" id="postOriginalLink" href="#" target="_blank" rel="noopener noreferrer">원글 열기 ↗</a>
-      <button type="button" class="post-foot-btn" id="postModalCopy">주소 복사</button>
+      <button type="button" class="post-modal-close" id="postModalClose">닫기</button>
     </div>
   </div>
 </div>
