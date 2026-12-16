@@ -762,9 +762,10 @@
           <div class="cal-grid" id="calGrid"></div>
         </div>
         <div class="day-detail-head" id="dayDetailHead">
-          <span class="detail-date" id="detailDateLabel">상세 일정</span>
+          <button type="button" class="detail-date" id="detailFilterBtn" style="background:none;border:none;color:var(--text);padding:0;cursor:pointer;font-family:var(--font-sans);text-align:left" title="상세 일정 캘린더 표시 설정"><span id="detailDateLabel">상세 일정</span></button>
           <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
         </div>
+        <div class="cal-filter-bar" id="detailFilterBar"></div>
         <div class="sched-list" id="schedList">
           <div class="empty">잠금을 풀면 일정이 표시됩니다</div>
         </div>
@@ -1075,19 +1076,29 @@ document.getElementById("lockBtn").addEventListener("click", lockNow);
 
 /* ================= 구글 캘린더 ================= */
 const HIDDEN_KEY = "tesla_cal_hidden";
+const DETAIL_HIDDEN_KEY = "tesla_detail_hidden";
 let hiddenCalIds = new Set();
+let hiddenDetailCalIds = new Set();
 try {
   const saved = JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]");
   if (Array.isArray(saved)) hiddenCalIds = new Set(saved);
 } catch (_) {}
+try {
+  const savedD = JSON.parse(localStorage.getItem(DETAIL_HIDDEN_KEY) || "[]");
+  if (Array.isArray(savedD)) hiddenDetailCalIds = new Set(savedD);
+} catch (_) {}
 function saveHiddenCals() {
   try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(Array.from(hiddenCalIds))); } catch (_) {}
+}
+function saveHiddenDetailCals() {
+  try { localStorage.setItem(DETAIL_HIDDEN_KEY, JSON.stringify(Array.from(hiddenDetailCalIds))); } catch (_) {}
 }
 
 let viewYear = Number(kstDateStr(0).slice(0, 4));
 let viewMonth = Number(kstDateStr(0).slice(5, 7));
 let selectedDate = kstDateStr(0);
 let calFilterOpen = false;
+let detailFilterOpen = false;
 let calOpen = false;
 
 const ymKey = (y, m) => `${y}-${pad2(m)}`;
@@ -1098,6 +1109,9 @@ function allEvents() {
 }
 function visibleEvents(evs) {
   return (evs || []).filter((e) => !e.calId || !hiddenCalIds.has(e.calId));
+}
+function visibleDetailEvents(evs) {
+  return (evs || []).filter((e) => !e.calId || !hiddenDetailCalIds.has(e.calId));
 }
 function eventsOfMonth(y, m) {
   const key = ymKey(y, m);
@@ -1129,6 +1143,29 @@ function renderCalFilterBar() {
       saveHiddenCals();
       renderCalFilterBar();
       renderCalendar();
+    });
+  });
+}
+
+function renderDetailFilterBar() {
+  const bar = document.getElementById("detailFilterBar");
+  const cals = (decrypted && decrypted.calendars) || [];
+  if (!cals.length) {
+    bar.innerHTML = '<span class="sr-note">캘린더 목록이 없어요.</span>';
+    return;
+  }
+  bar.innerHTML = cals.map((c) => {
+    const on = !hiddenDetailCalIds.has(c.id);
+    return `<button type="button" class="cal-chip${on ? " on" : ""}" data-detail-cal-id="${escapeHtml(c.id)}">` +
+      `<span class="cal-chip-dot" style="background:${escapeHtml(c.color || "#14b8a6")};opacity:${on ? 1 : 0.3}"></span>` +
+      `<span>${escapeHtml(c.name)}</span></button>`;
+  }).join("");
+  bar.querySelectorAll("[data-detail-cal-id]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cid = btn.getAttribute("data-detail-cal-id");
+      if (hiddenDetailCalIds.has(cid)) hiddenDetailCalIds.delete(cid); else hiddenDetailCalIds.add(cid);
+      saveHiddenDetailCals();
+      renderDetailFilterBar();
       renderDayDetail();
     });
   });
@@ -1264,7 +1301,7 @@ function renderDayDetail() {
     return;
   }
 
-  const items = visibleEvents(allEvents().filter((x) => x.date === selectedDate)).sort(sortEvents);
+  const items = visibleDetailEvents(allEvents().filter((x) => x.date === selectedDate)).sort(sortEvents);
   if (!items.length) {
     list.innerHTML = '<div class="empty">이 날은 등록된 일정이 없어요</div>';
     return;
@@ -1311,6 +1348,12 @@ document.getElementById("calFilterBtn").addEventListener("click", () => {
   const bar = document.getElementById("calFilterBar");
   bar.classList.toggle("show", calFilterOpen);
   if (calFilterOpen) renderCalFilterBar();
+});
+document.getElementById("detailFilterBtn").addEventListener("click", () => {
+  detailFilterOpen = !detailFilterOpen;
+  const bar = document.getElementById("detailFilterBar");
+  bar.classList.toggle("show", detailFilterOpen);
+  if (detailFilterOpen) renderDetailFilterBar();
 });
 document.getElementById("modeWeekBtn").addEventListener("click", () => {
   calViewMode = "week";
