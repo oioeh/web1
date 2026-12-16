@@ -1110,6 +1110,7 @@ async function fetchLiveCalendarEvents() {
     if (j && j.ok && Array.isArray(j.events)) {
       decrypted.events = j.events;
       renderCalendar();
+      renderDayDetail();
       return true;
     }
   } catch (_) {}
@@ -1214,11 +1215,75 @@ let calOpen = false;
 
 const ymKey = (y, m) => `${y}-${pad2(m)}`;
 
+function getKidsCalMeta() {
+  if (!decrypted || !Array.isArray(decrypted.calendars)) return null;
+  return decrypted.calendars.find((c) => (c.name || "").includes("시간표") || (c.name || "").includes("현서")) || null;
+}
+
+function parseKidEventSummary(summary) {
+  let raw = (summary || "").trim();
+  let gcalStatus = "";
+  const m = raw.match(/^\[(결석|휴강|보강)\]\s*(.*)$/);
+  if (m) {
+    gcalStatus = m[1];
+    raw = m[2].trim();
+  }
+  let child = "";
+  let name = raw;
+  if (raw.startsWith("현서.") || raw.startsWith("현서 ")) {
+    child = "현서";
+    name = raw.slice(3).trim();
+  } else if (raw.startsWith("현균.") || raw.startsWith("현균 ")) {
+    child = "현균";
+    name = raw.slice(3).trim();
+  } else if (raw.includes("현서")) {
+    child = "현서";
+  } else if (raw.includes("현균")) {
+    child = "현균";
+  }
+  return { child, name, gcalStatus };
+}
+
+function getLiveKidBaseItems(dayNum) {
+  const targetDate = targetDateForKidDay(dayNum);
+  const kidsCal = getKidsCalMeta();
+  const baseEvs = (decrypted && Array.isArray(decrypted.events)) ? decrypted.events : [];
+  const calEvents = baseEvs.filter((ev) => {
+    if (ev.date !== targetDate || ev.allDay) return false;
+    if (kidsCal && ev.calId) return ev.calId === kidsCal.id;
+    return (ev.calName || "").includes("시간표") || (ev.summary || "").startsWith("현서.") || (ev.summary || "").startsWith("현균.");
+  });
+  if (calEvents.length > 0) {
+    return calEvents.map((ev) => {
+      const parsed = parseKidEventSummary(ev.summary);
+      if (!parsed.child) return null;
+      const safeName = parsed.name.replace(/\s+/g, "_");
+      return {
+        id: `live-${dayNum}-${parsed.child}-${safeName}`,
+        child: parsed.child,
+        day: dayNum,
+        name: parsed.name,
+        start: ev.start || "",
+        end: ev.end || "",
+        memo: ev.location || "",
+        gcalStatus: parsed.gcalStatus
+      };
+    }).filter(Boolean);
+  }
+  return KIDS_TIMETABLE.filter((x) => x.day === dayNum).map((x) => ({ ...x }));
+}
+
+function findKidItemById(itemId, dayNum) {
+  return getLiveKidBaseItems(dayNum).find((x) => x.id === itemId)
+    || KIDS_TIMETABLE.find((x) => x.id === itemId)
+    || null;
+}
+
 function allEvents() {
   if (!decrypted || !Array.isArray(decrypted.events)) return [];
   const evs = decrypted.events.map((e) => ({ ...e }));
   const statusMap = loadKidStatuses();
-  const kidsCal = (decrypted.calendars || []).find((c) => (c.name || "").includes("현서") || (c.name || "").includes("시간표")) || {};
+  const kidsCal = getKidsCalMeta() || {};
   const kidsCalId = kidsCal.id || "";
   const kidsCalName = kidsCal.name || "시간표(현서,현균)";
   const kidsCalColor = kidsCal.color || "#38bdf8";
@@ -1228,7 +1293,13 @@ function allEvents() {
     if (colon === -1) return;
     const ds = k.slice(0, colon);
     const itemId = k.slice(colon + 1);
-    const item = KIDS_TIMETABLE.find((x) => x.id === itemId);
+    let item = KIDS_TIMETABLE.find((x) => x.id === itemId);
+    if (!item && itemId.startsWith("live-")) {
+      const parts = itemId.split("-");
+      if (parts.length >= 4) {
+        item = { child: parts[2], name: parts.slice(3).join("-").replace(/_/g, " "), start: "", end: "" };
+      }
+    }
     if (!item) return;
     const raw = statusMap[k];
     const rec = typeof raw === "string" ? { status: raw } : (raw || {});
@@ -1531,7 +1602,7 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
       `</div>`;
     }
     const rec = getKidRecord(statusMap, it.id, kidViewDay);
-    const status = rec.status || "";
+    const status = rec.status || it.gcalStatus || "";
     const makeupBadge = (rec.hasMakeup && rec.makeupDate)
       ? `보강 ${rec.makeupDate.slice(5).replace("-", "/")} ${rec.makeupStart || ""}`.trim()
       : "";
@@ -1585,7 +1656,7 @@ function renderDayDetail() {
   const nowMin = kstNowMinutes();
   const statusMap = loadKidStatuses();
   const targetDate = targetDateForKidDay(kidViewDay);
-  const dayItems = KIDS_TIMETABLE.filter((x) => x.day === kidViewDay).map((x) => ({ ...x }));
+  const dayItems = getLiveKidBaseItems(kidViewDay);
   Object.keys(statusMap).forEach((k) => {
     const colon = k.indexOf(":");
     if (colon === -1) return;
@@ -1594,16 +1665,25 @@ function renderDayDetail() {
     const raw = statusMap[k];
     const rec = typeof raw === "string" ? { status: raw } : (raw || {});
     if (rec.hasMakeup && rec.makeupDate === targetDate) {
-      const origItem = KIDS_TIMETABLE.find((x) => x.id === itemId);
+      let origItem = KIDS_TIMETABLE.find((x) => x.id === itemId);
+      if (!origItem && itemId.startsWith("live-")) {
+        const parts = itemId.split("-");
+        if (parts.length >= 4) {
+          origItem = { id: itemId, child: parts[2], name: parts.slice(3).join("-").replace(/_/g, " "), start: rec.makeupStart || "", end: rec.makeupEnd || "", memo: "" };
+        }
+      }
       if (origItem) {
-        dayItems.push({
-          ...origItem,
-          day: kidViewDay,
-          start: rec.makeupStart || origItem.start,
-          end: rec.makeupEnd || origItem.end,
-          isMakeupEntry: true,
-          origDate
-        });
+        const alreadyIn = dayItems.some((x) => x.child === origItem.child && x.name === origItem.name && x.gcalStatus === "보강");
+        if (!alreadyIn) {
+          dayItems.push({
+            ...origItem,
+            day: kidViewDay,
+            start: rec.makeupStart || origItem.start,
+            end: rec.makeupEnd || origItem.end,
+            isMakeupEntry: true,
+            origDate
+          });
+        }
       }
     }
   });
@@ -1652,7 +1732,7 @@ function syncAttModeBtns() {
 }
 
 function openKidAttModal(itemId) {
-  const it = KIDS_TIMETABLE.find((x) => x.id === itemId);
+  const it = findKidItemById(itemId, kidViewDay);
   if (!it) return;
   attEditItem = it;
   const targetDate = targetDateForKidDay(kidViewDay);
@@ -1744,7 +1824,7 @@ if (syncKidGcalBtn) {
     }
     const targetDate = targetDateForKidDay(kidViewDay);
     const statusMap = loadKidStatuses();
-    const dayItems = KIDS_TIMETABLE.filter((x) => x.day === kidViewDay);
+    const dayItems = getLiveKidBaseItems(kidViewDay);
     const baseChanges = [];
     const makeupGroups = {};
     dayItems.forEach((it) => {
