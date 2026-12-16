@@ -183,6 +183,12 @@
     cursor: pointer;
     white-space: nowrap;
   }
+  .cal-nav-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #042f2e;
+    font-weight: 600;
+  }
   .cal-month-label { font-size: 13px; font-weight: 600; min-width: 82px; text-align: center; white-space: nowrap; }
   .cal-weekdays {
     display: grid;
@@ -745,7 +751,11 @@
               <span class="cal-month-label" id="calMonthLabel">-</span>
               <button type="button" class="cal-nav-btn" id="nextMonthBtn">▶</button>
             </div>
-            <button type="button" class="cal-nav-btn" id="todayMonthBtn">오늘</button>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button type="button" class="cal-nav-btn" id="modeWeekBtn">주간</button>
+              <button type="button" class="cal-nav-btn active" id="modeMonthBtn">월간</button>
+              <button type="button" class="cal-nav-btn" id="todayMonthBtn">오늘</button>
+            </div>
           </div>
           <div class="cal-weekdays">
             <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
@@ -1133,51 +1143,110 @@ function dotClass(summary) {
   return "";
 }
 
+let calViewMode = "month";
+try {
+  const savedMode = localStorage.getItem("tesla_cal_mode");
+  if (savedMode === "week" || savedMode === "month") calViewMode = savedMode;
+} catch (_) {}
+
+function syncCalModeBtns() {
+  const wBtn = document.getElementById("modeWeekBtn");
+  const mBtn = document.getElementById("modeMonthBtn");
+  if (wBtn) wBtn.classList.toggle("active", calViewMode === "week");
+  if (mBtn) mBtn.classList.toggle("active", calViewMode === "month");
+}
+
+function shiftDateStr(ds, days) {
+  const [yy, mm, dd] = ds.split("-").map(Number);
+  const dt = new Date(yy, mm - 1, dd + days);
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+}
+
 function renderCalendar() {
+  syncCalModeBtns();
   const label = document.getElementById("calMonthLabel");
   const grid = document.getElementById("calGrid");
-  label.textContent = `${viewYear}년 ${viewMonth}월`;
-  if (!decrypted) { grid.innerHTML = ""; return; }
+  if (!decrypted) {
+    label.textContent = `${viewYear}년 ${viewMonth}월`;
+    grid.innerHTML = "";
+    return;
+  }
 
-  const events = eventsOfMonth(viewYear, viewMonth);
+  const all = visibleEvents(allEvents());
   const byDate = {};
-  events.forEach((ev) => {
+  all.forEach((ev) => {
     if (!byDate[ev.date]) byDate[ev.date] = [];
     byDate[ev.date].push(ev);
   });
-
-  const firstDow = new Date(viewYear, viewMonth - 1, 1).getDay();
-  const lastDay = new Date(viewYear, viewMonth, 0).getDate();
   const todayStr = kstDateStr(0);
-  const maxShow = 6;
 
   let html = "";
-  for (let i = 0; i < firstDow; i++) html += '<div class="cal-cell empty-cell"></div>';
-  for (let day = 1; day <= lastDay; day++) {
-    const ds = `${viewYear}-${pad2(viewMonth)}-${pad2(day)}`;
-    const dow = new Date(viewYear, viewMonth - 1, day).getDay();
-    const cls = ["cal-cell"];
-    if (dow === 0) cls.push("sun");
-    if (dow === 6) cls.push("sat");
-    if (ds === todayStr) cls.push("today");
-    if (ds === selectedDate) cls.push("selected");
-    const dayEvs = (byDate[ds] || []).slice().sort(sortEvents);
-    const chips = dayEvs.slice(0, maxShow).map((e) => {
-      const adCls = e.allDay ? " allday" : "";
-      const s = e.summary || "";
-      const isHol = s.includes("휴가") || s.includes("크리스마스");
-      const dCls = isHol ? "work" : dotClass(s);
-      const style = e.calColor && !e.allDay ? ` style="border-left-color:${escapeHtml(e.calColor)}"` : "";
-      return `<div class="cal-ev ${dCls}${adCls}"${style}>${escapeHtml(s)}</div>`;
-    }).join("");
-    const more = dayEvs.length > maxShow ? `<div class="cal-more">+${dayEvs.length - maxShow}</div>` : "";
-    html += `<button type="button" class="${cls.join(" ")}" data-date="${ds}">` +
-      `<span class="cal-num">${day}</span><div class="cal-evs">${chips}${more}</div></button>`;
+  if (calViewMode === "week") {
+    const [sy, sm, sd] = selectedDate.split("-").map(Number);
+    const selObj = new Date(sy, sm - 1, sd);
+    const startObj = new Date(sy, sm - 1, sd - selObj.getDay());
+    const endObj = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate() + 6);
+    const sM = startObj.getMonth() + 1, sD = startObj.getDate();
+    const eM = endObj.getMonth() + 1, eD = endObj.getDate();
+    label.textContent = sM === eM ? `${sM}월 ${sD}~${eD}일` : `${sM}월 ${sD}일~${eM}월 ${eD}일`;
+    const maxShow = 10;
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate() + i);
+      const ds = `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`;
+      const dow = cur.getDay();
+      const cls = ["cal-cell"];
+      if (dow === 0) cls.push("sun");
+      if (dow === 6) cls.push("sat");
+      if (ds === todayStr) cls.push("today");
+      if (ds === selectedDate) cls.push("selected");
+      const dayEvs = (byDate[ds] || []).slice().sort(sortEvents);
+      const chips = dayEvs.slice(0, maxShow).map((e) => {
+        const adCls = e.allDay ? " allday" : "";
+        const s = e.summary || "";
+        const isHol = s.includes("휴가") || s.includes("크리스마스");
+        const dCls = isHol ? "work" : dotClass(s);
+        const style = e.calColor && !e.allDay ? ` style="border-left-color:${escapeHtml(e.calColor)}"` : "";
+        return `<div class="cal-ev ${dCls}${adCls}"${style}>${escapeHtml(s)}</div>`;
+      }).join("");
+      const more = dayEvs.length > maxShow ? `<div class="cal-more">+${dayEvs.length - maxShow}</div>` : "";
+      html += `<button type="button" class="${cls.join(" ")}" style="min-height:112px" data-date="${ds}">` +
+        `<span class="cal-num">${cur.getDate()}</span><div class="cal-evs">${chips}${more}</div></button>`;
+    }
+  } else {
+    label.textContent = `${viewYear}년 ${viewMonth}월`;
+    const firstDow = new Date(viewYear, viewMonth - 1, 1).getDay();
+    const lastDay = new Date(viewYear, viewMonth, 0).getDate();
+    const maxShow = 6;
+    for (let i = 0; i < firstDow; i++) html += '<div class="cal-cell empty-cell"></div>';
+    for (let day = 1; day <= lastDay; day++) {
+      const ds = `${viewYear}-${pad2(viewMonth)}-${pad2(day)}`;
+      const dow = new Date(viewYear, viewMonth - 1, day).getDay();
+      const cls = ["cal-cell"];
+      if (dow === 0) cls.push("sun");
+      if (dow === 6) cls.push("sat");
+      if (ds === todayStr) cls.push("today");
+      if (ds === selectedDate) cls.push("selected");
+      const dayEvs = (byDate[ds] || []).slice().sort(sortEvents);
+      const chips = dayEvs.slice(0, maxShow).map((e) => {
+        const adCls = e.allDay ? " allday" : "";
+        const s = e.summary || "";
+        const isHol = s.includes("휴가") || s.includes("크리스마스");
+        const dCls = isHol ? "work" : dotClass(s);
+        const style = e.calColor && !e.allDay ? ` style="border-left-color:${escapeHtml(e.calColor)}"` : "";
+        return `<div class="cal-ev ${dCls}${adCls}"${style}>${escapeHtml(s)}</div>`;
+      }).join("");
+      const more = dayEvs.length > maxShow ? `<div class="cal-more">+${dayEvs.length - maxShow}</div>` : "";
+      html += `<button type="button" class="${cls.join(" ")}" data-date="${ds}">` +
+        `<span class="cal-num">${day}</span><div class="cal-evs">${chips}${more}</div></button>`;
+    }
   }
   grid.innerHTML = html;
   grid.querySelectorAll("[data-date]").forEach((btn) => {
     btn.addEventListener("click", () => {
       selectedDate = btn.getAttribute("data-date");
+      const [yy, mm] = selectedDate.split("-").map(Number);
+      viewYear = yy;
+      viewMonth = mm;
       renderCalendar();
       renderDayDetail();
     });
@@ -1244,17 +1313,39 @@ document.getElementById("calFilterBtn").addEventListener("click", () => {
   bar.classList.toggle("show", calFilterOpen);
   if (calFilterOpen) renderCalFilterBar();
 });
+document.getElementById("modeWeekBtn").addEventListener("click", () => {
+  calViewMode = "week";
+  try { localStorage.setItem("tesla_cal_mode", "week"); } catch (_) {}
+  renderCalendar();
+});
+document.getElementById("modeMonthBtn").addEventListener("click", () => {
+  calViewMode = "month";
+  try { localStorage.setItem("tesla_cal_mode", "month"); } catch (_) {}
+  renderCalendar();
+});
 document.getElementById("prevMonthBtn").addEventListener("click", () => {
-  viewMonth -= 1;
-  if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; }
-  selectedDate = `${viewYear}-${pad2(viewMonth)}-01`;
+  if (calViewMode === "week") {
+    selectedDate = shiftDateStr(selectedDate, -7);
+    const [yy, mm] = selectedDate.split("-").map(Number);
+    viewYear = yy; viewMonth = mm;
+  } else {
+    viewMonth -= 1;
+    if (viewMonth < 1) { viewMonth = 12; viewYear -= 1; }
+    selectedDate = `${viewYear}-${pad2(viewMonth)}-01`;
+  }
   renderCalendar();
   renderDayDetail();
 });
 document.getElementById("nextMonthBtn").addEventListener("click", () => {
-  viewMonth += 1;
-  if (viewMonth > 12) { viewMonth = 1; viewYear += 1; }
-  selectedDate = `${viewYear}-${pad2(viewMonth)}-01`;
+  if (calViewMode === "week") {
+    selectedDate = shiftDateStr(selectedDate, 7);
+    const [yy, mm] = selectedDate.split("-").map(Number);
+    viewYear = yy; viewMonth = mm;
+  } else {
+    viewMonth += 1;
+    if (viewMonth > 12) { viewMonth = 1; viewYear += 1; }
+    selectedDate = `${viewYear}-${pad2(viewMonth)}-01`;
+  }
   renderCalendar();
   renderDayDetail();
 });
