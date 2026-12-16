@@ -1639,6 +1639,11 @@ if (syncKidGcalBtn) {
           });
         });
       }
+      const kidsCal = (decrypted.calendars || []).find((c) => (c.name || "").includes("현서") || (c.name || "").includes("시간표")) || {};
+      const kidsCalId = kidsCal.id || "";
+      const kidsCalName = kidsCal.name || "시간표(현서,현균)";
+      const kidsCalColor = kidsCal.color || "#38bdf8";
+
       for (const mDate of Object.keys(makeupGroups)) {
         const resM = await fetch(decrypted.syncUrl, {
           method: "POST",
@@ -1647,6 +1652,28 @@ if (syncKidGcalBtn) {
         });
         const jm = await resM.json();
         if (!jm || !jm.ok) throw new Error((jm && jm.error) || "sync_failed");
+        makeupGroups[mDate].forEach((ch) => {
+          const newTitle = `[보강] ${ch.child}.${ch.name}`;
+          const evList = decrypted.events || (decrypted.events = []);
+          const existingEv = evList.find((ev) => ev.date === mDate && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name));
+          if (existingEv) {
+            existingEv.summary = newTitle;
+            existingEv.start = ch.start;
+            existingEv.end = ch.end;
+          } else {
+            evList.push({
+              date: mDate,
+              allDay: false,
+              start: ch.start,
+              end: ch.end,
+              summary: newTitle,
+              location: "",
+              calId: kidsCalId,
+              calName: kidsCalName,
+              calColor: kidsCalColor
+            });
+          }
+        });
       }
       const pendingDels = loadKidDeletes();
       if (pendingDels.length) {
@@ -1663,6 +1690,9 @@ if (syncKidGcalBtn) {
           });
           const jd = await resD.json();
           if (!jd || !jd.ok) throw new Error((jd && jd.error) || "delete_failed");
+          delByDate[dDate].forEach((ch) => {
+            decrypted.events = (decrypted.events || []).filter((ev) => !(ev.date === dDate && (ev.summary || "").includes("[보강]") && (ev.summary || "").includes(ch.child) && (ev.summary || "").includes(ch.name)));
+          });
         }
         saveKidDeletes([]);
       }
