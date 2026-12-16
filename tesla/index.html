@@ -1196,7 +1196,49 @@ const ymKey = (y, m) => `${y}-${pad2(m)}`;
 
 function allEvents() {
   if (!decrypted || !Array.isArray(decrypted.events)) return [];
-  return decrypted.events;
+  const evs = decrypted.events.map((e) => ({ ...e }));
+  const statusMap = loadKidStatuses();
+  const kidsCal = (decrypted.calendars || []).find((c) => (c.name || "").includes("현서") || (c.name || "").includes("시간표")) || {};
+  const kidsCalId = kidsCal.id || "";
+  const kidsCalName = kidsCal.name || "시간표(현서,현균)";
+  const kidsCalColor = kidsCal.color || "#38bdf8";
+
+  Object.keys(statusMap).forEach((k) => {
+    const colon = k.indexOf(":");
+    if (colon === -1) return;
+    const ds = k.slice(0, colon);
+    const itemId = k.slice(colon + 1);
+    const item = KIDS_TIMETABLE.find((x) => x.id === itemId);
+    if (!item) return;
+    const raw = statusMap[k];
+    const rec = typeof raw === "string" ? { status: raw } : (raw || {});
+    if (rec.status) {
+      evs.forEach((ev) => {
+        if (ev.date === ds && (ev.summary || "").includes(item.child) && (ev.summary || "").includes(item.name)) {
+          const clean = (ev.summary || "").replace(/^\[(결석|휴강|보강)\]\s*/, "");
+          ev.summary = `[${rec.status}] ${clean}`;
+        }
+      });
+    }
+    if (rec.hasMakeup && rec.makeupDate) {
+      const mDate = rec.makeupDate;
+      const already = evs.some((ev) => ev.date === mDate && (ev.summary || "").includes("[보강]") && (ev.summary || "").includes(item.child) && (ev.summary || "").includes(item.name));
+      if (!already) {
+        evs.push({
+          date: mDate,
+          allDay: false,
+          start: rec.makeupStart || item.start,
+          end: rec.makeupEnd || item.end,
+          summary: `[보강] ${item.child}.${item.name}`,
+          location: "",
+          calId: kidsCalId,
+          calName: kidsCalName,
+          calColor: kidsCalColor
+        });
+      }
+    }
+  });
+  return evs;
 }
 function visibleEvents(evs) {
   return (evs || []).filter((e) => !e.calId || !hiddenCalIds.has(e.calId));
@@ -1453,6 +1495,19 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
     const en = toMin(it.end);
     const isNow = isToday && nowMin >= st && nowMin <= en;
     const isNext = isToday && !isNow && idx === nextIdx;
+    if (it.isMakeupEntry) {
+      return `<div class="sched-row${isNow ? " now" : ""}" style="width:100%;text-align:left;color:var(--text);font-family:var(--font-sans);border:1px solid var(--accent);border-left:3px solid var(--accent);padding:7px 9px;">` +
+        `<div class="sched-left"><div class="sched-info">` +
+          `<div class="sched-name" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
+            `<span>${escapeHtml(it.name)}</span>` +
+            `<span class="now-tag" style="background:rgba(20,184,166,0.2);color:var(--accent)">보강</span>` +
+            (isNow ? '<span class="now-tag">진행 중</span>' : "") +
+            (isNext ? '<span class="now-tag" style="background:rgba(56,189,248,0.18);color:#38bdf8">다음</span>' : "") +
+          `</div>` +
+          `<div class="sched-memo">${escapeHtml(it.start)}~${escapeHtml(it.end)} · 📅 ${escapeHtml(it.origDate.slice(5).replace("-", "/"))} 대체</div>` +
+        `</div></div>` +
+      `</div>`;
+    }
     const rec = getKidRecord(statusMap, it.id, kidViewDay);
     const status = rec.status || "";
     const makeupBadge = (rec.hasMakeup && rec.makeupDate)
@@ -1507,7 +1562,30 @@ function renderDayDetail() {
   const isToday = kidViewDay === todayDow;
   const nowMin = kstNowMinutes();
   const statusMap = loadKidStatuses();
-  const dayItems = KIDS_TIMETABLE.filter((x) => x.day === kidViewDay).slice().sort((a, b) => toMin(a.start) - toMin(b.start));
+  const targetDate = targetDateForKidDay(kidViewDay);
+  const dayItems = KIDS_TIMETABLE.filter((x) => x.day === kidViewDay).map((x) => ({ ...x }));
+  Object.keys(statusMap).forEach((k) => {
+    const colon = k.indexOf(":");
+    if (colon === -1) return;
+    const origDate = k.slice(0, colon);
+    const itemId = k.slice(colon + 1);
+    const raw = statusMap[k];
+    const rec = typeof raw === "string" ? { status: raw } : (raw || {});
+    if (rec.hasMakeup && rec.makeupDate === targetDate) {
+      const origItem = KIDS_TIMETABLE.find((x) => x.id === itemId);
+      if (origItem) {
+        dayItems.push({
+          ...origItem,
+          day: kidViewDay,
+          start: rec.makeupStart || origItem.start,
+          end: rec.makeupEnd || origItem.end,
+          isMakeupEntry: true,
+          origDate
+        });
+      }
+    }
+  });
+  dayItems.sort((a, b) => toMin(a.start) - toMin(b.start));
 
   if (kidChildFilter === "전체") {
     const hs = dayItems.filter((x) => x.child === "현서");
@@ -1619,6 +1697,7 @@ document.getElementById("kidAttSave").addEventListener("click", () => {
   saveKidStatuses(statusMap);
   kidAttBackdrop.classList.remove("show");
   renderDayDetail();
+  renderCalendar();
 });
 
 function targetDateForKidDay(dayNum) {
