@@ -881,6 +881,30 @@ let lockBusy = false;
 let decrypted = null;        // { calendars, events, updatedAt }
 let encryptedCache = null;   // 마지막으로 받아 둔 암호문
 
+function todayPinDate() {
+  const p = kstParts();
+  return `${p.year}-${pad2(p.month.replace(/[^0-9]/g, ""))}-${pad2(p.day.replace(/[^0-9]/g, ""))}`;
+}
+function savePinToday(pin) {
+  try {
+    localStorage.setItem(PIN_KEY, JSON.stringify({ pin, date: todayPinDate() }));
+  } catch (_) {}
+}
+function getSavedPinToday() {
+  try {
+    const raw = localStorage.getItem(PIN_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (obj && obj.date === todayPinDate() && /^[0-9]{4}$/.test(obj.pin)) {
+      return obj.pin;
+    }
+    localStorage.removeItem(PIN_KEY);
+  } catch (_) {
+    try { localStorage.removeItem(PIN_KEY); } catch (_) {}
+  }
+  return null;
+}
+
 async function fetchEncrypted(force) {
   if (encryptedCache && !force) return encryptedCache;
   const res = await fetch(`${CAL_URL}?t=${Date.now()}`, { cache: "no-store" });
@@ -939,7 +963,7 @@ async function tryUnlock(pin, opts) {
     const data = await decryptPayload(enc, pin);
     if (!data || !Array.isArray(data.events)) throw new Error("bad data");
     decrypted = data;
-    try { localStorage.setItem(PIN_KEY, pin); } catch (_) {}
+    savePinToday(pin);
     hideLock();
     onUnlocked();
     return true;
@@ -2212,7 +2236,7 @@ refreshBtn.addEventListener("click", async () => {
   if (decrypted) {
     try {
       await fetchEncrypted(true);
-      const pin = localStorage.getItem(PIN_KEY);
+      const pin = getSavedPinToday();
       if (pin) {
         const data = await decryptPayload(encryptedCache, pin);
         decrypted = data;
@@ -2239,9 +2263,8 @@ renderDayDetail();
 showLock("4자리 PIN을 입력해 주세요");
 
 (function bootUnlock() {
-  let saved = null;
-  try { saved = localStorage.getItem(PIN_KEY); } catch (_) {}
-  if (saved && /^[0-9]{4}$/.test(saved)) {
+  const saved = getSavedPinToday();
+  if (saved) {
     setLockMessage("잠금을 확인하는 중…", false);
     tryUnlock(saved, { quiet: true });
   }
