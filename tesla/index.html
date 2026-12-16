@@ -1363,6 +1363,7 @@ const KIDS_TIMETABLE = [
 ];
 const KID_DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 const KID_STATUS_KEY = "tesla_kid_status_v1";
+const KID_DEL_KEY = "tesla_kid_makeup_deletes_v1";
 const KID_STATUS_CYCLE = ["", "결석", "휴강", "보강"];
 let kidChildFilter = "전체";
 let kidViewDay = new Date().getDay();
@@ -1373,6 +1374,12 @@ function loadKidStatuses() {
 }
 function saveKidStatuses(map) {
   try { localStorage.setItem(KID_STATUS_KEY, JSON.stringify(map)); } catch (_) {}
+}
+function loadKidDeletes() {
+  try { return JSON.parse(localStorage.getItem(KID_DEL_KEY) || "[]"); } catch (_) { return []; }
+}
+function saveKidDeletes(arr) {
+  try { localStorage.setItem(KID_DEL_KEY, JSON.stringify(arr)); } catch (_) {}
 }
 function kidStatusKey(itemId, dayNum) {
   const ds = targetDateForKidDay(dayNum != null ? dayNum : kidViewDay);
@@ -1544,13 +1551,22 @@ document.getElementById("kidAttSave").addEventListener("click", () => {
   if (!attEditItem) return;
   const statusMap = loadKidStatuses();
   const k = kidStatusKey(attEditItem.id, kidViewDay);
+  const prev = getKidRecord(statusMap, attEditItem.id, kidViewDay);
+  const newMakeupDate = (attEditMode && attHasMakeup) ? (kidMDate.value || kstDateStr(1)) : "";
+
+  if (prev.hasMakeup && prev.makeupDate && (!newMakeupDate || newMakeupDate !== prev.makeupDate)) {
+    const dels = loadKidDeletes();
+    dels.push({ date: prev.makeupDate, child: attEditItem.child, name: attEditItem.name });
+    saveKidDeletes(dels);
+  }
+
   if (!attEditMode) {
     delete statusMap[k];
   } else if (attHasMakeup) {
     statusMap[k] = {
       status: attEditMode,
       hasMakeup: true,
-      makeupDate: kidMDate.value || kstDateStr(1),
+      makeupDate: newMakeupDate,
       makeupStart: kidMStart.value || attEditItem.start,
       makeupEnd: kidMEnd.value || attEditItem.end
     };
@@ -1631,6 +1647,24 @@ if (syncKidGcalBtn) {
         });
         const jm = await resM.json();
         if (!jm || !jm.ok) throw new Error((jm && jm.error) || "sync_failed");
+      }
+      const pendingDels = loadKidDeletes();
+      if (pendingDels.length) {
+        const delByDate = {};
+        pendingDels.forEach((d) => {
+          if (!delByDate[d.date]) delByDate[d.date] = [];
+          delByDate[d.date].push({ child: d.child, name: d.name, status: "__delete__" });
+        });
+        for (const dDate of Object.keys(delByDate)) {
+          const resD = await fetch(decrypted.syncUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: JSON.stringify({ pin, date: dDate, changes: delByDate[dDate] })
+          });
+          const jd = await resD.json();
+          if (!jd || !jd.ok) throw new Error((jd && jd.error) || "delete_failed");
+        }
+        saveKidDeletes([]);
       }
       renderCalendar();
       syncKidGcalBtn.textContent = "✓ 구글 반영됨";
