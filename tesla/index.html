@@ -170,8 +170,12 @@
   .week-empty { font-size: 10.5px; color: var(--dim); text-align: center; padding: 6px 0; }
 
   @media (max-width: 1020px) {
-    .grid { grid-template-columns: 1fr; }
+    .app { height: auto; min-height: 100vh; overflow: visible; }
+    .grid { grid-template-columns: 1fr; overflow: visible; }
+    .col { overflow: visible; }
     .clock { font-size: 34px; }
+    .sched-list { overflow: visible; }
+    .us-quotes { min-height: 320px; }
   }
 </style>
 </head>
