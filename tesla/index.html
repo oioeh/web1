@@ -708,6 +708,7 @@
     </div>
     <div class="topbar-right">
       <div class="fx-pill" id="fxPill">달러 -</div>
+      <a class="refresh-btn" href="https://map.naver.com/" target="_blank" rel="noopener noreferrer" style="text-decoration:none" title="네이버 지도 열기">🧭 지도</a>
       <button type="button" class="lock-btn" id="lockBtn" title="잠금 (저장된 PIN 지우기)">🔒</button>
       <button type="button" class="refresh-btn" id="refreshBtn">🔄 새로고침</button>
     </div>
@@ -1213,7 +1214,7 @@ function renderDayDetail() {
         `<div class="sched-name">${escapeHtml(it.summary)}` +
           (isNow ? '<span class="now-tag">진행 중</span>' : "") +
         `</div>` +
-        (it.location ? `<div class="sched-memo">📍 ${escapeHtml(it.location)}</div>` : "") +
+        (it.location ? `<a class="sched-memo" href="https://map.naver.com/p/search/${encodeURIComponent(it.location)}" target="_blank" rel="noopener noreferrer" style="display:block;color:var(--accent);text-decoration:none">📍 ${escapeHtml(it.location)} ↗</a>` : "") +
       `</div></div>` +
       `<div class="sched-time">${it.allDay ? "종일" : `${escapeHtml(it.start)} ~ ${escapeHtml(it.end)}`}</div>` +
     `</div>`;
