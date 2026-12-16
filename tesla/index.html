@@ -1072,7 +1072,7 @@ function blocksFromContent(content) {
   const re = /\[sTag\](\{[\s\S]*?\})\[\/sTag\]/g;
   let pos = 0, m;
   while ((m = re.exec(content))) {
-    const txt = stripTagsToText(content.slice(pos, m.start()));
+    const txt = stripTagsToText(content.slice(pos, m.index));
     if (txt) blocks.push({ type: "text", text: txt });
     try {
       const o = JSON.parse(m[1]);
