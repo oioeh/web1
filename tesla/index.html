@@ -531,7 +531,7 @@
     for (const wrap of PROXIES) {
       try {
         const ctl = new AbortController();
-        const tid = setTimeout(() => ctl.abort(), 9000);
+        const tid = setTimeout(() => ctl.abort(), 12000);
         const r = await fetch(wrap(url), { signal: ctl.signal, cache: "no-store" });
         clearTimeout(tid);
         if (!r.ok) throw new Error("HTTP " + r.status);
@@ -548,6 +548,7 @@
   const SIG = (v) => (v > 0 ? "+" : v < 0 ? "-" : "");
   let lastUpdatedAt = null;
   let krFail = 0;
+  let hasData = false;
 
   function renderKr(rows) {
     const body = document.getElementById("krBody");
@@ -574,6 +575,7 @@
   }
 
   async function refreshKr() {
+    const subEl = document.getElementById("krSub");
     try {
       const data = await fetchJsonWithProxy(NA_STOCK);
       const rows = (data && data.datas) || [];
@@ -582,14 +584,17 @@
       rows.sort((a, b) => order.indexOf(a.itemCode) - order.indexOf(b.itemCode));
       renderKr(rows);
       krFail = 0;
+      hasData = true;
       lastUpdatedAt = new Date();
+      subEl.textContent = "네이버 금융 · 실시간";
     } catch (e) {
       krFail++;
-      document.getElementById("krSub").textContent = "시세 조회 실패 · 재시도 중";
-      if (krFail >= 4) {
+      subEl.textContent = hasData ? "연결 재시도 중 · 마지막 값" : "연결 중…";
+      if (!hasData && krFail >= 3) {
         document.getElementById("krBody").innerHTML =
           '<tr><td colspan="5" style="text-align:center;color:var(--dim);font-size:13px;padding:22px 0">시세를 불러오지 못했어요 · 자동으로 다시 시도합니다</td></tr>';
       }
+      if (krFail > 2) setTimeout(refreshKr, 6000);
     }
   }
 
