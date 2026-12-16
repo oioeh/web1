@@ -109,7 +109,8 @@
   /* ---------- layout ---------- */
   .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
   @media (min-width: 680px) {
-    .grid { grid-template-columns: 1.12fr 0.88fr; align-items: start; }
+    .grid { grid-template-columns: 0.78fr 1.22fr; align-items: start; }
+    .right-col { order: -1; }
   }
   .left-col, .right-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 
