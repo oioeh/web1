@@ -1295,33 +1295,45 @@ function renderCalendar() {
 }
 
 const KIDS_TIMETABLE = [
-  { child: "현서", day: 1, name: "장샘", start: "14:00", end: "15:30", memo: "" },
-  { child: "현서", day: 1, name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:50 / 6:55" },
-  { child: "현균", day: 1, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
-  { child: "현균", day: 1, name: "태권도", start: "19:00", end: "20:00", memo: "" },
-  { child: "현서", day: 2, name: "피아노", start: "15:00", end: "15:50", memo: "" },
-  { child: "현균", day: 2, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
-  { child: "현서", day: 2, name: "플라톤독서논술", start: "17:30", end: "19:00", memo: "" },
-  { child: "현균", day: 2, name: "팩토", start: "18:00", end: "19:00", memo: "" },
-  { child: "현서", day: 3, name: "장샘", start: "14:00", end: "15:30", memo: "" },
-  { child: "현서", day: 3, name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:50 / 6:55" },
-  { child: "현균", day: 3, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
-  { child: "현균", day: 3, name: "눈높이", start: "18:10", end: "18:30", memo: "" },
-  { child: "현균", day: 3, name: "태권도", start: "19:00", end: "20:00", memo: "" },
-  { child: "현서", day: 4, name: "피아노", start: "14:20", end: "15:10", memo: "" },
-  { child: "현서", day: 4, name: "줄넘기", start: "16:00", end: "17:00", memo: "" },
-  { child: "현균", day: 4, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
-  { child: "현균", day: 4, name: "태권도", start: "19:00", end: "20:00", memo: "" },
-  { child: "현서", day: 5, name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
-  { child: "현서", day: 5, name: "줄넘기", start: "16:00", end: "17:00", memo: "" },
-  { child: "현균", day: 5, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
-  { child: "현균", day: 5, name: "감성미술", start: "18:00", end: "19:00", memo: "" },
-  { child: "현서", day: 6, name: "설리반", start: "12:30", end: "15:00", memo: "" }
+  { id: "mon-hs-jang", child: "현서", day: 1, name: "장샘", start: "14:00", end: "15:30", memo: "" },
+  { id: "mon-hs-sullivan", child: "현서", day: 1, name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:50 / 6:55" },
+  { id: "mon-hg-littlefox", child: "현균", day: 1, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { id: "mon-hg-tkd", child: "현균", day: 1, name: "태권도", start: "19:00", end: "20:00", memo: "" },
+  { id: "tue-hs-piano", child: "현서", day: 2, name: "피아노", start: "15:00", end: "15:50", memo: "" },
+  { id: "tue-hg-littlefox", child: "현균", day: 2, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { id: "tue-hs-platon", child: "현서", day: 2, name: "플라톤독서논술", start: "17:30", end: "19:00", memo: "" },
+  { id: "tue-hg-facto", child: "현균", day: 2, name: "팩토", start: "18:00", end: "19:00", memo: "" },
+  { id: "wed-hs-jang", child: "현서", day: 3, name: "장샘", start: "14:00", end: "15:30", memo: "" },
+  { id: "wed-hs-sullivan", child: "현서", day: 3, name: "설리반", start: "16:30", end: "18:20", memo: "셔틀 3:50 / 6:55" },
+  { id: "wed-hg-littlefox", child: "현균", day: 3, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { id: "wed-hg-noonnoppi", child: "현균", day: 3, name: "눈높이", start: "18:10", end: "18:30", memo: "" },
+  { id: "wed-hg-tkd", child: "현균", day: 3, name: "태권도", start: "19:00", end: "20:00", memo: "" },
+  { id: "thu-hs-piano", child: "현서", day: 4, name: "피아노", start: "14:20", end: "15:10", memo: "" },
+  { id: "thu-hs-jumprope", child: "현서", day: 4, name: "줄넘기", start: "16:00", end: "17:00", memo: "" },
+  { id: "thu-hg-littlefox", child: "현균", day: 4, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { id: "thu-hg-tkd", child: "현균", day: 4, name: "태권도", start: "19:00", end: "20:00", memo: "" },
+  { id: "fri-hs-jang", child: "현서", day: 5, name: "장샘수학", start: "14:00", end: "15:30", memo: "" },
+  { id: "fri-hs-jumprope", child: "현서", day: 5, name: "줄넘기", start: "16:00", end: "17:00", memo: "" },
+  { id: "fri-hg-littlefox", child: "현균", day: 5, name: "리틀팍스", start: "17:00", end: "18:00", memo: "셔틀 4:30 - 6:05" },
+  { id: "fri-hg-art", child: "현균", day: 5, name: "감성미술", start: "18:00", end: "19:00", memo: "" },
+  { id: "sat-hs-sullivan", child: "현서", day: 6, name: "설리반", start: "12:30", end: "15:00", memo: "" }
 ];
 const KID_DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+const KID_STATUS_KEY = "tesla_kid_status_v1";
+const KID_STATUS_CYCLE = ["", "결석", "휴강", "보강"];
 let kidChildFilter = "전체";
 let kidViewDay = new Date().getDay();
 if (kidViewDay === 0) kidViewDay = 1;
+
+function loadKidStatuses() {
+  try { return JSON.parse(localStorage.getItem(KID_STATUS_KEY) || "{}"); } catch (_) { return {}; }
+}
+function saveKidStatuses(map) {
+  try { localStorage.setItem(KID_STATUS_KEY, JSON.stringify(map)); } catch (_) {}
+}
+function kidStatusKey(itemId) {
+  return `${kstDateStr(0)}:${itemId}`;
+}
 
 document.querySelectorAll("[data-kid-filter]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -1330,6 +1342,43 @@ document.querySelectorAll("[data-kid-filter]").forEach((btn) => {
     renderDayDetail();
   });
 });
+
+function renderKidCol(childName, items, isToday, nowMin, statusMap) {
+  const isHs = childName === "현서";
+  const headBg = isHs ? "var(--hs-bg)" : "var(--hg-bg)";
+  const headClr = isHs ? "var(--hs-text)" : "var(--hg-text)";
+  const nextIdx = isToday ? items.findIndex((it) => toMin(it.start) > nowMin) : -1;
+  const rows = items.length ? items.map((it, idx) => {
+    const st = toMin(it.start);
+    const en = toMin(it.end);
+    const isNow = isToday && nowMin >= st && nowMin <= en;
+    const isNext = isToday && !isNow && idx === nextIdx;
+    const status = statusMap[kidStatusKey(it.id)] || "";
+    const statusStyle = status === "결석"
+      ? "background:rgba(240,68,82,0.18);color:#f04452"
+      : status === "휴강"
+        ? "background:rgba(148,163,184,0.2);color:var(--muted)"
+        : status === "보강"
+          ? "background:rgba(20,184,166,0.2);color:var(--accent)"
+          : "";
+    const dimStyle = (status === "결석" || status === "휴강") ? "opacity:0.55;" : "";
+    return `<button type="button" class="sched-row${isNow ? " now" : ""}" data-kid-item="${it.id}" style="width:100%;text-align:left;cursor:pointer;border:1px solid var(--border);border-left:3px solid ${headClr};padding:7px 9px;${dimStyle}">` +
+      `<div class="sched-left"><div class="sched-info">` +
+        `<div class="sched-name" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
+          `<span style="${(status === "결석" || status === "휴강") ? "text-decoration:line-through;" : ""}">${escapeHtml(it.name)}</span>` +
+          (status ? `<span class="now-tag" style="${statusStyle}">${status}</span>` : "") +
+          (!status && isNow ? '<span class="now-tag">진행 중</span>' : "") +
+          (!status && isNext ? '<span class="now-tag" style="background:rgba(56,189,248,0.18);color:#38bdf8">다음</span>' : "") +
+        `</div>` +
+        `<div class="sched-memo">${escapeHtml(it.start)}~${escapeHtml(it.end)}${it.memo ? ` · 🚌 ${escapeHtml(it.memo)}` : ""}</div>` +
+      `</div></div>` +
+    `</button>`;
+  }).join("") : '<div class="empty" style="padding:14px 6px;font-size:12px">수업 없음</div>';
+  return `<div style="min-width:0;display:flex;flex-direction:column;gap:5px">` +
+    `<div style="font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:${headBg};color:${headClr}">${childName}</div>` +
+    rows +
+  `</div>`;
+}
 
 function renderDayDetail() {
   const tabsEl = document.getElementById("kidDayTabs");
@@ -1352,44 +1401,34 @@ function renderDayDetail() {
     });
   });
 
-  const items = KIDS_TIMETABLE
-    .filter((x) => x.day === kidViewDay && (kidChildFilter === "전체" || x.child === kidChildFilter))
-    .slice()
-    .sort((a, b) => toMin(a.start) - toMin(b.start));
-
-  if (!items.length) {
-    list.innerHTML = '<div class="empty">이 날은 등록된 학원이 없어요</div>';
-    return;
-  }
-
   const isToday = kidViewDay === todayDow;
   const nowMin = kstNowMinutes();
-  let nextIdx = -1;
-  if (isToday) {
-    nextIdx = items.findIndex((it) => toMin(it.start) > nowMin);
+  const statusMap = loadKidStatuses();
+  const dayItems = KIDS_TIMETABLE.filter((x) => x.day === kidViewDay).slice().sort((a, b) => toMin(a.start) - toMin(b.start));
+
+  if (kidChildFilter === "전체") {
+    const hs = dayItems.filter((x) => x.child === "현서");
+    const hg = dayItems.filter((x) => x.child === "현균");
+    list.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start">` +
+      renderKidCol("현서", hs, isToday, nowMin, statusMap) +
+      renderKidCol("현균", hg, isToday, nowMin, statusMap) +
+    `</div>`;
+  } else {
+    const filtered = dayItems.filter((x) => x.child === kidChildFilter);
+    list.innerHTML = renderKidCol(kidChildFilter, filtered, isToday, nowMin, statusMap);
   }
 
-  list.innerHTML = items.map((it, idx) => {
-    const st = toMin(it.start);
-    const en = toMin(it.end);
-    const isNow = isToday && nowMin >= st && nowMin <= en;
-    const isNext = isToday && !isNow && idx === nextIdx;
-    const isHs = it.child === "현서";
-    const border = `border-left:4px solid ${isHs ? "var(--hs-text)" : "var(--hg-text)"};`;
-    const badgeColor = isHs ? "background:var(--hs-bg);color:var(--hs-text)" : "background:var(--hg-bg);color:var(--hg-text)";
-    return `<div class="sched-row${isNow ? " now" : ""}" style="${border}">` +
-      `<div class="sched-left"><div class="sched-info">` +
-        `<div class="sched-name" style="display:flex;align-items:center;gap:5px">` +
-          `<span style="font-size:10.5px;padding:1px 5px;border-radius:4px;${badgeColor}">${it.child}</span>` +
-          `<span>${escapeHtml(it.name)}</span>` +
-          (isNow ? '<span class="now-tag">진행 중</span>' : "") +
-          (isNext ? '<span class="now-tag" style="background:rgba(56,189,248,0.18);color:#38bdf8">다음</span>' : "") +
-        `</div>` +
-        (it.memo ? `<div class="sched-memo">🚌 ${escapeHtml(it.memo)}</div>` : "") +
-      `</div></div>` +
-      `<div class="sched-time">${escapeHtml(it.start)} ~ ${escapeHtml(it.end)}</div>` +
-    `</div>`;
-  }).join("");
+  list.querySelectorAll("[data-kid-item]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-kid-item");
+      const k = kidStatusKey(id);
+      const cur = statusMap[k] || "";
+      const next = KID_STATUS_CYCLE[(KID_STATUS_CYCLE.indexOf(cur) + 1) % KID_STATUS_CYCLE.length];
+      if (next) statusMap[k] = next; else delete statusMap[k];
+      saveKidStatuses(statusMap);
+      renderDayDetail();
+    });
+  });
 }
 
 const toggleCalBtn = document.getElementById("toggleCalBtn");
