@@ -7,6 +7,7 @@
 <title>테슬라 대시보드 · 스케줄 · 관심종목 · 커뮤니티</title>
 <style>
   :root {
+    color-scheme: dark;
     --bg: #0b0f14;
     --surface: #141a22;
     --surface-2: #1c2430;
@@ -27,6 +28,7 @@
 
   @media (prefers-color-scheme: light) {
     :root {
+      color-scheme: light;
       --bg: #f3f5f8;
       --surface: #ffffff;
       --surface-2: #f1f4f8;
@@ -184,9 +186,9 @@
     white-space: nowrap;
   }
   .cal-nav-btn.active {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #042f2e;
+    background: #0d9488;
+    border-color: #0d9488;
+    color: #ffffff;
     font-weight: 600;
   }
   .cal-month-label { font-size: 13px; font-weight: 600; min-width: 82px; text-align: center; white-space: nowrap; }
@@ -855,7 +857,7 @@
     </div>
     <div class="post-modal-foot" style="justify-content:space-between">
       <button type="button" class="post-modal-close" id="kidAttCancel">닫기</button>
-      <button type="button" class="todo-add" id="kidAttSave" style="padding:7px 16px">저장</button>
+      <button type="button" class="todo-add" id="kidAttSave" style="padding:7px 16px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
     </div>
   </div>
 </div>
