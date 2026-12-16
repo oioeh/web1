@@ -1447,9 +1447,13 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
+function stripEmoji(str) {
+  return (str || "").replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").replace(/\s{2,}/g, " ").trim();
+}
+
 function evChipHtml(e) {
   const adCls = e.allDay ? " allday" : "";
-  const s = e.summary || "";
+  const s = stripEmoji(e.summary || "") || (e.summary || "");
   const clr = e.calColor || "";
   const bg = clr ? hexToRgba(clr, e.allDay ? 0.28 : 0.16) : "";
   const style = clr
