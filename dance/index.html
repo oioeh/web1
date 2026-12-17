@@ -200,6 +200,31 @@
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
     .yt-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* Parent Stats Modal */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.72);
+      display: grid; place-items: center; padding: 14px;
+    }
+    .modal-box {
+      width: 100%; max-width: 560px; max-height: 85vh; overflow-y: auto;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px;
+    }
+    .day-block {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-top: 10px;
+    }
+    .day-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 800; margin-bottom: 8px;
+    }
+    .stat-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.06); font-size: 13px;
+    }
+    .stat-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stat-time { color: #f9a8d4; font-weight: 700; flex-shrink: 0; font-variant-numeric: tabular-nums; }
     input[type="text"] {
       width: 100%; background: var(--bg); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
@@ -220,7 +245,10 @@
           <p>거울모드(좌우반전) · 배속 · 구간반복 · 내 모습 카메라</p>
         </div>
       </div>
-      <div class="stamp-pill" id="stampTotal">⭐ 누적 연습 0회</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="stamp-pill" id="stampTotal">⭐ 누적 연습 0회</div>
+        <button id="parentBtn" class="btn-sm">🔒 부모님 기록</button>
+      </div>
     </header>
 
     <div class="stage-grid" id="stageGrid">
@@ -311,6 +339,22 @@
     </section>
   </div>
 
+  <!-- Parent Watch Log Modal -->
+  <div class="modal-bg hidden" id="parentModal">
+    <div class="modal-box">
+      <div class="section-head">
+        <h3>📊 현서 시청 · 연습 기록</h3>
+        <button id="parentCloseBtn" class="btn-sm">닫기</button>
+      </div>
+      <div id="parentAuthBox" class="hidden">
+        <div class="hint" style="margin-bottom:10px;">부모님 확인을 위해 Face ID로 잠깐 인증해 주세요.</div>
+        <button id="parentFaceIdBtn" class="active" style="width:100%;justify-content:center;">🔐 Face ID로 기록 보기</button>
+        <div class="hint" id="parentAuthErr" style="color:#fda4af;"></div>
+      </div>
+      <div id="parentStatsBox" class="hidden"></div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_SONGS = [
       { id: "qsHvdRA0a6o", title: "Super Shy", artist: "NewJeans (뉴진스)" },
@@ -342,6 +386,43 @@
     let player = null;
     let playerReady = false;
     let camStream = null;
+
+    // Watch-time tracking (records actual PLAYING seconds to auth.oioeh.com)
+    let isPlaying = false;
+    let playAccSec = 0;
+    let playLastTick = 0;
+
+    function flushWatchTime(useBeacon = false) {
+      if (isPlaying && playLastTick) {
+        playAccSec += (Date.now() - playLastTick) / 1000;
+        playLastTick = Date.now();
+      }
+      const sec = Math.floor(playAccSec);
+      if (sec < 2 || !currentSong) return;
+      playAccSec -= sec;
+      const payload = JSON.stringify({
+        videoId: currentSong.id,
+        title: currentSong.title,
+        artist: currentSong.artist || "",
+        seconds: Math.min(300, sec)
+      });
+      if (useBeacon && navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: "application/json" });
+        navigator.sendBeacon("https://auth.oioeh.com/dance/log", blob);
+      } else {
+        fetch("https://auth.oioeh.com/dance/log", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
+      }
+    }
+
+    setInterval(() => {
+      if (isPlaying) flushWatchTime(false);
+    }, 15000);
+    window.addEventListener("pagehide", () => flushWatchTime(true));
 
     function fmtTime(sec) {
       if (sec == null || isNaN(sec)) return "--:--";
@@ -402,6 +483,8 @@
     }
 
     function selectSong(song) {
+      flushWatchTime(false);
+      isPlaying = false; playAccSec = 0; playLastTick = 0;
       currentSong = song;
       $("nowSongTitle").textContent = song.title;
       $("nowSongArtist").textContent = song.artist || "내 추가 영상";
@@ -429,6 +512,19 @@
             try { player.setPlaybackRate(currentRate); } catch (_) {}
           },
           onStateChange: (e) => {
+            if (e.data === YT.PlayerState.PLAYING) {
+              if (!isPlaying) {
+                isPlaying = true;
+                playLastTick = Date.now();
+              }
+            } else {
+              if (isPlaying) {
+                playAccSec += (Date.now() - playLastTick) / 1000;
+                isPlaying = false;
+                playLastTick = 0;
+                flushWatchTime(false);
+              }
+            }
             // 영상이 끝나면 관련 추천 영상이 뜨지 않도록 처음으로 되돌려 정지
             if (e.data === YT.PlayerState.ENDED) {
               try {
@@ -641,6 +737,143 @@
     $("ytSearchInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); runYtSearch(); }
     });
+
+    // Parent Watch Stats (Face ID protected)
+    const AUTH_BASE = "https://auth.oioeh.com";
+    const SESS_KEY = "tesla_session_v1";
+
+    function b64uToBuf(s) {
+      const b = s.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b.length % 4 ? "=".repeat(4 - (b.length % 4)) : "";
+      const bin = atob(b + pad);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out.buffer;
+    }
+    function bufToB64u(buf) {
+      const b = new Uint8Array(buf);
+      let s = "";
+      for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+      return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+    function fmtDur(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      if (m >= 60) {
+        const h = Math.floor(m / 60);
+        const rm = m % 60;
+        return `${h}시간 ${rm}분`;
+      }
+      return m > 0 ? `${m}분 ${r}초` : `${r}초`;
+    }
+
+    async function loadParentStats() {
+      let token = "";
+      try {
+        const saved = JSON.parse(localStorage.getItem(SESS_KEY) || "null");
+        if (saved && saved.token && saved.expiresAt > Date.now()) token = saved.token;
+      } catch (_) {}
+
+      if (!token) {
+        $("parentAuthBox").classList.remove("hidden");
+        $("parentStatsBox").classList.add("hidden");
+        return;
+      }
+
+      $("parentAuthBox").classList.add("hidden");
+      $("parentStatsBox").classList.remove("hidden");
+      $("parentStatsBox").innerHTML = `<div class="hint">기록을 불러오고 있어요...</div>`;
+
+      const res = await fetch(`${AUTH_BASE}/dance/stats`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.status === 401) {
+        localStorage.removeItem(SESS_KEY);
+        $("parentAuthBox").classList.remove("hidden");
+        $("parentStatsBox").classList.add("hidden");
+        return;
+      }
+      const data = await res.json();
+      if (!data.ok) {
+        $("parentStatsBox").innerHTML = `<div class="hint">기록을 불러오지 못했어요.</div>`;
+        return;
+      }
+      const days = (data.days || []).filter(d => d && d.totalSec > 0);
+      if (days.length === 0) {
+        $("parentStatsBox").innerHTML = `<div class="hint">아직 기록된 시청 시간이 없어요. 영상을 재생하면 자동으로 기록됩니다!</div>`;
+        return;
+      }
+      $("parentStatsBox").innerHTML = days.map(d => {
+        const vids = Object.values(d.videos || {}).sort((a, b) => (b.lastAt || 0) - (a.lastAt || 0));
+        const rows = vids.map(v => `
+          <div class="stat-row">
+            <div class="stat-title">${escapeHtml(v.title)}</div>
+            <div class="stat-time">${fmtDur(v.seconds)}</div>
+          </div>
+        `).join("");
+        return `
+          <div class="day-block">
+            <div class="day-head">
+              <span>${escapeHtml(d.date)}${d.date === data.today ? " (오늘)" : ""}</span>
+              <span style="color:#86efac;">총 ${fmtDur(d.totalSec)}</span>
+            </div>
+            ${rows}
+          </div>
+        `;
+      }).join("");
+    }
+
+    $("parentBtn").addEventListener("click", () => {
+      $("parentModal").classList.remove("hidden");
+      loadParentStats();
+    });
+    $("parentCloseBtn").addEventListener("click", () => {
+      $("parentModal").classList.add("hidden");
+    });
+    $("parentFaceIdBtn").addEventListener("click", async () => {
+      $("parentAuthErr").textContent = "";
+      try {
+        const optRes = await fetch(`${AUTH_BASE}/auth/options`, { method: "POST" });
+        const optData = await optRes.json();
+        if (!optRes.ok || !optData.ok) throw new Error(optData.error || "options-failed");
+        const pub = optData.options;
+        pub.challenge = b64uToBuf(pub.challenge);
+        if (Array.isArray(pub.allowCredentials)) {
+          pub.allowCredentials = pub.allowCredentials.map(c => ({ ...c, id: b64uToBuf(c.id) }));
+        }
+        const cred = await navigator.credentials.get({ publicKey: pub });
+        const verifyRes = await fetch(`${AUTH_BASE}/auth/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            authId: optData.authId,
+            credential: {
+              id: cred.id,
+              rawId: bufToB64u(cred.rawId),
+              type: cred.type,
+              response: {
+                clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+                authenticatorData: bufToB64u(cred.response.authenticatorData),
+                signature: bufToB64u(cred.response.signature),
+                userHandle: cred.response.userHandle ? bufToB64u(cred.response.userHandle) : null
+              }
+            }
+          })
+        });
+        const vData = await verifyRes.json();
+        if (!verifyRes.ok || !vData.ok) throw new Error(vData.error || "verify-failed");
+        localStorage.setItem(SESS_KEY, JSON.stringify({ token: vData.token, expiresAt: vData.expiresAt }));
+        loadParentStats();
+      } catch (err) {
+        $("parentAuthErr").textContent = "Face ID 인증에 실패했어요. 등록된 아이폰 사파리에서 열어 주세요.";
+      }
+    });
+
+    if (new URLSearchParams(location.search).get("parent") === "1") {
+      $("parentModal").classList.remove("hidden");
+      loadParentStats();
+    }
 
     renderSongs();
     updateStampUI();
