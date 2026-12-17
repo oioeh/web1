@@ -76,6 +76,15 @@
       pointer-events: none;
     }
     .mirror-tag.hidden { display: none; }
+    /* 유튜브 로고·제목 클릭으로 유튜브 앱/웹 이탈 방지 가드 */
+    .yt-guard-top {
+      position: absolute; top: 0; left: 0; right: 0; height: 54px; z-index: 4;
+      background: transparent;
+    }
+    .yt-guard-logo {
+      position: absolute; right: 0; bottom: 0; width: 110px; height: 48px; z-index: 4;
+      background: transparent;
+    }
 
     .now-title {
       display: flex; align-items: center; justify-content: space-between;
@@ -219,6 +228,8 @@
       <section class="card">
         <div class="video-shell">
           <div class="mirror-tag" id="mirrorTag">🪞 거울모드 ON</div>
+          <div class="yt-guard-top" title="유튜브 이동 잠금"></div>
+          <div class="yt-guard-logo" title="유튜브 이동 잠금"></div>
           <div class="video-inner mirrored" id="videoInner">
             <div id="ytPlayer"></div>
           </div>
@@ -234,6 +245,7 @@
 
         <!-- Mirror & Speed & Seek -->
         <div class="ctrl-group">
+          <button id="playPauseBtn" class="active">▶ 재생 / 일시정지</button>
           <button id="mirrorBtn" class="active">🪞 거울모드 ON</button>
           <button id="camToggleBtn">📷 내 카메라 켜기</button>
           <button id="back5Btn" class="btn-sm">⏪ -5초</button>
@@ -415,10 +427,26 @@
           onReady: () => {
             playerReady = true;
             try { player.setPlaybackRate(currentRate); } catch (_) {}
+          },
+          onStateChange: (e) => {
+            // 영상이 끝나면 관련 추천 영상이 뜨지 않도록 처음으로 되돌려 정지
+            if (e.data === YT.PlayerState.ENDED) {
+              try {
+                player.seekTo(loopA != null ? loopA : 0, true);
+                player.pauseVideo();
+              } catch (_) {}
+            }
           }
         }
       });
     };
+
+    $("playPauseBtn").addEventListener("click", () => {
+      if (!player || !playerReady) return;
+      const st = player.getPlayerState();
+      if (st === YT.PlayerState.PLAYING) player.pauseVideo();
+      else player.playVideo();
+    });
     const tag = document.createElement("script");
     tag.src = "https://www.youtube.com/iframe_api";
     document.head.appendChild(tag);
