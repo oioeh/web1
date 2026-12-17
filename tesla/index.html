@@ -2609,20 +2609,46 @@ async function syncKidDayToGcal() {
   }
 }
 
+const FOLDS_STORAGE_KEY = "tesla_panel_folds_v1";
+function loadSavedFolds() {
+  try {
+    const raw = localStorage.getItem(FOLDS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) || {}) : {};
+  } catch (_) { return {}; }
+}
+function saveFolds() {
+  try {
+    localStorage.setItem(FOLDS_STORAGE_KEY, JSON.stringify({
+      cal: !!calOpen,
+      detail: !!detailOpen,
+      news: !!newsOpen,
+      watch: !!watchOpen
+    }));
+  } catch (_) {}
+}
+const _savedFolds = loadSavedFolds();
+
 const toggleCalBtn = document.getElementById("toggleCalBtn");
 const calBody = document.getElementById("calBody");
+if (typeof _savedFolds.cal === "boolean") calOpen = _savedFolds.cal;
+calBody.classList.toggle("collapsed", !calOpen);
+toggleCalBtn.textContent = calOpen ? "▲ 접기" : "▼ 펼치기";
 toggleCalBtn.addEventListener("click", () => {
   calOpen = !calOpen;
   calBody.classList.toggle("collapsed", !calOpen);
   toggleCalBtn.textContent = calOpen ? "▲ 접기" : "▼ 펼치기";
+  saveFolds();
 });
 const toggleDetailBtn = document.getElementById("toggleDetailBtn");
 const schedListEl = document.getElementById("schedList");
-let detailOpen = true;
+let detailOpen = typeof _savedFolds.detail === "boolean" ? _savedFolds.detail : true;
+schedListEl.classList.toggle("collapsed", !detailOpen);
+toggleDetailBtn.textContent = detailOpen ? "▲ 접기" : "▼ 상세";
 toggleDetailBtn.addEventListener("click", () => {
   detailOpen = !detailOpen;
   schedListEl.classList.toggle("collapsed", !detailOpen);
   toggleDetailBtn.textContent = detailOpen ? "▲ 접기" : "▼ 상세";
+  saveFolds();
 });
 
 document.getElementById("calFilterBtn").addEventListener("click", () => {
@@ -3869,25 +3895,33 @@ calAddSaveBtn.addEventListener("click", async () => {
 const toggleNewsBtn = document.getElementById("toggleNewsBtn");
 const newsListEl = document.getElementById("newsList");
 const newsHeadEl = document.getElementById("newsHead");
-let newsOpen = true;
+let newsOpen = typeof _savedFolds.news === "boolean" ? _savedFolds.news : true;
 if (toggleNewsBtn) {
+  newsListEl.style.display = newsOpen ? "" : "none";
+  newsHeadEl.style.marginBottom = newsOpen ? "" : "0";
+  toggleNewsBtn.textContent = newsOpen ? "▲ 접기" : "▼ 펼치기";
   toggleNewsBtn.addEventListener("click", () => {
     newsOpen = !newsOpen;
     newsListEl.style.display = newsOpen ? "" : "none";
     newsHeadEl.style.marginBottom = newsOpen ? "" : "0";
     toggleNewsBtn.textContent = newsOpen ? "▲ 접기" : "▼ 펼치기";
+    saveFolds();
   });
 }
 
 const toggleWatchBtn = document.getElementById("toggleWatchBtn");
 const watchBody = document.getElementById("watchBody");
-let watchOpen = false;
+let watchOpen = typeof _savedFolds.watch === "boolean" ? _savedFolds.watch : false;
+watchBody.classList.toggle("collapsed", !watchOpen);
+toggleWatchBtn.textContent = watchOpen ? "▲ 접기" : "▼ 펼치기";
+editBtn.hidden = !watchOpen;
 
 toggleWatchBtn.addEventListener("click", () => {
   watchOpen = !watchOpen;
   watchBody.classList.toggle("collapsed", !watchOpen);
   toggleWatchBtn.textContent = watchOpen ? "▲ 접기" : "▼ 펼치기";
   editBtn.hidden = !watchOpen;
+  saveFolds();
   if (!watchOpen && isEditing) {
     isEditing = false;
     editBtn.classList.remove("active");
