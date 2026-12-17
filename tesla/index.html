@@ -525,7 +525,7 @@
   .edit-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
   /* ---------- community ---------- */
-  .news-list { display: flex; flex-direction: column; gap: 1px; max-height: 290px; overflow-y: auto; }
+  .news-list { display: flex; flex-direction: column; gap: 1px; max-height: 500px; overflow-y: auto; }
   .news-row {
     display: block;
     text-decoration: none;
@@ -2496,7 +2496,7 @@ function issueFromMarkdown(md) {
 
 function issueCap() {
   const h = window.innerHeight || 800;
-  return Math.max(6, Math.min(15, Math.floor((h - 180) / 52)));
+  return Math.max(15, Math.min(20, Math.floor((h - 180) / 52) + 5));
 }
 
 function renderIssues() {
