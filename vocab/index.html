@@ -991,8 +991,10 @@ if (!SpeechRec) {
         hb.textContent = "마이크/음성인식이 차단됐어요. 오른쪽 아래 나침반(Safari로 열기)이나 설정 → 받아쓰기를 확인해 주세요.";
       } else if (ev.error === "no-speech") {
         hb.textContent = "소리가 안 들렸어요. 다시 🎤 누르고 바로 말해 주세요.";
+      } else if (ev.error === "audio-capture") {
+        hb.textContent = "마이크를 찾지 못했어요(audio-capture). PC에 마이크가 연결돼 있는지, 브라우저 주소창 왼쪽에서 마이크 허용이 켜져 있는지 확인해 주세요.";
       } else {
-        hb.textContent = `음성인식 오류(${ev.error || "unknown"}). Safari 앱으로 직접 열거나 👀 정답 보기를 써 주세요.`;
+        hb.textContent = `음성인식 오류(${ev.error || "unknown"}). 브라우저 마이크 권한을 확인하거나 👀 정답 보기를 써 주세요.`;
       }
     };
     rec.onend = () => {
