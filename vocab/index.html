@@ -350,11 +350,29 @@
   @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.72} }
   .heard-box {
     width: 100%;
-    padding: 10px 12px;
-    border-radius: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
     background: var(--card-2);
-    font-size: 14px;
+    font-size: 15px;
+    font-weight: 700;
     color: var(--text);
+    text-align: center;
+    line-height: 1.45;
+  }
+  .heard-box.listening {
+    background: rgba(220, 38, 38, 0.12);
+    border: 1.5px solid var(--bad);
+    color: var(--bad);
+  }
+  .heard-box.ok {
+    background: var(--ok-soft);
+    border: 1.5px solid var(--ok);
+    color: var(--ok);
+  }
+  .heard-box.bad {
+    background: var(--bad-soft);
+    border: 1.5px solid var(--bad);
+    color: var(--bad);
   }
 
 </style>
@@ -895,10 +913,22 @@ function isSpokenMatch(spoken, q) {
   }
 }
 
+function showHeardResult(transcript, q) {
+  const matched = isSpokenMatch(transcript, q);
+  const hb = $("heardBox");
+  hb.classList.remove("hidden", "listening", "ok", "bad");
+  hb.classList.add(matched ? "ok" : "bad");
+  hb.innerHTML = matched
+    ? `<div>⭕ 맞았어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`
+    : `<div>❌ 틀렸어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`;
+  $("revealBtn").click();
+}
+
 function stopMic() {
   if (activeRec) { try { activeRec.abort(); } catch (_) {} activeRec = null; }
   $("micBtn").classList.remove("listening");
   $("micBtn").textContent = "🎤 말로 대답하기";
+  $("heardBox").classList.remove("listening");
 }
 
 if (!SpeechRec) {
@@ -919,11 +949,17 @@ if (!SpeechRec) {
     let gotError = false;
     let lastTranscript = "";
     $("micBtn").classList.add("listening");
-    $("micBtn").textContent = "🎙️ 마이크 연결 중…";
-    $("heardBox").classList.add("hidden");
+    $("micBtn").textContent = "🎙️ 듣는 중… (탭하면 중지)";
+    const hb = $("heardBox");
+    hb.classList.remove("hidden", "ok", "bad");
+    hb.classList.add("listening");
+    hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
 
     rec.onaudiostart = () => {
-      if (activeRec === rec) $("micBtn").textContent = "🎙️ 지금 말씀하세요… (탭하면 중지)";
+      if (activeRec === rec) {
+        $("micBtn").textContent = "🎙️ 음성인식 중… (탭하면 중지)";
+        hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
+      }
     };
     rec.onresult = (ev) => {
       const res = ev.results[ev.results.length - 1];
@@ -931,29 +967,32 @@ if (!SpeechRec) {
       for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
       lastTranscript = alts[0] || "";
       if (!res.isFinal) {
-        $("heardBox").classList.remove("hidden");
-        $("heardBox").textContent = "🗣️ " + lastTranscript + "…";
+        hb.classList.remove("hidden", "ok", "bad");
+        hb.classList.add("listening");
+        hb.textContent = `🎙️ 음성인식 중입니다… "${lastTranscript}"`;
         return;
       }
       gotResult = true;
-      const matched = alts.some(a => isSpokenMatch(a, q));
       stopMic();
-      $("heardBox").classList.remove("hidden");
-      $("heardBox").innerHTML = matched
-        ? `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → <span style="color:var(--ok);font-weight:800;">⭕ 정답이에요!</span>`
-        : `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → 아래 정답을 확인해 주세요`;
+      // Check all alternatives for match
+      const matched = alts.some(a => isSpokenMatch(a, q));
+      hb.classList.remove("hidden", "listening", "ok", "bad");
+      hb.classList.add(matched ? "ok" : "bad");
+      hb.innerHTML = matched
+        ? `<div>⭕ 맞았어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(lastTranscript)}"</div>`
+        : `<div>❌ 틀렸어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(lastTranscript)}"</div>`;
       $("revealBtn").click();
     };
     rec.onerror = (ev) => {
       gotError = true;
       stopMic();
-      $("heardBox").classList.remove("hidden");
+      hb.classList.remove("hidden", "listening", "ok", "bad");
       if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-        $("heardBox").textContent = "마이크/음성인식이 차단됐어요. 피클 앱 안이라면 오른쪽 아래 나침반(Safari로 열기)을 누르거나, 설정 → 일반 → 키보드 → 받아쓰기를 켜 주세요.";
+        hb.textContent = "마이크/음성인식이 차단됐어요. 오른쪽 아래 나침반(Safari로 열기)이나 설정 → 받아쓰기를 확인해 주세요.";
       } else if (ev.error === "no-speech") {
-        $("heardBox").textContent = "소리가 안 들렸어요. 다시 🎤 누르고 바로 말해 주세요.";
+        hb.textContent = "소리가 안 들렸어요. 다시 🎤 누르고 바로 말해 주세요.";
       } else {
-        $("heardBox").textContent = `음성인식 오류(${ev.error || "unknown"}). Safari 앱으로 직접 열거나 👀 정답 보기를 써 주세요.`;
+        hb.textContent = `음성인식 오류(${ev.error || "unknown"}). Safari 앱으로 직접 열거나 👀 정답 보기를 써 주세요.`;
       }
     };
     rec.onend = () => {
@@ -961,23 +1000,18 @@ if (!SpeechRec) {
       if (wasActive) stopMic();
       if (!gotResult && !gotError) {
         if (lastTranscript) {
-          const matched = isSpokenMatch(lastTranscript, q);
-          $("heardBox").classList.remove("hidden");
-          $("heardBox").innerHTML = matched
-            ? `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → <span style="color:var(--ok);font-weight:800;">⭕ 정답이에요!</span>`
-            : `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → 아래 정답을 확인해 주세요`;
-          $("revealBtn").click();
+          showHeardResult(lastTranscript, q);
         } else {
-          $("heardBox").classList.remove("hidden");
-          $("heardBox").textContent = "음성인식이 바로 종료됐어요. 앱 내 브라우저에서는 막힐 수 있으니 오른쪽 아래 나침반(Safari로 열기)으로 열어 보세요!";
+          hb.classList.remove("hidden", "listening", "ok", "bad");
+          hb.textContent = "음성인식이 바로 종료됐어요. 오른쪽 아래 나침반(Safari로 열기)으로 열어 보세요!";
         }
       }
     };
     try { rec.start(); } catch (e) {
       gotError = true;
       stopMic();
-      $("heardBox").classList.remove("hidden");
-      $("heardBox").textContent = "음성인식을 시작하지 못했어요. Safari 앱에서 직접 열어 보세요.";
+      hb.classList.remove("hidden", "listening", "ok", "bad");
+      hb.textContent = "음성인식을 시작하지 못했어요. Safari 앱에서 직접 열어 보세요.";
     }
   });
 }
