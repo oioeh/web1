@@ -186,6 +186,7 @@
     padding: 10px 12px;
   }
   .quiz-top {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -193,6 +194,13 @@
     font-weight: 700;
     color: var(--muted);
     margin-bottom: 10px;
+    min-height: 28px;
+  }
+  #qScoreMini {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
   }
   .progress-bar {
     height: 7px;
@@ -441,9 +449,9 @@
       <div class="quiz-top">
         <span id="qCounter">1 / 15</span>
         <span id="qScoreMini">⭕ 0 · ❌ 0</span>
-        <div style="display:flex;gap:5px;align-items:center;">
-          <button class="mini-btn" id="teacherToggleRun">🔊 음성 ON</button>
-          <button class="mini-btn" id="quitQuizBtn">그만하기</button>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <button class="mini-btn" id="teacherToggleRun" style="padding:5px 8px;font-size:11px;">🔊 ON</button>
+          <button class="mini-btn" id="quitQuizBtn" style="padding:5px 8px;font-size:11px;">종료</button>
         </div>
       </div>
       <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
@@ -585,7 +593,7 @@ function syncTeacherUI() {
     sBtn.textContent = teacherVoice ? "🔊 문제·정답 음성 읽기 ON" : "🔇 문제·정답 음성 읽기 OFF";
   }
   if (rBtn) {
-    rBtn.textContent = teacherVoice ? "🔊 음성 ON" : "🔇 음성 OFF";
+    rBtn.textContent = teacherVoice ? "🔊 ON" : "🔇 OFF";
   }
 }
 function toggleTeacherVoice() {
