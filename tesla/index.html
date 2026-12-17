@@ -641,6 +641,7 @@
     overflow-y: auto;
   }
   .lock-overlay.hidden { display: none; }
+  .lock-overlay [hidden] { display: none !important; }
   .lock-card { width: 100%; max-width: 380px; text-align: center; margin: auto; }
   .lock-card.shake { animation: lockShake 0.32s; }
   @keyframes lockShake {
@@ -1266,6 +1267,7 @@ let qrPollTimer = null;
 let qrSession = null;
 let bootMode = "";           // "", "approve", "setup"
 let bootArg = "";
+let platformOk = null;       // 이 브라우저가 플랫폼 패스키(Face ID)를 지원하는지
 
 const lockOverlay = document.getElementById("lockOverlay");
 const lockCard = document.getElementById("lockCard");
@@ -1296,6 +1298,10 @@ function showLock(message) {
   qrBtn.textContent = "▦ QR 코드로 열기";
   lockOrEl.hidden = false;
   lockFootEl.textContent = "한 번 인증하면 오늘 자정까지 자동으로 열려 있어요.";
+  if (platformOk === false) {
+    faceIdBtn.textContent = "📱 이 브라우저는 Face ID 미지원";
+    faceIdBtn.disabled = true;
+  }
   setLockMessage(message || "아이폰 Face ID로 잠금을 풀어 주세요");
 }
 function hideLock() {
@@ -1489,6 +1495,26 @@ function serializeRegistration(cred) {
   };
 }
 
+function withTimeout(promise, ms, label) {
+  return new Promise(function (resolve, reject) {
+    const timer = setTimeout(function () {
+      const err = new Error(label || "timeout");
+      err.name = "TimeoutError";
+      reject(err);
+    }, ms);
+    promise.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
+  });
+}
+
+async function platformFaceIdAvailable() {
+  try {
+    if (!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) return false;
+    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  } catch (_) {
+    return false;
+  }
+}
+
 function webauthnReady() {
   return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get);
 }
@@ -1510,7 +1536,11 @@ async function faceIdUnlock() {
       setLockMessage(err === "no-passkey" ? "등록된 Face ID가 없어요. 설정 링크로 먼저 등록해 주세요" : "인증을 시작할 수 없어요 (" + err + ")", true);
       return;
     }
-    const cred = await navigator.credentials.get({ publicKey: prepareRequestOptions(opt.data.options) });
+    if (!(await platformFaceIdAvailable())) {
+      setLockMessage("이 브라우저는 Face ID를 지원하지 않아요. 아이폰 Safari로 열거나 QR 코드를 써 주세요", true);
+      return;
+    }
+    const cred = await withTimeout(navigator.credentials.get({ publicKey: prepareRequestOptions(opt.data.options) }), 120000, "faceid-timeout");
     if (!cred) { setLockMessage("Face ID 인증이 취소됐어요", true); return; }
     const ver = await apiFetch("/auth/verify", {
       method: "POST",
@@ -1523,7 +1553,8 @@ async function faceIdUnlock() {
     if (!opened) setLockMessage("대시보드를 열지 못했어요. 다시 시도해 주세요", true);
   } catch (e) {
     const nm = e && e.name;
-    if (nm === "NotAllowedError") setLockMessage("Face ID 인증이 취소됐어요", true);
+    if (nm === "TimeoutError") setLockMessage("Face ID 응답이 없어요. 다시 시도해 주세요", true);
+    else if (nm === "NotAllowedError") setLockMessage("Face ID 인증이 취소됐어요", true);
     else if (nm === "SecurityError") setLockMessage("oioeh.com 주소에서만 Face ID를 쓸 수 있어요", true);
     else setLockMessage("Face ID 인증에 실패했어요. 다시 시도해 주세요", true);
   } finally {
@@ -1621,8 +1652,12 @@ async function approveQrFlow(qrId) {
       setLockMessage(msg, true);
       return;
     }
+    if (!(await platformFaceIdAvailable())) {
+      setLockMessage("이 브라우저는 Face ID를 지원하지 않아요. 아이폰 Safari로 열어 주세요", true);
+      return;
+    }
     setLockMessage("Face ID 확인 중…");
-    const cred = await navigator.credentials.get({ publicKey: prepareRequestOptions(opt.data.options) });
+    const cred = await withTimeout(navigator.credentials.get({ publicKey: prepareRequestOptions(opt.data.options) }), 120000, "faceid-timeout");
     if (!cred) { setLockMessage("승인이 취소됐어요", true); return; }
     const r = await apiFetch("/qr/approve", {
       method: "POST",
@@ -1668,8 +1703,12 @@ async function registerPasskey(setupToken) {
       setLockMessage(msg, true);
       return;
     }
+    if (!(await platformFaceIdAvailable())) {
+      setLockMessage("이 브라우저는 Face ID를 지원하지 않아요. 아이폰 Safari로 열어 주세요", true);
+      return;
+    }
     setLockMessage("Face ID를 만들어 주세요");
-    const cred = await navigator.credentials.create({ publicKey: prepareCreationOptions(opt.data.options) });
+    const cred = await withTimeout(navigator.credentials.create({ publicKey: prepareCreationOptions(opt.data.options) }), 120000, "faceid-timeout");
     if (!cred) { setLockMessage("등록이 취소됐어요", true); return; }
     const ver = await apiFetch("/register/verify", {
       method: "POST",
@@ -1684,7 +1723,8 @@ async function registerPasskey(setupToken) {
     await new Promise(function (res) { setTimeout(res, 1100); });
     await unlockWithSession({ token: ver.data.token, expiresAt: ver.data.expiresAt });
   } catch (e) {
-    if (e && e.name === "NotAllowedError") setLockMessage("Face ID 등록이 취소됐어요", true);
+    if (e && e.name === "TimeoutError") setLockMessage("Face ID 응답이 없어요. 다시 시도해 주세요", true);
+    else if (e && e.name === "NotAllowedError") setLockMessage("Face ID 등록이 취소됐어요", true);
     else if (e && e.name === "InvalidStateError") setLockMessage("이 기기에 이미 등록된 Face ID가 있어요", true);
     else setLockMessage("Face ID 등록에 실패했어요. 다시 시도해 주세요", true);
   } finally {
@@ -1734,17 +1774,19 @@ document.getElementById("lockBtn").addEventListener("click", lockNow);
 /* 아이폰/패스키 지원 여부 — 미지원 브라우저(차량)에서는 QR을 안내 */
 (function detectPlatform() {
   if (!webauthnReady() || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+    platformOk = false;
     faceIdBtn.textContent = "📱 이 브라우저는 Face ID 미지원";
     faceIdBtn.disabled = true;
     return;
   }
   PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (ok) {
+    platformOk = !!ok;
     if (!ok && bootMode === "") {
       faceIdBtn.textContent = "📱 이 브라우저는 Face ID 미지원";
       faceIdBtn.disabled = true;
       setLockMessage("QR 코드로 열어 주세요");
     }
-  }).catch(function () {});
+  }).catch(function () { platformOk = false; });
 })();
 
 
