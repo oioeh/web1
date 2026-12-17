@@ -541,6 +541,54 @@
     margin-top: 1px; font-size: 9.5px; color: var(--muted);
     display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap;
   }
+  .tg-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 2px 6px;
+  }
+  .tg-bubble {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    padding: 9px 11px;
+    max-width: 96%;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tg-bubble:active { opacity: 0.85; }
+  .tg-text {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .tg-img {
+    max-width: 100%;
+    max-height: 180px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 8px;
+    align-self: flex-start;
+    background: rgba(0,0,0,0.15);
+  }
+  .tg-note {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .tg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--muted);
+  }
   .feed-btn { position: relative; }
   .feed-dot {
     position: absolute; top: -3px; right: -3px;
@@ -3221,6 +3269,56 @@ function renderIssues() {
     return;
   }
   box.innerHTML = "";
+  if (TG_CHANNELS[feedSource]) {
+    const wrap = document.createElement("div");
+    wrap.className = "tg-chat";
+    const msgs = list.slice(0, 20).slice().reverse();
+    msgs.forEach((it) => {
+      const b = document.createElement("div");
+      b.className = "tg-bubble";
+      const blocks = Array.isArray(it.blocks) ? it.blocks : [];
+      blocks.forEach((blk) => {
+        if (blk.type === "text" && blk.text) {
+          const t = document.createElement("div");
+          t.className = "tg-text";
+          t.textContent = blk.text;
+          b.appendChild(t);
+        } else if (blk.type === "img" && blk.src) {
+          const img = document.createElement("img");
+          img.className = "tg-img";
+          img.loading = "lazy";
+          img.src = blk.src;
+          img.alt = "";
+          b.appendChild(img);
+        } else if (blk.type === "note" && blk.text) {
+          const n = document.createElement("div");
+          n.className = "tg-note";
+          n.textContent = blk.text;
+          b.appendChild(n);
+        }
+      });
+      if (!blocks.length && it.title) {
+        const t = document.createElement("div");
+        t.className = "tg-text";
+        t.textContent = it.title;
+        b.appendChild(t);
+      }
+      const meta = [];
+      if (it.viewsText) meta.push("조회 " + it.viewsText);
+      if (it.time) meta.push(it.time);
+      if (meta.length) {
+        const f = document.createElement("div");
+        f.className = "tg-foot";
+        f.textContent = meta.join(" · ");
+        b.appendChild(f);
+      }
+      b.addEventListener("click", () => openPost(it));
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+    requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
+    return;
+  }
   list.slice(0, issueCap()).forEach((it) => {
     const meta = [];
     if (it.viewsText) meta.push("조회 " + it.viewsText);
