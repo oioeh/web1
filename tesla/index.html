@@ -1336,6 +1336,7 @@ let lockBusy = false;
 let decrypted = null;        // { calendars, events, syncUrl, pin, updatedAt }
 let session = null;          // { token, expiresAt }
 let qrPollTimer = null;
+let qrPollInflight = false;
 let qrSession = null;
 let bootMode = "";           // "", "approve", "setup"
 let bootArg = "";
@@ -1664,7 +1665,7 @@ async function startQr() {
     qrHint.textContent = "아이폰 카메라로 스캔 → Face ID 승인 → 이 화면이 자동으로 열립니다";
     setLockMessage("QR 코드를 스캔해 주세요 (5분간 유효)");
     stopQrPoll();
-    qrPollTimer = setInterval(pollQr, 2000);
+    qrPollTimer = setInterval(pollQr, 1000);
   } catch (_) {
     setLockMessage("QR 코드를 만들지 못했어요. 연결을 확인해 주세요", true);
   } finally {
@@ -1673,11 +1674,14 @@ async function startQr() {
 }
 async function pollQr() {
   if (!qrSession) { stopQrPoll(); return; }
+  if (qrPollInflight) return;
+  qrPollInflight = true;
   const id = qrSession.id;
   try {
     const res = await fetch(AUTH_API + "/qr/poll?id=" + encodeURIComponent(id), { cache: "no-store" });
     if (!res.ok) return;
     const d = await res.json();
+    if (!qrSession || qrSession.id !== id) return;
     if (d.status === "approved" && d.token) {
       stopQr();
       setLockMessage("승인됐어요. 여는 중…");
@@ -1690,7 +1694,9 @@ async function pollQr() {
       lockOrEl.hidden = false;
       setLockMessage("QR 코드가 만료됐어요. 다시 만들어 주세요", true);
     }
-  } catch (_) {}
+  } catch (_) {} finally {
+    qrPollInflight = false;
+  }
 }
 
 /* ---- 아이폰: QR 승인 (?approve=) ---- */
