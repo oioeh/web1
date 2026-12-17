@@ -628,7 +628,7 @@
     flex-shrink: 0;
   }
 
-  /* ---------- PIN lock ---------- */
+  /* ---------- 잠금 (Face ID · QR) ---------- */
   .lock-overlay {
     position: fixed;
     inset: 0;
@@ -638,9 +638,10 @@
     justify-content: center;
     padding: 18px;
     background: radial-gradient(120% 120% at 50% 0%, #16202c 0%, #080b10 72%);
+    overflow-y: auto;
   }
   .lock-overlay.hidden { display: none; }
-  .lock-card { width: 100%; max-width: 340px; text-align: center; }
+  .lock-card { width: 100%; max-width: 380px; text-align: center; margin: auto; }
   .lock-card.shake { animation: lockShake 0.32s; }
   @keyframes lockShake {
     0%, 100% { transform: translateX(0); }
@@ -649,34 +650,55 @@
     60% { transform: translateX(-5px); }
     80% { transform: translateX(5px); }
   }
-  .lock-icon { font-size: 32px; line-height: 1; }
+  .lock-icon { font-size: 34px; line-height: 1; }
   .lock-title { font-size: 20px; font-weight: 700; margin: 8px 0 4px; color: var(--text); }
-  .lock-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; min-height: 18px; line-height: 1.4; }
+  .lock-sub { font-size: 12.5px; color: var(--muted); margin: 0 0 16px; min-height: 18px; line-height: 1.45; }
   .lock-sub.err { color: var(--up); }
-  .pin-dots { display: flex; justify-content: center; gap: 12px; margin-bottom: 16px; }
-  .pin-dots i {
-    width: 14px; height: 14px; border-radius: 999px;
-    border: 1.5px solid var(--border);
-    transition: background 0.12s, border-color 0.12s;
+  .lock-btn-main {
+    width: 100%;
+    height: 62px;
+    border-radius: 16px;
+    border: 1px solid var(--accent);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.20), rgba(56, 189, 248, 0.06));
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
-  .pin-dots i.on { background: var(--accent); border-color: var(--accent); }
-  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
-  .key {
-    height: 58px;
+  .lock-btn-main:active { transform: scale(0.99); }
+  .lock-btn-main[disabled] { opacity: 0.42; cursor: default; }
+  .lock-or { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; color: var(--muted); font-size: 11.5px; }
+  .lock-or::before, .lock-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .lock-btn-qr {
+    width: 100%;
+    height: 52px;
     border-radius: 14px;
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 22px;
+    font-size: 15px;
     font-weight: 600;
-    font-variant-numeric: tabular-nums;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
-  .key:active { background: var(--surface-2); border-color: var(--accent); }
-  .key.small { font-size: 15px; font-weight: 500; color: var(--muted); }
-  .lock-foot { margin-top: 14px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .lock-btn-qr:active { background: var(--surface-2); border-color: var(--accent); }
+  .lock-qr-box { margin-top: 16px; }
+  .lock-qr-img {
+    width: 232px; height: 232px; margin: 0 auto;
+    background: #fff; border-radius: 12px; padding: 6px; box-sizing: border-box;
+  }
+  .lock-qr-img svg { width: 100%; height: 100%; display: block; }
+  .lock-qr-hint { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .lock-foot { margin-top: 16px; font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+  @media (max-height: 620px) {
+    .lock-qr-img { width: 172px; height: 172px; }
+    .lock-btn-main { height: 54px; font-size: 16.5px; }
+    .lock-sub { margin-bottom: 10px; }
+    .lock-foot { margin-top: 10px; }
+  }
 
   /* ---------- in-car compaction ---------- */
   @media (max-height: 760px) and (min-width: 680px) {
@@ -698,25 +720,17 @@
 <body>
 <div class="lock-overlay" id="lockOverlay">
   <div class="lock-card" id="lockCard">
-    <div class="lock-icon">🔐</div>
-    <div class="lock-title">대시보드 잠금</div>
-    <div class="lock-sub" id="lockSub">4자리 PIN을 입력해 주세요</div>
-    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
-    <div class="keypad" id="keypad">
-      <button type="button" class="key" data-key="1">1</button>
-      <button type="button" class="key" data-key="2">2</button>
-      <button type="button" class="key" data-key="3">3</button>
-      <button type="button" class="key" data-key="4">4</button>
-      <button type="button" class="key" data-key="5">5</button>
-      <button type="button" class="key" data-key="6">6</button>
-      <button type="button" class="key" data-key="7">7</button>
-      <button type="button" class="key" data-key="8">8</button>
-      <button type="button" class="key" data-key="9">9</button>
-      <button type="button" class="key small" data-key="del">지우기</button>
-      <button type="button" class="key" data-key="0">0</button>
-      <button type="button" class="key small" data-key="retry">다시</button>
+    <div class="lock-icon" id="lockIcon">🔒</div>
+    <div class="lock-title" id="lockTitle">테슬라 대시보드</div>
+    <div class="lock-sub" id="lockSub">아이폰 Face ID로 잠금을 풀어 주세요</div>
+    <button type="button" class="lock-btn-main" id="faceIdBtn">📱 Face ID로 열기</button>
+    <div class="lock-or" id="lockOr"><span>차량 화면에서는</span></div>
+    <button type="button" class="lock-btn-qr" id="qrBtn">▦ QR 코드로 열기</button>
+    <div class="lock-qr-box" id="qrBox" hidden>
+      <div class="lock-qr-img" id="qrImg"></div>
+      <div class="lock-qr-hint" id="qrHint">아이폰 카메라로 스캔 → Face ID 승인 → 이 화면이 자동으로 열립니다</div>
     </div>
-    <div class="lock-foot">PIN을 한 번 넣으면 이 브라우저(차량)에 기억해 두고,<br />다음부터는 자동으로 열립니다.</div>
+    <div class="lock-foot" id="lockFoot">한 번 인증하면 오늘 자정까지 자동으로 열려 있어요.</div>
   </div>
 </div>
 
@@ -728,7 +742,8 @@
     </div>
     <div class="topbar-right">
       <div class="fx-pill">달러 -</div>
-      <button type="button" class="lock-btn" id="lockBtn" title="잠금 (저장된 PIN 지우기)">🔒</button>
+      <button type="button" class="lock-btn" id="addPasskeyBtn" title="이 기기에 Face ID 추가" hidden>📱＋</button>
+      <button type="button" class="lock-btn" id="lockBtn" title="잠금 (오늘 세션 지우기)">🔒</button>
       <button type="button" class="refresh-btn" id="refreshBtn">🔄 새로고침</button>
     </div>
   </header>
@@ -987,130 +1002,388 @@ function renderClock() {
     `${Number(p.month.replace(/[^0-9]/g, ""))}월 ${Number(p.day.replace(/[^0-9]/g, ""))}일 (${p.weekday})`;
 }
 
-/* ================= PIN 잠금 · 복호화 ================= */
-const PIN_KEY = "tesla_dash_pin";
-const CAL_URL = "calendar.enc.json";
-const PBKDF2_ITERATIONS = 100000;
-let lockBusy = false;
-let decrypted = null;        // { calendars, events, updatedAt }
-let encryptedCache = null;   // 마지막으로 받아 둔 암호문
+/* ---- 미니 QR 인코더 (byte 모드, 버전 4-M, 33×33) ---- */
+const TeslaQR = (function () {
+  const SIZE = 33;
+  const BLOCKS = 2, DATA_LEN = 32, EC_LEN = 18, DATA_CW = 64;
 
-function todayPinDate() {
-  const p = kstParts();
-  return `${p.year}-${pad2(p.month.replace(/[^0-9]/g, ""))}-${pad2(p.day.replace(/[^0-9]/g, ""))}`;
-}
-function savePinToday(pin) {
-  try {
-    localStorage.setItem(PIN_KEY, JSON.stringify({ pin, date: todayPinDate() }));
-  } catch (_) {}
-}
-function getSavedPinToday() {
-  try {
-    const raw = localStorage.getItem(PIN_KEY);
-    if (!raw) return null;
-    const obj = JSON.parse(raw);
-    if (obj && obj.date === todayPinDate() && /^[0-9]{4}$/.test(obj.pin)) {
-      return obj.pin;
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  (function () {
+    let x = 1;
+    for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+    for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  })();
+  const mul = (a, b) => (a === 0 || b === 0 ? 0 : EXP[LOG[a] + LOG[b]]);
+
+  function rsGenPoly(n) {
+    let g = [1];
+    for (let i = 0; i < n; i++) {
+      const a = EXP[i];
+      const next = new Array(g.length + 1).fill(0);
+      for (let k = 0; k < g.length; k++) {
+        next[k] ^= mul(g[k], a);
+        next[k + 1] ^= g[k];
+      }
+      g = next;
     }
-    localStorage.removeItem(PIN_KEY);
-  } catch (_) {
-    try { localStorage.removeItem(PIN_KEY); } catch (_) {}
+    return g;
   }
-  return null;
-}
 
-async function fetchEncrypted(force) {
-  if (encryptedCache && !force) return encryptedCache;
-  const res = await fetch(`${CAL_URL}?t=${Date.now()}`, { cache: "no-store" });
-  if (!res.ok) throw new Error("HTTP " + res.status);
-  const j = await res.json();
-  if (!j || !j.salt || !j.iv || !j.data) throw new Error("bad payload");
-  encryptedCache = j;
-  return j;
-}
+  function rsEncode(dataBytes, n) {
+    const gen = rsGenPoly(n);
+    const buf = new Uint8Array(dataBytes.length + n);
+    buf.set(dataBytes, 0);
+    for (let i = 0; i < dataBytes.length; i++) {
+      const factor = buf[i];
+      if (factor !== 0) for (let k = 0; k <= n; k++) buf[i + k] ^= mul(gen[k], factor);
+    }
+    return buf.slice(dataBytes.length);
+  }
 
-async function decryptPayload(enc, pin) {
-  const subtle = (window.crypto && window.crypto.subtle) || null;
-  if (!subtle) throw new Error("no-webcrypto");
-  const baseKey = await subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveKey"]);
-  const key = await subtle.deriveKey(
-    { name: "PBKDF2", salt: b64ToBytes(enc.salt), iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
-    baseKey,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["decrypt"]
-  );
-  const plain = await subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(enc.iv) }, key, b64ToBytes(enc.data));
-  return JSON.parse(new TextDecoder().decode(plain));
-}
+  function buildCodewords(bytes) {
+    const bits = [];
+    const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4);
+    put(bytes.length, 8);
+    for (let i = 0; i < bytes.length; i++) put(bytes[i], 8);
+    const capBits = DATA_CW * 8;
+    for (let i = 0; i < 4 && bits.length < capBits; i++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const cw = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0;
+      for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      cw.push(v);
+    }
+    const pad = [0xec, 0x11];
+    let p = 0;
+    while (cw.length < DATA_CW) cw.push(pad[p++ % 2]);
+    return cw;
+  }
+
+  function bitLen(v) { let n = 0; while (v) { n++; v >>>= 1; } return n; }
+  const G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | 1;
+  const G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+  function bchFormat(data) {
+    let d = data << 10;
+    while (bitLen(d) - bitLen(G15) >= 0) d ^= G15 << (bitLen(d) - bitLen(G15));
+    return ((data << 10) | d) ^ G15_MASK;
+  }
+
+  function makeBase() {
+    const m = Array.from({ length: SIZE }, () => new Array(SIZE).fill(null));
+    const finder = (r0, c0) => {
+      for (let i = -1; i <= 7; i++) {
+        for (let j = -1; j <= 7; j++) {
+          const rr = r0 + i, cc = c0 + j;
+          if (rr < 0 || rr >= SIZE || cc < 0 || cc >= SIZE) continue;
+          let dark = false;
+          if (i >= 0 && i <= 6 && j >= 0 && j <= 6) {
+            const ring = i === 0 || i === 6 || j === 0 || j === 6;
+            const core = i >= 2 && i <= 4 && j >= 2 && j <= 4;
+            dark = ring || core;
+          }
+          m[rr][cc] = dark;
+        }
+      }
+    };
+    finder(0, 0);
+    finder(0, SIZE - 7);
+    finder(SIZE - 7, 0);
+    for (let i = 8; i < SIZE - 8; i++) {
+      if (m[6][i] === null) m[6][i] = i % 2 === 0;
+      if (m[i][6] === null) m[i][6] = i % 2 === 0;
+    }
+    /* 얼라인먼트 (버전 4: 중심 26,26) */
+    for (let i = -2; i <= 2; i++) {
+      for (let j = -2; j <= 2; j++) {
+        m[26 + i][26 + j] = Math.max(Math.abs(i), Math.abs(j)) !== 1;
+      }
+    }
+    /* 포맷 정보 영역 예약 */
+    for (let i = 0; i <= 8; i++) {
+      if (m[8][i] === null) m[8][i] = false;
+      if (m[i][8] === null) m[i][8] = false;
+    }
+    for (let i = 0; i < 8; i++) {
+      if (m[8][SIZE - 1 - i] === null) m[8][SIZE - 1 - i] = false;
+      if (m[SIZE - 1 - i][8] === null) m[SIZE - 1 - i][8] = false;
+    }
+    m[SIZE - 8][8] = true;
+    return m;
+  }
+
+  const maskFn = [
+    (i, j) => (i + j) % 2 === 0,
+    (i) => i % 2 === 0,
+    (i, j) => j % 3 === 0,
+    (i, j) => (i + j) % 3 === 0,
+    (i, j) => (Math.floor(i / 2) + Math.floor(j / 3)) % 2 === 0,
+    (i, j) => ((i * j) % 2) + ((i * j) % 3) === 0,
+    (i, j) => (((i * j) % 2) + ((i * j) % 3)) % 2 === 0,
+    (i, j) => (((i * j) % 3) + ((i + j) % 2)) % 2 === 0,
+  ];
+
+  function place(m, codewords) {
+    let inc = -1, row = SIZE - 1, bitIndex = 7, byteIndex = 0;
+    for (let col = SIZE - 1; col > 0; col -= 2) {
+      if (col === 6) col--;
+      for (;;) {
+        for (let c = 0; c < 2; c++) {
+          if (m[row][col - c] === null) {
+            let dark = false;
+            if (byteIndex < codewords.length) dark = ((codewords[byteIndex] >>> bitIndex) & 1) === 1;
+            m[row][col - c] = dark;
+            bitIndex--;
+            if (bitIndex === -1) { byteIndex++; bitIndex = 7; }
+          }
+        }
+        row += inc;
+        if (row < 0 || row >= SIZE) { row -= inc; inc = -inc; break; }
+      }
+    }
+  }
+
+  function applyMask(m, pattern) {
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (maskFn[pattern](r, c)) m[r][c] = !m[r][c];
+      }
+    }
+  }
+
+  function placeFormat(m, pattern) {
+    const bits = bchFormat((0 << 3) | pattern); /* EC level M = 00 */
+    for (let i = 0; i < 15; i++) {
+      const dark = ((bits >> i) & 1) === 1;
+      if (i < 6) m[i][8] = dark;
+      else if (i < 8) m[i + 1][8] = dark;
+      else m[SIZE - 15 + i][8] = dark;
+    }
+    for (let i = 0; i < 15; i++) {
+      const dark = ((bits >> i) & 1) === 1;
+      if (i < 8) m[8][SIZE - 1 - i] = dark;
+      else if (i < 9) m[8][15 - i - 1 + 1] = dark;
+      else m[8][15 - i - 1] = dark;
+    }
+    m[SIZE - 8][8] = true;
+  }
+
+  function penalty(m) {
+    let score = 0;
+    /* 규칙 1: 같은 색 5칸 이상 연속 */
+    for (let r = 0; r < SIZE; r++) {
+      let run = 1;
+      for (let c = 1; c < SIZE; c++) {
+        if (m[r][c] === m[r][c - 1]) run++;
+        else { if (run >= 5) score += 3 + (run - 5); run = 1; }
+      }
+      if (run >= 5) score += 3 + (run - 5);
+    }
+    for (let c = 0; c < SIZE; c++) {
+      let run = 1;
+      for (let r = 1; r < SIZE; r++) {
+        if (m[r][c] === m[r - 1][c]) run++;
+        else { if (run >= 5) score += 3 + (run - 5); run = 1; }
+      }
+      if (run >= 5) score += 3 + (run - 5);
+    }
+    /* 규칙 2: 2×2 같은 색 블록 */
+    for (let r = 0; r < SIZE - 1; r++) {
+      for (let c = 0; c < SIZE - 1; c++) {
+        const v = m[r][c];
+        if (v === m[r][c + 1] && v === m[r + 1][c] && v === m[r + 1][c + 1]) score += 3;
+      }
+    }
+    /* 규칙 4: 검은 칸 비율 */
+    let dark = 0;
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (m[r][c]) dark++;
+    const ratio = Math.abs((dark * 100) / (SIZE * SIZE) - 50);
+    score += Math.floor(ratio / 5) * 10;
+    return score;
+  }
+
+  function matrix(text) {
+    const bytes = new TextEncoder().encode(text);
+    if (bytes.length > 62) throw new Error("qr: too long");
+    const cw = buildCodewords(bytes);
+    const blocks = [];
+    for (let b = 0; b < BLOCKS; b++) blocks.push(cw.slice(b * DATA_LEN, (b + 1) * DATA_LEN));
+    const ecbs = blocks.map((b) => rsEncode(b, EC_LEN));
+    const out = [];
+    for (let i = 0; i < DATA_LEN; i++) for (let b = 0; b < BLOCKS; b++) out.push(blocks[b][i]);
+    for (let i = 0; i < EC_LEN; i++) for (let b = 0; b < BLOCKS; b++) out.push(ecbs[b][i]);
+
+    let best = null;
+    for (let p = 0; p < 8; p++) {
+      const m = makeBase();
+      place(m, out);
+      applyMask(m, p);
+      placeFormat(m, p);
+      const sc = penalty(m);
+      if (!best || sc < best.score) best = { score: sc, pattern: p, m };
+    }
+    return { pattern: best.pattern, rows: best.m.map((row) => row.map((v) => (v ? 1 : 0)).join("")) };
+  }
+
+  function svg(text, options) {
+    const opts = options || {};
+    const quiet = opts.quiet == null ? 2 : opts.quiet;
+    const unit = opts.unit || 4;
+    const { rows } = matrix(text);
+    const dim = (SIZE + quiet * 2) * unit;
+    let path = "";
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        if (rows[r][c] === "1") {
+          path += `M${(c + quiet) * unit} ${(r + quiet) * unit}h${unit}v${unit}h-${unit}z`;
+        }
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${dim}" height="${dim}" shape-rendering="crispEdges" role="img" aria-label="QR"><rect width="${dim}" height="${dim}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
+  }
+
+  return { matrix, svg, SIZE };
+})();
+
+/* ================= 잠금 · 인증 (Face ID · QR) ================= */
+const AUTH_API = "https://auth.oioeh.com";
+const SESSION_KEY = "tesla_auth_session";
+let lockBusy = false;
+let decrypted = null;        // { calendars, events, syncUrl, pin, updatedAt }
+let session = null;          // { token, expiresAt }
+let qrPollTimer = null;
+let qrSession = null;
+let bootMode = "";           // "", "approve", "setup"
+let bootArg = "";
 
 const lockOverlay = document.getElementById("lockOverlay");
 const lockCard = document.getElementById("lockCard");
 const lockSub = document.getElementById("lockSub");
-const pinDots = Array.from(document.querySelectorAll("#pinDots i"));
-let pinBuffer = "";
+const lockTitleEl = document.getElementById("lockTitle");
+const lockIconEl = document.getElementById("lockIcon");
+const lockFootEl = document.getElementById("lockFoot");
+const faceIdBtn = document.getElementById("faceIdBtn");
+const qrBtn = document.getElementById("qrBtn");
+const qrBox = document.getElementById("qrBox");
+const qrImg = document.getElementById("qrImg");
+const qrHint = document.getElementById("qrHint");
+const lockOrEl = document.getElementById("lockOr");
 
 function setLockMessage(text, isErr) {
   lockSub.textContent = text;
   lockSub.classList.toggle("err", !!isErr);
 }
-function renderPinDots() {
-  pinDots.forEach((d, i) => d.classList.toggle("on", i < pinBuffer.length));
-}
 function showLock(message) {
   lockOverlay.classList.remove("hidden");
-  setLockMessage(message || "4자리 PIN을 입력해 주세요", false);
-  pinBuffer = "";
-  renderPinDots();
+  qrBox.hidden = true;
+  qrHint.textContent = "";
+  lockTitleEl.textContent = "테슬라 대시보드";
+  lockIconEl.textContent = "🔒";
+  faceIdBtn.textContent = "📱 Face ID로 열기";
+  faceIdBtn.disabled = false;
+  qrBtn.hidden = false;
+  qrBtn.textContent = "▦ QR 코드로 열기";
+  lockOrEl.hidden = false;
+  lockFootEl.textContent = "한 번 인증하면 오늘 자정까지 자동으로 열려 있어요.";
+  setLockMessage(message || "아이폰 Face ID로 잠금을 풀어 주세요");
 }
 function hideLock() {
   lockOverlay.classList.add("hidden");
 }
 
-async function tryUnlock(pin, opts) {
-  const quiet = opts && opts.quiet;
-  if (lockBusy) return false;
-  lockBusy = true;
-  if (!quiet) setLockMessage("확인 중…", false);
+/* ---- 세션 저장(localStorage) ---- */
+function readSavedSession() {
   try {
-    const enc = await fetchEncrypted(false);
-    const data = await decryptPayload(enc, pin);
-    if (!data || !Array.isArray(data.events)) throw new Error("bad data");
-    decrypted = data;
-    savePinToday(pin);
-    hideLock();
-    onUnlocked();
-    return true;
-  } catch (e) {
-    const badPin = String(e && e.name) === "OperationError";
-    if (badPin && quiet) {
-      try { localStorage.removeItem(PIN_KEY); } catch (_) {}
-      showLock("저장된 PIN으로 열리지 않았어요. PIN을 다시 입력해 주세요.", true);
-    } else if (!badPin && quiet) {
-      /* 일정 파일을 못 받은 경우에는 저장된 PIN을 지우지 않고 다시 시도만 안내한다 */
-      showLock("일정을 불러오지 못했어요. 연결을 확인한 뒤 PIN을 다시 입력해 주세요.", true);
-    } else if (!badPin && !navigator.onLine && !encryptedCache) {
-      setLockMessage("일정을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.", true);
-    } else if (badPin) {
-      lockCard.classList.add("shake");
-      setTimeout(() => lockCard.classList.remove("shake"), 340);
-      setLockMessage("PIN이 맞지 않아요", true);
-      pinBuffer = "";
-      renderPinDots();
-    } else {
-      setLockMessage("일정을 불러오지 못했어요. 다시 시도해 주세요.", true);
-      pinBuffer = "";
-      renderPinDots();
-    }
-    return false;
-  } finally {
-    lockBusy = false;
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj.token === "string" && obj.token.length > 20 && Number(obj.expiresAt) > Date.now() + 5000) return obj;
+    localStorage.removeItem(SESSION_KEY);
+  } catch (_) {
+    try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
   }
+  return null;
+}
+function saveSessionData(token, expiresAt) {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ token, expiresAt })); } catch (_) {}
+}
+function clearSessionData() {
+  try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+}
+
+/* ---- base64url ---- */
+function bufToB64u(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64uToBuf(str) {
+  const s = String(str).replace(/-/g, "+").replace(/_/g, "/");
+  const pad = s.length % 4 ? "=".repeat(4 - (s.length % 4)) : "";
+  const bin = atob(s + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
+/* ---- 인증 서버 ---- */
+async function apiFetch(path, opts) {
+  const o = opts || {};
+  const headers = Object.assign({}, o.headers || {});
+  if (o.body !== undefined) headers["Content-Type"] = "application/json";
+  if (o.auth !== false) {
+    const tok = (session && session.token) || (readSavedSession() || {}).token || "";
+    if (tok) headers["Authorization"] = "Bearer " + tok;
+  }
+  const res = await fetch(AUTH_API + path, {
+    method: o.method || "GET",
+    headers,
+    body: o.body === undefined ? undefined : JSON.stringify(o.body),
+    cache: "no-store"
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  return { status: res.status, data: data || {} };
+}
+
+async function loadData(token) {
+  const res = await fetch(AUTH_API + "/data", {
+    headers: { "Authorization": "Bearer " + token },
+    cache: "no-store"
+  });
+  if (res.status === 401) return null;
+  if (!res.ok) throw new Error("data-" + res.status);
+  const j = await res.json();
+  if (!j || !Array.isArray(j.events)) throw new Error("bad-data");
+  return j;
+}
+
+async function unlockWithSession(sess) {
+  if (!sess || !sess.token) return false;
+  const data = await loadData(sess.token);
+  if (!data) {
+    clearSessionData();
+    session = null;
+    showLock("인증이 만료됐어요. 다시 한 번 인증해 주세요", true);
+    return false;
+  }
+  session = { token: sess.token, expiresAt: sess.expiresAt || 0 };
+  saveSessionData(sess.token, sess.expiresAt || Date.now() + 3600000);
+  decrypted = data;
+  hideLock();
+  onUnlocked();
+  return true;
+}
+
+function currentPin() {
+  return decrypted && decrypted.pin ? String(decrypted.pin) : "";
 }
 
 async function fetchLiveCalendarEvents() {
   if (!decrypted || !decrypted.syncUrl) return false;
-  const pin = getSavedPinToday();
+  const pin = currentPin();
   if (!pin) return false;
   try {
     const res = await fetch(decrypted.syncUrl, {
@@ -1144,12 +1417,282 @@ function onUnlocked() {
     refreshFx();
     refreshIssues();
   }
+  const addBtn = document.getElementById("addPasskeyBtn");
+  if (addBtn) addBtn.hidden = false;
 }
 
+/* ---- WebAuthn 옵션 변환 ---- */
+function prepareRequestOptions(o) {
+  return {
+    challenge: b64uToBuf(o.challenge),
+    rpId: o.rpId,
+    timeout: o.timeout || 120000,
+    userVerification: o.userVerification || "required",
+    allowCredentials: (o.allowCredentials || []).map(function (c) {
+      return { type: c.type || "public-key", id: b64uToBuf(c.id), transports: c.transports };
+    })
+  };
+}
+function prepareCreationOptions(o) {
+  return {
+    challenge: b64uToBuf(o.challenge),
+    rp: o.rp,
+    user: { id: b64uToBuf(o.user.id), name: o.user.name, displayName: o.user.displayName },
+    pubKeyCredParams: o.pubKeyCredParams,
+    timeout: o.timeout || 120000,
+    attestation: o.attestation || "none",
+    authenticatorSelection: o.authenticatorSelection,
+    excludeCredentials: (o.excludeCredentials || []).map(function (c) {
+      return { type: c.type || "public-key", id: b64uToBuf(c.id), transports: c.transports };
+    })
+  };
+}
+function serializeAssertion(cred) {
+  const r = cred.response;
+  return {
+    id: cred.id,
+    rawId: bufToB64u(cred.rawId),
+    type: cred.type,
+    authenticatorAttachment: cred.authenticatorAttachment || null,
+    clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+    response: {
+      clientDataJSON: bufToB64u(r.clientDataJSON),
+      authenticatorData: bufToB64u(r.authenticatorData),
+      signature: bufToB64u(r.signature),
+      userHandle: r.userHandle ? bufToB64u(r.userHandle) : null
+    }
+  };
+}
+function serializeRegistration(cred) {
+  const r = cred.response;
+  return {
+    id: cred.id,
+    rawId: bufToB64u(cred.rawId),
+    type: cred.type,
+    authenticatorAttachment: cred.authenticatorAttachment || null,
+    clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+    response: {
+      clientDataJSON: bufToB64u(r.clientDataJSON),
+      attestationObject: bufToB64u(r.attestationObject),
+      transports: r.getTransports ? r.getTransports() : []
+    }
+  };
+}
+
+function webauthnReady() {
+  return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.get);
+}
+
+/* ---- 아이폰 Face ID 로 열기 ---- */
+async function faceIdUnlock() {
+  if (lockBusy) return;
+  if (!webauthnReady()) {
+    setLockMessage("이 브라우저에서는 Face ID를 쓸 수 없어요. QR 코드로 열어 주세요", true);
+    return;
+  }
+  lockBusy = true;
+  faceIdBtn.disabled = true;
+  setLockMessage("Face ID 확인 중…");
+  try {
+    const opt = await apiFetch("/auth/options", { method: "POST", body: {}, auth: false });
+    if (opt.status !== 200) {
+      const err = opt.data.error || opt.status;
+      setLockMessage(err === "no-passkey" ? "등록된 Face ID가 없어요. 설정 링크로 먼저 등록해 주세요" : "인증을 시작할 수 없어요 (" + err + ")", true);
+      return;
+    }
+    const cred = await navigator.credentials.get({ publicKey: prepareRequestOptions(opt.data.options) });
+    if (!cred) { setLockMessage("Face ID 인증이 취소됐어요", true); return; }
+    const ver = await apiFetch("/auth/verify", {
+      method: "POST",
+      body: { authId: opt.data.authId, credential: serializeAssertion(cred) },
+      auth: false
+    });
+    if (ver.status !== 200) { setLockMessage("인증에 실패했어요 (" + (ver.data.error || ver.status) + ")", true); return; }
+    setLockMessage("확인됐어요. 여는 중…");
+    const opened = await unlockWithSession({ token: ver.data.token, expiresAt: ver.data.expiresAt });
+    if (!opened) setLockMessage("대시보드를 열지 못했어요. 다시 시도해 주세요", true);
+  } catch (e) {
+    const nm = e && e.name;
+    if (nm === "NotAllowedError") setLockMessage("Face ID 인증이 취소됐어요", true);
+    else if (nm === "SecurityError") setLockMessage("oioeh.com 주소에서만 Face ID를 쓸 수 있어요", true);
+    else setLockMessage("Face ID 인증에 실패했어요. 다시 시도해 주세요", true);
+  } finally {
+    lockBusy = false;
+    faceIdBtn.disabled = false;
+  }
+}
+
+/* ---- 차량: QR 코드 ---- */
+function stopQrPoll() {
+  if (qrPollTimer) clearInterval(qrPollTimer);
+  qrPollTimer = null;
+}
+function stopQr() {
+  stopQrPoll();
+  qrSession = null;
+}
+async function startQr() {
+  if (lockBusy) return;
+  lockBusy = true;
+  setLockMessage("QR 코드를 만드는 중…");
+  try {
+    const r = await apiFetch("/qr/create", { method: "POST", body: {}, auth: false });
+    if (r.status !== 200) { setLockMessage("QR 코드를 만들지 못했어요. 다시 시도해 주세요", true); return; }
+    qrSession = r.data;
+    try {
+      qrImg.innerHTML = TeslaQR.svg(qrSession.url, { quiet: 2, unit: 4 });
+    } catch (_) {
+      setLockMessage("QR 코드를 그리지 못했어요", true);
+      return;
+    }
+    qrBox.hidden = false;
+    lockOrEl.hidden = true;
+    qrBtn.textContent = "↻ QR 새로 만들기";
+    qrHint.textContent = "아이폰 카메라로 스캔 → Face ID 승인 → 이 화면이 자동으로 열립니다";
+    setLockMessage("QR 코드를 스캔해 주세요 (5분간 유효)");
+    stopQrPoll();
+    qrPollTimer = setInterval(pollQr, 2000);
+  } catch (_) {
+    setLockMessage("QR 코드를 만들지 못했어요. 연결을 확인해 주세요", true);
+  } finally {
+    lockBusy = false;
+  }
+}
+async function pollQr() {
+  if (!qrSession) { stopQrPoll(); return; }
+  const id = qrSession.id;
+  try {
+    const res = await fetch(AUTH_API + "/qr/poll?id=" + encodeURIComponent(id), { cache: "no-store" });
+    if (!res.ok) return;
+    const d = await res.json();
+    if (d.status === "approved" && d.token) {
+      stopQr();
+      setLockMessage("승인됐어요. 여는 중…");
+      const ok = await unlockWithSession({ token: d.token, expiresAt: d.expiresAt });
+      if (!ok) setLockMessage("세션이 만료됐어요. QR을 다시 만들어 주세요", true);
+    } else if (d.status === "expired") {
+      stopQr();
+      qrBox.hidden = true;
+      qrBtn.textContent = "▦ QR 코드로 열기";
+      lockOrEl.hidden = false;
+      setLockMessage("QR 코드가 만료됐어요. 다시 만들어 주세요", true);
+    }
+  } catch (_) {}
+}
+
+/* ---- 아이폰: QR 승인 (?approve=) ---- */
+async function approveQrFlow(qrId) {
+  bootMode = "approve";
+  bootArg = qrId;
+  lockIconEl.textContent = "📲";
+  lockTitleEl.textContent = "차량 화면 승인";
+  faceIdBtn.textContent = "📱 Face ID로 승인";
+  faceIdBtn.disabled = false;
+  qrBtn.hidden = true;
+  lockOrEl.hidden = true;
+  qrBox.hidden = true;
+  lockFootEl.textContent = "승인하면 지금 열려 있는 차량 화면이 바로 열립니다.";
+  setLockMessage("Face ID로 차량 화면 열기를 승인해 주세요");
+  if (lockBusy) return;
+  if (!webauthnReady()) {
+    setLockMessage("이 브라우저에서 Face ID를 쓸 수 없어요. 아이폰 Safari로 열어 주세요", true);
+    return;
+  }
+  lockBusy = true;
+  try {
+    const opt = await apiFetch("/auth/options", { method: "POST", body: { purpose: "qr", qrId: qrId }, auth: false });
+    if (opt.status !== 200) {
+      const err = opt.data.error || opt.status;
+      let msg = "승인을 시작할 수 없어요 (" + err + ")";
+      if (err === "qr-not-found") msg = "QR이 만료됐어요. 차량 화면에서 다시 만들어 주세요";
+      else if (err === "qr-approved") msg = "이미 승인된 QR이에요";
+      else if (err === "qr-expired") msg = "QR이 만료됐어요. 차량 화면에서 다시 만들어 주세요";
+      else if (err === "no-passkey") msg = "등록된 Face ID가 없어요. 설정 링크로 먼저 등록해 주세요";
+      setLockMessage(msg, true);
+      return;
+    }
+    setLockMessage("Face ID 확인 중…");
+    const cred = await navigator.credentials.get({ publicKey: prepareRequestOptions(opt.data.options) });
+    if (!cred) { setLockMessage("승인이 취소됐어요", true); return; }
+    const r = await apiFetch("/qr/approve", {
+      method: "POST",
+      body: { qrId: qrId, authId: opt.data.authId, credential: serializeAssertion(cred) },
+      auth: false
+    });
+    if (r.status !== 200) { setLockMessage("승인하지 못했어요 (" + (r.data.error || r.status) + ")", true); return; }
+    lockIconEl.textContent = "✅";
+    lockTitleEl.textContent = "승인 완료";
+    setLockMessage("차량 대시보드가 곧 열립니다");
+    lockFootEl.textContent = "이 화면도 이어서 열게요.";
+    await new Promise(function (res) { setTimeout(res, 900); });
+    await unlockWithSession({ token: r.data.token, expiresAt: r.data.expiresAt });
+  } catch (e) {
+    if (e && e.name === "NotAllowedError") setLockMessage("Face ID 승인이 취소됐어요", true);
+    else setLockMessage("승인에 실패했어요. 다시 시도해 주세요", true);
+  } finally {
+    lockBusy = false;
+  }
+}
+
+/* ---- 아이폰: 최초 패스키 등록 (?setup=) / 추가 등록 ---- */
+async function registerPasskey(setupToken) {
+  if (lockBusy) return;
+  if (!webauthnReady() || !navigator.credentials.create) {
+    setLockMessage("이 브라우저에서는 Face ID를 등록할 수 없어요. 아이폰 Safari로 열어 주세요", true);
+    return;
+  }
+  lockBusy = true;
+  faceIdBtn.disabled = true;
+  setLockMessage("Face ID 등록 준비 중…");
+  try {
+    const opt = await apiFetch("/register/options", {
+      method: "POST",
+      body: setupToken ? { setupToken: setupToken } : {},
+      auth: !setupToken
+    });
+    if (opt.status !== 200) {
+      const err = opt.data.error || opt.status;
+      let msg = "등록을 시작할 수 없어요 (" + err + ")";
+      if (err === "setup-consumed" || err === "already-registered") msg = "이미 Face ID가 등록돼 있어요. Face ID로 열기를 눌러 주세요";
+      else if (err === "setup-invalid") msg = "설정 링크가 만료됐어요. 새 링크를 받아 주세요";
+      setLockMessage(msg, true);
+      return;
+    }
+    setLockMessage("Face ID를 만들어 주세요");
+    const cred = await navigator.credentials.create({ publicKey: prepareCreationOptions(opt.data.options) });
+    if (!cred) { setLockMessage("등록이 취소됐어요", true); return; }
+    const ver = await apiFetch("/register/verify", {
+      method: "POST",
+      body: { regId: opt.data.regId, credential: serializeRegistration(cred) },
+      auth: false
+    });
+    if (ver.status !== 200) { setLockMessage("등록에 실패했어요 (" + (ver.data.error || ver.status) + ")", true); return; }
+    lockIconEl.textContent = "✅";
+    lockTitleEl.textContent = "Face ID 등록 완료";
+    setLockMessage("이제 얼굴로 대시보드를 열 수 있어요");
+    lockFootEl.textContent = "차량에서는 QR 코드를 스캔해 승인하면 됩니다.";
+    await new Promise(function (res) { setTimeout(res, 1100); });
+    await unlockWithSession({ token: ver.data.token, expiresAt: ver.data.expiresAt });
+  } catch (e) {
+    if (e && e.name === "NotAllowedError") setLockMessage("Face ID 등록이 취소됐어요", true);
+    else if (e && e.name === "InvalidStateError") setLockMessage("이 기기에 이미 등록된 Face ID가 있어요", true);
+    else setLockMessage("Face ID 등록에 실패했어요. 다시 시도해 주세요", true);
+  } finally {
+    lockBusy = false;
+    faceIdBtn.disabled = false;
+  }
+}
+
+/* ---- 잠그기 ---- */
 function lockNow() {
-  try { localStorage.removeItem(PIN_KEY); } catch (_) {}
+  const tok = (session && session.token) || "";
+  stopQr();
+  if (tok) {
+    fetch(AUTH_API + "/logout", { method: "POST", headers: { "Authorization": "Bearer " + tok } }).catch(function () {});
+  }
+  session = null;
+  clearSessionData();
   decrypted = null;
-  encryptedCache = null;
   document.getElementById("schedList").innerHTML = '<div class="empty">잠금을 풀면 시간표가 표시됩니다</div>';
   document.getElementById("kidDayTabs").innerHTML = "";
   document.getElementById("calGrid").innerHTML = "";
@@ -1157,46 +1700,43 @@ function lockNow() {
   document.getElementById("calFilterBar").classList.remove("show");
   document.getElementById("todoList").innerHTML = "";
   document.getElementById("todoCount").textContent = "";
-  showLock("4자리 PIN을 입력해 주세요");
+  const addBtn = document.getElementById("addPasskeyBtn");
+  if (addBtn) addBtn.hidden = true;
+  bootMode = "";
+  bootArg = "";
+  showLock("아이폰 Face ID로 잠금을 풀어 주세요");
 }
 
-function handlePinKey(key) {
-  if (lockBusy) return;
-  if (key === "del") {
-    pinBuffer = pinBuffer.slice(0, -1);
-    setLockMessage("4자리 PIN을 입력해 주세요", false);
-    renderPinDots();
-    return;
-  }
-  if (key === "retry") {
-    pinBuffer = "";
-    setLockMessage("4자리 PIN을 입력해 주세요", false);
-    renderPinDots();
-    return;
-  }
-  if (!/^[0-9]$/.test(key)) return;
-  if (pinBuffer.length >= 4) pinBuffer = "";
-  pinBuffer += key;
-  renderPinDots();
-  if (pinBuffer.length === 4) {
-    const pin = pinBuffer;
-    tryUnlock(pin, { quiet: false });
-  }
-}
-
-document.getElementById("keypad").addEventListener("click", (e) => {
-  const btn = e.target.closest("[data-key]");
-  if (btn) handlePinKey(btn.getAttribute("data-key"));
+faceIdBtn.addEventListener("click", function () {
+  if (bootMode === "approve") approveQrFlow(bootArg);
+  else if (bootMode === "setup") registerPasskey(bootArg);
+  else faceIdUnlock();
 });
-window.addEventListener("keydown", (e) => {
-  if (lockOverlay.classList.contains("hidden")) return;
-  if (/^[0-9]$/.test(e.key)) { handlePinKey(e.key); e.preventDefault(); }
-  else if (e.key === "Backspace") { handlePinKey("del"); e.preventDefault(); }
-  else if (e.key === "Enter") {
-    if (pinBuffer.length === 4) tryUnlock(pinBuffer, { quiet: false });
-  }
-});
+qrBtn.addEventListener("click", startQr);
 document.getElementById("lockBtn").addEventListener("click", lockNow);
+(function () {
+  const addBtn = document.getElementById("addPasskeyBtn");
+  if (addBtn) {
+    addBtn.addEventListener("click", function () { registerPasskey(""); });
+  }
+})();
+
+/* 아이폰/패스키 지원 여부 — 미지원 브라우저(차량)에서는 QR을 안내 */
+(function detectPlatform() {
+  if (!webauthnReady() || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+    faceIdBtn.textContent = "📱 이 브라우저는 Face ID 미지원";
+    faceIdBtn.disabled = true;
+    return;
+  }
+  PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (ok) {
+    if (!ok && bootMode === "") {
+      faceIdBtn.textContent = "📱 이 브라우저는 Face ID 미지원";
+      faceIdBtn.disabled = true;
+      setLockMessage("QR 코드로 열어 주세요");
+    }
+  }).catch(function () {});
+})();
+
 
 /* ================= 구글 캘린더 ================= */
 const HIDDEN_KEY = "tesla_cal_hidden";
@@ -1839,7 +2379,7 @@ function targetDateForKidDay(dayNum) {
 async function syncKidDayToGcal() {
   const hint = document.getElementById("kidSyncHint");
   if (!decrypted || !decrypted.syncUrl) return;
-  const pin = getSavedPinToday();
+  const pin = currentPin();
   if (!pin) return;
   const targetDate = targetDateForKidDay(kidViewDay);
   const statusMap = loadKidStatuses();
@@ -3034,9 +3574,8 @@ todoInput.addEventListener("keydown", (e) => {
 const syncTopCalBtn = document.getElementById("syncTopCalBtn");
 if (syncTopCalBtn) {
   syncTopCalBtn.addEventListener("click", async () => {
-    const pin = getSavedPinToday();
-    if (!pin) {
-      showLock("4자리 PIN을 입력해 주세요");
+    if (!decrypted || !session || !session.token) {
+      showLock("Face ID로 먼저 잠금을 풀어 주세요");
       return;
     }
     syncTopCalBtn.disabled = true;
@@ -3044,10 +3583,12 @@ if (syncTopCalBtn) {
     try {
       const liveOk = await fetchLiveCalendarEvents();
       if (!liveOk) {
-        const res = await fetch(`./calendar.enc.json?t=${Date.now()}`, { cache: "no-store" });
-        if (!res.ok) throw new Error("fetch_failed");
-        encryptedCache = await res.json();
-        decrypted = await decryptPayload(encryptedCache, pin);
+        const data = await loadData(session.token);
+        if (!data) {
+          lockNow();
+          return;
+        }
+        decrypted = data;
         renderCalFilterBar();
         renderCalendar();
         renderDayDetail();
@@ -3080,7 +3621,7 @@ if (calAddAllDay) {
 }
 function openCalAddModal(dateVal) {
   if (!decrypted) {
-    showLock("4자리 PIN을 입력해 주세요");
+    showLock("Face ID로 먼저 잠금을 풀어 주세요");
     return;
   }
   const cals = decrypted.calendars || [];
@@ -3110,7 +3651,7 @@ calAddSaveBtn.addEventListener("click", async () => {
   const allDay = calAddAllDay.checked;
   const start = allDay ? "" : (calAddStart.value || "10:00");
   const end = allDay ? "" : (calAddEnd.value || "11:00");
-  const pin = getSavedPinToday();
+  const pin = currentPin();
   if (!decrypted.syncUrl || !pin) {
     calAddStatus.textContent = "잠금 해제 필요";
     return;
@@ -3213,17 +3754,16 @@ editBtn.addEventListener("click", () => {
 const refreshBtn = document.getElementById("refreshBtn");
 refreshBtn.addEventListener("click", async () => {
   refreshBtn.textContent = "불러오는 중…";
-  if (decrypted) {
+  if (decrypted && session && session.token) {
     try {
-      await fetchEncrypted(true);
-      const pin = getSavedPinToday();
-      if (pin) {
-        const data = await decryptPayload(encryptedCache, pin);
+      const data = await loadData(session.token);
+      if (data) {
         decrypted = data;
         renderCalFilterBar();
         renderCalendar();
         renderDayDetail();
       }
+      await fetchLiveCalendarEvents();
     } catch (_) {}
   }
   await Promise.allSettled([refreshQuotes(), refreshFx(), refreshIssues()]);
@@ -3240,13 +3780,38 @@ window.addEventListener("resize", () => {
 renderClock();
 renderStockRows();
 renderDayDetail();
-showLock("4자리 PIN을 입력해 주세요");
+showLock("아이폰 Face ID로 잠금을 풀어 주세요");
 
-(function bootUnlock() {
-  const saved = getSavedPinToday();
+(async function bootAuth() {
+  const params = new URLSearchParams(location.search);
+  const approveId = params.get("approve");
+  const setupToken = params.get("setup");
+  const saved = readSavedSession();
+  if (saved) session = saved;
+  if (approveId) {
+    approveQrFlow(approveId);
+    return;
+  }
+  if (setupToken) {
+    bootMode = "setup";
+    bootArg = setupToken;
+    lockIconEl.textContent = "🔑";
+    lockTitleEl.textContent = "Face ID 등록";
+    faceIdBtn.textContent = "📱 아이폰 Face ID 등록";
+    qrBtn.hidden = true;
+    lockOrEl.hidden = true;
+    lockFootEl.textContent = "이 링크는 한 번만 쓸 수 있어요. 등록이 끝나면 바로 무효가 됩니다.";
+    setLockMessage("아이폰에서 Face ID를 등록해 주세요");
+    return;
+  }
   if (saved) {
-    setLockMessage("잠금을 확인하는 중…", false);
-    tryUnlock(saved, { quiet: true });
+    setLockMessage("잠금을 확인하는 중…");
+    try {
+      const ok = await unlockWithSession(saved);
+      if (!ok) return;
+    } catch (_) {
+      showLock("일정을 불러오지 못했어요. 연결을 확인해 주세요", true);
+    }
   }
 })();
 
