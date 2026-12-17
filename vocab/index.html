@@ -908,38 +908,77 @@ if (!SpeechRec) {
     if (activeRec) { stopMic(); return; }
     const q = sessionList[sessionIdx];
     if (!q) return;
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
     const rec = new SpeechRec();
     activeRec = rec;
     rec.lang = q.dir === "ke" ? "en-US" : "ko-KR";
-    rec.interimResults = false;
+    rec.interimResults = true;
+    rec.continuous = false;
     rec.maxAlternatives = 3;
+    let gotResult = false;
+    let gotError = false;
+    let lastTranscript = "";
     $("micBtn").classList.add("listening");
-    $("micBtn").textContent = "🎙️ 듣는 중… (탭하면 중지)";
+    $("micBtn").textContent = "🎙️ 마이크 연결 중…";
     $("heardBox").classList.add("hidden");
 
+    rec.onaudiostart = () => {
+      if (activeRec === rec) $("micBtn").textContent = "🎙️ 지금 말씀하세요… (탭하면 중지)";
+    };
     rec.onresult = (ev) => {
+      const res = ev.results[ev.results.length - 1];
       const alts = [];
-      for (let i = 0; i < ev.results[0].length; i++) alts.push(ev.results[0][i].transcript);
-      const best = alts[0] || "";
+      for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
+      lastTranscript = alts[0] || "";
+      if (!res.isFinal) {
+        $("heardBox").classList.remove("hidden");
+        $("heardBox").textContent = "🗣️ " + lastTranscript + "…";
+        return;
+      }
+      gotResult = true;
       const matched = alts.some(a => isSpokenMatch(a, q));
       stopMic();
       $("heardBox").classList.remove("hidden");
       $("heardBox").innerHTML = matched
-        ? `🗣️ <b>"${escapeHtml(best)}"</b> → <span style="color:var(--ok);font-weight:800;">⭕ 정답이에요!</span>`
-        : `🗣️ <b>"${escapeHtml(best)}"</b> → 아래 정답을 확인해 주세요`;
+        ? `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → <span style="color:var(--ok);font-weight:800;">⭕ 정답이에요!</span>`
+        : `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → 아래 정답을 확인해 주세요`;
       $("revealBtn").click();
     };
     rec.onerror = (ev) => {
+      gotError = true;
       stopMic();
       $("heardBox").classList.remove("hidden");
-      $("heardBox").textContent = ev.error === "not-allowed"
-        ? "마이크 권한이 거부됐어요. Safari 설정에서 마이크를 허용해 주세요."
-        : "잘 안 들렸어요. 다시 🎤 누르거나 👀 정답 보기를 눌러 주세요.";
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        $("heardBox").textContent = "마이크/음성인식이 차단됐어요. 피클 앱 안이라면 오른쪽 아래 나침반(Safari로 열기)을 누르거나, 설정 → 일반 → 키보드 → 받아쓰기를 켜 주세요.";
+      } else if (ev.error === "no-speech") {
+        $("heardBox").textContent = "소리가 안 들렸어요. 다시 🎤 누르고 바로 말해 주세요.";
+      } else {
+        $("heardBox").textContent = `음성인식 오류(${ev.error || "unknown"}). Safari 앱으로 직접 열거나 👀 정답 보기를 써 주세요.`;
+      }
     };
     rec.onend = () => {
-      if (activeRec === rec) stopMic();
+      const wasActive = (activeRec === rec);
+      if (wasActive) stopMic();
+      if (!gotResult && !gotError) {
+        if (lastTranscript) {
+          const matched = isSpokenMatch(lastTranscript, q);
+          $("heardBox").classList.remove("hidden");
+          $("heardBox").innerHTML = matched
+            ? `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → <span style="color:var(--ok);font-weight:800;">⭕ 정답이에요!</span>`
+            : `🗣️ <b>"${escapeHtml(lastTranscript)}"</b> → 아래 정답을 확인해 주세요`;
+          $("revealBtn").click();
+        } else {
+          $("heardBox").classList.remove("hidden");
+          $("heardBox").textContent = "음성인식이 바로 종료됐어요. 앱 내 브라우저에서는 막힐 수 있으니 오른쪽 아래 나침반(Safari로 열기)으로 열어 보세요!";
+        }
+      }
     };
-    try { rec.start(); } catch (_) { stopMic(); }
+    try { rec.start(); } catch (e) {
+      gotError = true;
+      stopMic();
+      $("heardBox").classList.remove("hidden");
+      $("heardBox").textContent = "음성인식을 시작하지 못했어요. Safari 앱에서 직접 열어 보세요.";
+    }
   });
 }
 
