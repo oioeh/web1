@@ -1030,12 +1030,13 @@ const TeslaQR = (function () {
   }
 
   function rsEncode(dataBytes, n) {
-    const gen = rsGenPoly(n);
+    const gen = rsGenPoly(n);           /* gen[0] = 상수항, gen[n] = 1 */
+    const genHF = gen.slice().reverse(); /* 최고차항부터 */
     const buf = new Uint8Array(dataBytes.length + n);
     buf.set(dataBytes, 0);
     for (let i = 0; i < dataBytes.length; i++) {
       const factor = buf[i];
-      if (factor !== 0) for (let k = 0; k <= n; k++) buf[i + k] ^= mul(gen[k], factor);
+      if (factor !== 0) for (let k = 0; k <= n; k++) buf[i + k] ^= mul(genHF[k], factor);
     }
     return buf.slice(dataBytes.length);
   }
