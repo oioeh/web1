@@ -564,6 +564,12 @@
     gap: 6px;
   }
   .tg-bubble:active { opacity: 0.85; }
+  .tg-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--text);
+  }
   .tg-text {
     font-size: 12px;
     line-height: 1.45;
@@ -3291,6 +3297,86 @@ function issueCap() {
   return Math.max(15, Math.min(20, Math.floor((h - 180) / 52) + 5));
 }
 
+function appendFeedBlocks(parent, blocks) {
+  blocks.forEach((blk) => {
+    if (blk.type === "text" && blk.text) {
+      const t = document.createElement("div");
+      t.className = "tg-text";
+      t.textContent = blk.text;
+      parent.appendChild(t);
+    } else if (blk.type === "img" && (blk.src || blk.q)) {
+      const img = document.createElement("img");
+      img.className = "tg-img";
+      img.loading = "lazy";
+      img.alt = "";
+      if (blk.src) {
+        img.src = blk.src;
+      } else {
+        img.src = "https://i.aagag.com/o/" + blk.q + ".webp";
+        img.onerror = () => {
+          img.onerror = () => { img.style.display = "none"; };
+          img.src = "https://i.aagag.com/o/" + blk.q + ".jpg";
+        };
+      }
+      parent.appendChild(img);
+    } else if (blk.type === "note" && blk.text) {
+      const n = document.createElement("div");
+      n.className = "tg-note";
+      n.textContent = blk.text;
+      parent.appendChild(n);
+    }
+  });
+}
+
+const aagagPostCache = {};
+const aagagInflight = {};
+
+async function fetchAagagPost(item) {
+  const key = String(item.idx || item.url || "");
+  if (item.blocks && item.blocks.length) return item.blocks;
+  if (key && aagagPostCache[key]) {
+    item.blocks = aagagPostCache[key];
+    return item.blocks;
+  }
+  if (key && aagagInflight[key]) return aagagInflight[key];
+  const p = (async () => {
+    let raw = "";
+    try {
+      raw = await fetchAny(
+        item.url + "&r=" + Date.now(),
+        { "X-Return-Format": "html" },
+        20000,
+        (t) => /AAGAG_AA\.content/.test(t) || /Markdown Content:/.test(t) || /id="vContent"/.test(t),
+        "post"
+      );
+    } catch (_) { raw = ""; }
+    let parsed = raw ? parsePost(raw) : { title: "", blocks: [] };
+    if (!parsed.blocks.length && raw.indexOf("AAGAG_AA.content") < 0) {
+      try {
+        const md = await fetchAny(
+          item.url + "&m=" + Date.now(),
+          null,
+          20000,
+          (t) => /Markdown Content:/.test(t) || /idx=\d+/.test(t),
+          "postMd"
+        );
+        const parsed2 = parsePost(md);
+        if (parsed2.blocks.length) parsed = { title: parsed2.title || parsed.title, blocks: parsed2.blocks };
+      } catch (_) {}
+    }
+    if (parsed.title) item.title = parsed.title;
+    if (parsed.blocks && parsed.blocks.length) {
+      item.blocks = parsed.blocks;
+      if (key) aagagPostCache[key] = parsed.blocks;
+    }
+    return item.blocks || [];
+  })();
+  if (key) aagagInflight[key] = p;
+  try { return await p; } finally { if (key) delete aagagInflight[key]; }
+}
+
+let aagagHydrateRunId = 0;
+
 function renderIssues() {
   const box = document.getElementById("newsList");
   const list = feedCache[feedSource] || [];
@@ -3299,68 +3385,91 @@ function renderIssues() {
     return;
   }
   box.innerHTML = "";
-  if (TG_CHANNELS[feedSource]) {
-    const wrap = document.createElement("div");
-    wrap.className = "tg-chat";
-    const msgs = list.slice(0, 12);
-    msgs.forEach((it) => {
-      const b = document.createElement("div");
-      b.className = "tg-bubble";
-      const blocks = Array.isArray(it.blocks) ? it.blocks : [];
-      blocks.forEach((blk) => {
-        if (blk.type === "text" && blk.text) {
-          const t = document.createElement("div");
-          t.className = "tg-text";
-          t.textContent = blk.text;
-          b.appendChild(t);
-        } else if (blk.type === "img" && blk.src) {
-          const img = document.createElement("img");
-          img.className = "tg-img";
-          img.loading = "lazy";
-          img.src = blk.src;
-          img.alt = "";
-          b.appendChild(img);
-        } else if (blk.type === "note" && blk.text) {
-          const n = document.createElement("div");
-          n.className = "tg-note";
-          n.textContent = blk.text;
-          b.appendChild(n);
-        }
-      });
-      if (!blocks.length && it.title) {
+  const isTg = !!TG_CHANNELS[feedSource];
+  const wrap = document.createElement("div");
+  wrap.className = "tg-chat";
+  const msgs = list.slice(0, isTg ? 12 : 10);
+  const bodyHolders = [];
+
+  msgs.forEach((it) => {
+    const b = document.createElement("div");
+    b.className = "tg-bubble";
+    if (!isTg && it.title) {
+      const tt = document.createElement("div");
+      tt.className = "tg-title";
+      tt.textContent = it.title;
+      b.appendChild(tt);
+    }
+    const bodyBox = document.createElement("div");
+    bodyBox.style.display = "flex";
+    bodyBox.style.flexDirection = "column";
+    bodyBox.style.gap = "6px";
+
+    const cachedBlocks = Array.isArray(it.blocks) && it.blocks.length
+      ? it.blocks
+      : (!isTg && it.idx && aagagPostCache[String(it.idx)]) || null;
+
+    if (cachedBlocks && cachedBlocks.length) {
+      it.blocks = cachedBlocks;
+      appendFeedBlocks(bodyBox, cachedBlocks);
+    } else if (isTg) {
+      if (it.title) {
         const t = document.createElement("div");
         t.className = "tg-text";
         t.textContent = it.title;
-        b.appendChild(t);
+        bodyBox.appendChild(t);
       }
-      const meta = [];
-      if (it.viewsText) meta.push("조회 " + it.viewsText);
-      if (it.time) meta.push(it.time);
-      if (meta.length) {
-        const f = document.createElement("div");
-        f.className = "tg-foot";
-        f.textContent = meta.join(" · ");
-        b.appendChild(f);
-      }
-      b.addEventListener("click", () => openPost(it));
-      wrap.appendChild(b);
-    });
-    box.appendChild(wrap);
-    return;
-  }
-  list.slice(0, issueCap()).forEach((it) => {
+    } else {
+      const ld = document.createElement("div");
+      ld.className = "tg-note";
+      ld.textContent = "본문 불러오는 중…";
+      bodyBox.appendChild(ld);
+      bodyHolders.push({ it, bodyBox });
+    }
+    b.appendChild(bodyBox);
+
     const meta = [];
     if (it.viewsText) meta.push("조회 " + it.viewsText);
     else if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
-    if (isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
+    if (!isTg && isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
     if (it.time) meta.push(it.time);
-    const row = document.createElement("div");
-    row.className = "news-row";
-    row.innerHTML = `<div class="news-title">${escapeHtml(it.title)}</div>` +
-      (meta.length ? `<div class="news-meta">${escapeHtml(meta.join(" · "))}</div>` : "");
-    row.addEventListener("click", () => openPost(it));
-    box.appendChild(row);
+    if (meta.length) {
+      const f = document.createElement("div");
+      f.className = "tg-foot";
+      f.textContent = meta.join(" · ");
+      b.appendChild(f);
+    }
+    b.addEventListener("click", () => openPost(it));
+    wrap.appendChild(b);
   });
+  box.appendChild(wrap);
+
+  if (!isTg && bodyHolders.length) {
+    const runId = ++aagagHydrateRunId;
+    const queue = bodyHolders.slice();
+    const worker = async () => {
+      while (queue.length && runId === aagagHydrateRunId && feedSource === "aagag") {
+        const job = queue.shift();
+        try {
+          const blocks = await fetchAagagPost(job.it);
+          if (runId !== aagagHydrateRunId || feedSource !== "aagag") return;
+          job.bodyBox.innerHTML = "";
+          if (blocks && blocks.length) {
+            appendFeedBlocks(job.bodyBox, blocks);
+          } else {
+            const n = document.createElement("div");
+            n.className = "tg-note";
+            n.textContent = "눌러서 원문 보기";
+            job.bodyBox.appendChild(n);
+          }
+        } catch (_) {
+          if (runId !== aagagHydrateRunId) return;
+          job.bodyBox.innerHTML = "";
+        }
+      }
+    };
+    Promise.all([worker(), worker(), worker()]);
+  }
 }
 
 async function fetchOneFeed(src) {
