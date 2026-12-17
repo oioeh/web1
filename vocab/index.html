@@ -388,7 +388,7 @@
 <body>
 <div class="wrap">
   <div class="header">
-    <div class="brand">📘 초등 영단어 시험</div>
+    <div class="brand" id="homeBrandBtn" style="cursor:pointer;">📘 초등 영단어 시험</div>
     <span class="sub-badge">1,390단어 · 70유닛</span>
   </div>
 
@@ -705,10 +705,13 @@ function startQuiz(pool) {
   }
   const picked = shuffle(pool);
   const limit = quizCount > 0 ? Math.min(quizCount, picked.length) : picked.length;
-  sessionList = picked.slice(0, limit).map(item => {
-    const dir = quizDir === "mix" ? (Math.random() < 0.5 ? "ek" : "ke") : quizDir;
-    return { ...item, dir };
+  const slice = picked.slice(0, limit);
+  let dirs = slice.map((_, idx) => {
+    if (quizDir !== "mix") return quizDir;
+    return idx % 2 === 0 ? "ek" : "ke";
   });
+  if (quizDir === "mix") dirs = shuffle(dirs);
+  sessionList = slice.map((item, idx) => ({ ...item, dir: dirs[idx] }));
   sessionIdx = 0;
   sessionRight = 0;
   sessionWrongIds = [];
@@ -746,8 +749,20 @@ function renderQuestion() {
     const promptLang = isEk ? "en-US" : "ko-KR";
     $("speakBtn").onclick = () => speakText(promptSpeech, promptLang);
     if (teacherVoice) {
-      speakText(promptSpeech, promptLang);
+      speakText(promptSpeech, promptLang, () => {
+        if (SpeechRec && !activeRec && !$("runBox").classList.contains("hidden")) {
+          startVoiceInput(true);
+        }
+      });
+    } else if (SpeechRec) {
+      autoTimer = setTimeout(() => {
+        if (!activeRec && !$("runBox").classList.contains("hidden")) startVoiceInput(true);
+      }, 250);
     }
+  } else if (SpeechRec) {
+    autoTimer = setTimeout(() => {
+      if (!activeRec && !$("runBox").classList.contains("hidden")) startVoiceInput(true);
+    }, 250);
   }
 }
 
@@ -828,6 +843,19 @@ function renderNotes() {
 }
 
 // Events
+$("homeBrandBtn").addEventListener("click", () => {
+  clearAutoTimer();
+  stopMic();
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
+  $("tabQuizBtn").classList.add("active");
+  $("tabNoteBtn").classList.remove("active");
+  $("quizTab").classList.remove("hidden");
+  $("noteTab").classList.add("hidden");
+  $("runBox").classList.add("hidden");
+  $("resultBox").classList.add("hidden");
+  $("setupBox").classList.remove("hidden");
+  refreshWrongBadge();
+});
 $("tabQuizBtn").addEventListener("click", () => {
   $("tabQuizBtn").classList.add("active");
   $("tabNoteBtn").classList.remove("active");
@@ -1038,83 +1066,95 @@ function stopMic() {
   $("heardBox").classList.remove("listening");
 }
 
+function startVoiceInput(isAuto) {
+  if (!SpeechRec) return;
+  if (activeRec) { stopMic(); return; }
+  const q = sessionList[sessionIdx];
+  if (!q) return;
+  try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
+  const rec = new SpeechRec();
+  activeRec = rec;
+  rec.lang = q.dir === "ke" ? "en-US" : "ko-KR";
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.maxAlternatives = 3;
+  let gotResult = false;
+  let gotError = false;
+  let lastTranscript = "";
+  $("micBtn").classList.add("listening");
+  $("micBtn").textContent = "🎙️ 듣는 중… (탭하면 중지)";
+  const hb = $("heardBox");
+  hb.classList.remove("hidden", "ok", "bad");
+  hb.classList.add("listening");
+  hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
+
+  rec.onaudiostart = () => {
+    if (activeRec === rec) {
+      $("micBtn").textContent = "🎙️ 음성인식 중… (탭하면 중지)";
+      hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
+    }
+  };
+  rec.onresult = (ev) => {
+    const res = ev.results[ev.results.length - 1];
+    const alts = [];
+    for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
+    lastTranscript = alts[0] || "";
+    if (!res.isFinal) {
+      hb.classList.remove("hidden", "ok", "bad");
+      hb.classList.add("listening");
+      hb.textContent = `🎙️ 음성인식 중입니다… "${lastTranscript}"`;
+      return;
+    }
+    gotResult = true;
+    showHeardResult(lastTranscript, q, alts);
+  };
+  rec.onerror = (ev) => {
+    gotError = true;
+    stopMic();
+    hb.classList.remove("hidden", "listening", "ok", "bad");
+    if (isAuto && (ev.error === "not-allowed" || ev.error === "service-not-allowed" || ev.error === "aborted")) {
+      hb.textContent = "👆 아래 '🎤 말로 대답하기' 버튼을 눌러 대답해 주세요.";
+      return;
+    }
+    if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+      hb.textContent = "마이크/음성인식이 차단됐어요. 오른쪽 아래 나침반(Safari로 열기)이나 설정 → 받아쓰기를 확인해 주세요.";
+    } else if (ev.error === "no-speech") {
+      hb.textContent = "소리가 안 들렸어요. 다시 🎤 누르고 바로 말해 주세요.";
+    } else if (ev.error === "audio-capture") {
+      hb.textContent = "마이크를 찾지 못했어요(audio-capture). PC에 마이크가 연결돼 있는지, 브라우저 주소창 왼쪽에서 마이크 허용이 켜져 있는지 확인해 주세요.";
+    } else {
+      hb.textContent = `음성인식 오류(${ev.error || "unknown"}). 브라우저 마이크 권한을 확인하거나 👀 정답 보기를 써 주세요.`;
+    }
+  };
+  rec.onend = () => {
+    const wasActive = (activeRec === rec);
+    if (wasActive) stopMic();
+    if (!gotResult && !gotError) {
+      if (lastTranscript) {
+        showHeardResult(lastTranscript, q, [lastTranscript]);
+      } else if (isAuto) {
+        hb.classList.remove("hidden", "listening", "ok", "bad");
+        hb.textContent = "👆 아래 '🎤 말로 대답하기' 버튼을 눌러 대답해 주세요.";
+      } else {
+        hb.classList.remove("hidden", "listening", "ok", "bad");
+        hb.textContent = "음성인식이 바로 종료됐어요. 오른쪽 아래 나침반(Safari로 열기)으로 열어 보세요!";
+      }
+    }
+  };
+  try { rec.start(); } catch (e) {
+    gotError = true;
+    stopMic();
+    hb.classList.remove("hidden", "listening", "ok", "bad");
+    hb.textContent = isAuto
+      ? "👆 아래 '🎤 말로 대답하기' 버튼을 눌러 대답해 주세요."
+      : "음성인식을 시작하지 못했어요. Safari 앱에서 직접 열어 보세요.";
+  }
+}
+
 if (!SpeechRec) {
   $("micBtn").classList.add("hidden");
 } else {
-  $("micBtn").addEventListener("click", () => {
-    if (activeRec) { stopMic(); return; }
-    const q = sessionList[sessionIdx];
-    if (!q) return;
-    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
-    const rec = new SpeechRec();
-    activeRec = rec;
-    rec.lang = q.dir === "ke" ? "en-US" : "ko-KR";
-    rec.interimResults = true;
-    rec.continuous = false;
-    rec.maxAlternatives = 3;
-    let gotResult = false;
-    let gotError = false;
-    let lastTranscript = "";
-    $("micBtn").classList.add("listening");
-    $("micBtn").textContent = "🎙️ 듣는 중… (탭하면 중지)";
-    const hb = $("heardBox");
-    hb.classList.remove("hidden", "ok", "bad");
-    hb.classList.add("listening");
-    hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
-
-    rec.onaudiostart = () => {
-      if (activeRec === rec) {
-        $("micBtn").textContent = "🎙️ 음성인식 중… (탭하면 중지)";
-        hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
-      }
-    };
-    rec.onresult = (ev) => {
-      const res = ev.results[ev.results.length - 1];
-      const alts = [];
-      for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
-      lastTranscript = alts[0] || "";
-      if (!res.isFinal) {
-        hb.classList.remove("hidden", "ok", "bad");
-        hb.classList.add("listening");
-        hb.textContent = `🎙️ 음성인식 중입니다… "${lastTranscript}"`;
-        return;
-      }
-      gotResult = true;
-      showHeardResult(lastTranscript, q, alts);
-    };
-    rec.onerror = (ev) => {
-      gotError = true;
-      stopMic();
-      hb.classList.remove("hidden", "listening", "ok", "bad");
-      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-        hb.textContent = "마이크/음성인식이 차단됐어요. 오른쪽 아래 나침반(Safari로 열기)이나 설정 → 받아쓰기를 확인해 주세요.";
-      } else if (ev.error === "no-speech") {
-        hb.textContent = "소리가 안 들렸어요. 다시 🎤 누르고 바로 말해 주세요.";
-      } else if (ev.error === "audio-capture") {
-        hb.textContent = "마이크를 찾지 못했어요(audio-capture). PC에 마이크가 연결돼 있는지, 브라우저 주소창 왼쪽에서 마이크 허용이 켜져 있는지 확인해 주세요.";
-      } else {
-        hb.textContent = `음성인식 오류(${ev.error || "unknown"}). 브라우저 마이크 권한을 확인하거나 👀 정답 보기를 써 주세요.`;
-      }
-    };
-    rec.onend = () => {
-      const wasActive = (activeRec === rec);
-      if (wasActive) stopMic();
-      if (!gotResult && !gotError) {
-        if (lastTranscript) {
-          showHeardResult(lastTranscript, q);
-        } else {
-          hb.classList.remove("hidden", "listening", "ok", "bad");
-          hb.textContent = "음성인식이 바로 종료됐어요. 오른쪽 아래 나침반(Safari로 열기)으로 열어 보세요!";
-        }
-      }
-    };
-    try { rec.start(); } catch (e) {
-      gotError = true;
-      stopMic();
-      hb.classList.remove("hidden", "listening", "ok", "bad");
-      hb.textContent = "음성인식을 시작하지 못했어요. Safari 앱에서 직접 열어 보세요.";
-    }
-  });
+  $("micBtn").addEventListener("click", () => startVoiceInput(false));
 }
 
 buildUnitPicker();
