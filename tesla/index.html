@@ -1072,6 +1072,7 @@ const TeslaQR = (function () {
 
   function makeBase() {
     const m = Array.from({ length: SIZE }, () => new Array(SIZE).fill(null));
+    const fn = Array.from({ length: SIZE }, () => new Array(SIZE).fill(false));
     const finder = (r0, c0) => {
       for (let i = -1; i <= 7; i++) {
         for (let j = -1; j <= 7; j++) {
@@ -1084,6 +1085,7 @@ const TeslaQR = (function () {
             dark = ring || core;
           }
           m[rr][cc] = dark;
+          fn[rr][cc] = true;
         }
       }
     };
@@ -1091,26 +1093,32 @@ const TeslaQR = (function () {
     finder(0, SIZE - 7);
     finder(SIZE - 7, 0);
     for (let i = 8; i < SIZE - 8; i++) {
-      if (m[6][i] === null) m[6][i] = i % 2 === 0;
-      if (m[i][6] === null) m[i][6] = i % 2 === 0;
+      if (m[6][i] === null) { m[6][i] = i % 2 === 0; fn[6][i] = true; }
+      if (m[i][6] === null) { m[i][6] = i % 2 === 0; fn[i][6] = true; }
     }
     /* 얼라인먼트 (버전 4: 중심 26,26) */
     for (let i = -2; i <= 2; i++) {
       for (let j = -2; j <= 2; j++) {
         m[26 + i][26 + j] = Math.max(Math.abs(i), Math.abs(j)) !== 1;
+        fn[26 + i][26 + j] = true;
       }
     }
     /* 포맷 정보 영역 예약 */
     for (let i = 0; i <= 8; i++) {
       if (m[8][i] === null) m[8][i] = false;
+      fn[8][i] = true;
       if (m[i][8] === null) m[i][8] = false;
+      fn[i][8] = true;
     }
     for (let i = 0; i < 8; i++) {
       if (m[8][SIZE - 1 - i] === null) m[8][SIZE - 1 - i] = false;
+      fn[8][SIZE - 1 - i] = true;
       if (m[SIZE - 1 - i][8] === null) m[SIZE - 1 - i][8] = false;
+      fn[SIZE - 1 - i][8] = true;
     }
     m[SIZE - 8][8] = true;
-    return m;
+    fn[SIZE - 8][8] = true;
+    return { m, fn };
   }
 
   const maskFn = [
@@ -1144,10 +1152,10 @@ const TeslaQR = (function () {
     }
   }
 
-  function applyMask(m, pattern) {
+  function applyMask(m, fn, pattern) {
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
-        if (maskFn[pattern](r, c)) m[r][c] = !m[r][c];
+        if (!fn[r][c] && maskFn[pattern](r, c)) m[r][c] = !m[r][c];
       }
     }
   }
@@ -1216,9 +1224,10 @@ const TeslaQR = (function () {
 
     let best = null;
     for (let p = 0; p < 8; p++) {
-      const m = makeBase();
+      const base = makeBase();
+      const m = base.m;
       place(m, out);
-      applyMask(m, p);
+      applyMask(m, base.fn, p);
       placeFormat(m, p);
       const sc = penalty(m);
       if (!best || sc < best.score) best = { score: sc, pattern: p, m };
