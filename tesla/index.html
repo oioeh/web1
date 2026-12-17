@@ -1624,7 +1624,7 @@ async function pollQr() {
 }
 
 /* ---- 아이폰: QR 승인 (?approve=) ---- */
-async function approveQrFlow(qrId) {
+async function approveQrFlow(qrId, auto) {
   bootMode = "approve";
   bootArg = qrId;
   lockIconEl.textContent = "📲";
@@ -1636,6 +1636,11 @@ async function approveQrFlow(qrId) {
   qrBox.hidden = true;
   lockFootEl.textContent = "승인하면 지금 열려 있는 차량 화면이 바로 열립니다.";
   setLockMessage("Face ID로 차량 화면 열기를 승인해 주세요");
+  if (auto === false) {
+    /* 아이폰 Safari 는 사용자가 화면을 눌러야 Face ID 창을 띄운다 */
+    setLockMessage("아래 버튼을 눌러 Face ID로 승인해 주세요");
+    return;
+  }
   if (lockBusy) return;
   if (!webauthnReady()) {
     setLockMessage("이 브라우저에서 Face ID를 쓸 수 없어요. 아이폰 Safari로 열어 주세요", true);
@@ -3843,7 +3848,7 @@ showLock("아이폰 Face ID로 잠금을 풀어 주세요");
   const saved = readSavedSession();
   if (saved) session = saved;
   if (approveId) {
-    approveQrFlow(approveId);
+    approveQrFlow(approveId, false);
     return;
   }
   if (setupToken) {
