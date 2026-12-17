@@ -440,7 +440,7 @@
         <button class="btn btn-ghost hidden" id="startWrongBtn">📒 오답 단어장에서 시험 보기</button>
       </div>
       <div class="hint" style="margin-top:10px;">
-        💡 사파리/크롬에서는 <b>🎤 말로 대답하기</b>로 음성 인식이 됩니다! (인식이 애매하면 ⭕/❌로 직접 넘길 수 있어요.)
+        💡 말로 대답하고 모르면 <b>💡 힌트 보기</b>(첫 글자·글자 수)를 보거나, <b>👀 정답 보기</b>로 채점하면 틀린 단어가 오답 단어장에 모입니다.
       </div>
     </div>
 
@@ -467,18 +467,14 @@
         </div>
       </div>
 
-      <div class="heard-box hidden" id="heardBox"></div>
+      <div class="heard-box hidden" id="hintBox"></div>
       <div class="mic-row">
-        <button class="btn btn-mic" id="micBtn">🎤 말로 대답하기</button>
+        <button class="btn btn-ghost" id="hintBtn" style="font-size:15px;">💡 힌트 보기</button>
         <button class="btn btn-primary" id="revealBtn">👀 정답 보기</button>
       </div>
       <div class="judge-row hidden" id="judgeRow">
         <button class="btn btn-bad" id="wrongBtn">❌ 틀렸어요 · 몰라요</button>
         <button class="btn btn-ok" id="rightBtn">⭕ 맞았어요</button>
-      </div>
-      <div class="judge-row hidden" id="autoNextRow">
-        <button class="btn btn-ghost" id="fixRightBtn">😅 발음 오인식 (⭕로 수정)</button>
-        <button class="btn btn-primary" id="autoNextBtn">다음 문제 →</button>
       </div>
     </div>
 
@@ -736,13 +732,11 @@ function renderQuestion() {
   $("answerLabel").textContent = isEk ? "우리말 뜻" : "영어 단어";
   $("answerText").textContent = isEk ? q.k : q.e;
 
-  stopMic();
-  $("heardBox").classList.add("hidden");
+  $("hintBox").classList.add("hidden");
   $("answerBox").classList.add("hidden");
   $("judgeRow").classList.add("hidden");
-  $("autoNextRow").classList.add("hidden");
+  $("hintBtn").classList.remove("hidden");
   $("revealBtn").classList.remove("hidden");
-  if (SpeechRec) $("micBtn").classList.remove("hidden");
 
   if ("speechSynthesis" in window) {
     $("speakBtn").classList.remove("hidden");
@@ -750,22 +744,8 @@ function renderQuestion() {
     const promptLang = isEk ? "en-US" : "ko-KR";
     $("speakBtn").onclick = () => speakText(promptSpeech, promptLang);
     if (teacherVoice) {
-      speakText(promptSpeech, promptLang, () => {
-        autoTimer = setTimeout(() => {
-          if (SpeechRec && !activeRec && !$("runBox").classList.contains("hidden")) {
-            startVoiceInput(true, false);
-          }
-        }, 550);
-      });
-    } else if (SpeechRec) {
-      autoTimer = setTimeout(() => {
-        if (!activeRec && !$("runBox").classList.contains("hidden")) startVoiceInput(true);
-      }, 250);
+      speakText(promptSpeech, promptLang);
     }
-  } else if (SpeechRec) {
-    autoTimer = setTimeout(() => {
-      if (!activeRec && !$("runBox").classList.contains("hidden")) startVoiceInput(true);
-    }, 250);
   }
 }
 
@@ -848,7 +828,6 @@ function renderNotes() {
 // Events
 $("homeBrandBtn").addEventListener("click", () => {
   clearAutoTimer();
-  stopMic();
   if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
   $("tabQuizBtn").classList.add("active");
   $("tabNoteBtn").classList.remove("active");
@@ -907,13 +886,37 @@ $("startWrongBtn").addEventListener("click", () => {
 $("revealBtn").addEventListener("click", () => {
   $("answerBox").classList.remove("hidden");
   $("judgeRow").classList.remove("hidden");
-  stopMic();
+  $("hintBtn").classList.add("hidden");
   $("revealBtn").classList.add("hidden");
-  $("micBtn").classList.add("hidden");
   const q = sessionList[sessionIdx];
-  if (q.dir === "ke") {
-    speakText(q.e.replace(/\(.*?\)/g, "").trim(), "en-US");
+  if (q && q.dir === "ke" && teacherVoice) {
+    speakText(q.e.replace(/\(.*?\)/g, "").replace(/\+\s*동사원형/g, "").trim(), "en-US");
   }
+});
+
+function buildHintText(q) {
+  if (q.dir === "ke") {
+    const clean = q.e.replace(/\(.*?\)/g, "").replace(/\+\s*동사원형/g, "").trim();
+    const words = clean.split(/\s+/).filter(Boolean);
+    const masked = words.map(w => w[0] + " " + Array(Math.max(0, w.length - 1)).fill("_").join(" ")).join("   ");
+    const counts = words.map(w => `${w.length}글자`).join(" + ");
+    return `💡 <b>${escapeHtml(masked)}</b> <span style="color:var(--muted);font-size:13px;">(${counts})</span>`;
+  } else {
+    const firstMeaning = q.k.split(/[,/]/)[0].replace(/\(.*?\)/g, "").replace(/~/g, "").trim();
+    const noSpace = firstMeaning.replace(/\s+/g, "");
+    const firstChar = noSpace[0] || firstMeaning[0] || "";
+    const blanks = Array(Math.max(0, noSpace.length - 1)).fill("_").join(" ");
+    const hasMore = q.k.includes(",") || q.k.includes("/");
+    return `💡 <b>${escapeHtml(firstChar)} ${blanks}</b> <span style="color:var(--muted);font-size:13px;">(${noSpace.length}글자${hasMore ? " · 뜻 여러 개" : ""})</span>`;
+  }
+}
+
+$("hintBtn").addEventListener("click", () => {
+  const q = sessionList[sessionIdx];
+  if (!q) return;
+  const hb = $("hintBox");
+  hb.classList.remove("hidden", "listening", "ok", "bad");
+  hb.innerHTML = buildHintText(q);
 });
 
 function nextQuestion() {
@@ -935,7 +938,6 @@ $("wrongBtn").addEventListener("click", () => {
 
 $("quitQuizBtn").addEventListener("click", () => {
   clearAutoTimer();
-  stopMic();
   if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
   $("runBox").classList.add("hidden");
   $("setupBox").classList.remove("hidden");
@@ -943,20 +945,6 @@ $("quitQuizBtn").addEventListener("click", () => {
 });
 $("teacherToggleSetup").addEventListener("click", toggleTeacherVoice);
 $("teacherToggleRun").addEventListener("click", toggleTeacherVoice);
-$("autoNextBtn").addEventListener("click", () => {
-  clearAutoTimer();
-  nextQuestion();
-});
-$("fixRightBtn").addEventListener("click", () => {
-  clearAutoTimer();
-  const q = sessionList[sessionIdx];
-  if (q) {
-    removeWrongWord(q.id);
-    sessionWrongIds = sessionWrongIds.filter(id => id !== q.id);
-  }
-  sessionRight += 1;
-  nextQuestion();
-});
 $("backSetupBtn").addEventListener("click", () => {
   $("resultBox").classList.add("hidden");
   $("setupBox").classList.remove("hidden");
@@ -991,190 +979,6 @@ $("clearYesBtn").addEventListener("click", () => {
   renderNotes();
 });
 
-
-const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-let activeRec = null;
-
-function normAns(s) {
-  return String(s || "")
-    .toLowerCase()
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/[~.,!?'"·\-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function isSpokenMatch(spoken, q) {
-  const sp = normAns(spoken);
-  if (!sp) return false;
-  if (q.dir === "ke") {
-    const target = normAns(q.e.replace(/\+\s*동사원형/g, ""));
-    return sp === target || target.includes(sp) && sp.length >= 3 || sp.includes(target);
-  } else {
-    // Korean: split by comma into acceptable meanings
-    const parts = q.k.split(/[,/]/).map(p => normAns(p)).filter(Boolean);
-    return parts.some(p => {
-      const pNoSpace = p.replace(/\s+/g, "");
-      const spNoSpace = sp.replace(/\s+/g, "");
-      return spNoSpace === pNoSpace || (spNoSpace.length >= 2 && pNoSpace.includes(spNoSpace)) || spNoSpace.includes(pNoSpace);
-    });
-  }
-}
-
-function showHeardResult(transcript, q, alts) {
-  const list = (alts && alts.length) ? alts : [transcript];
-  const matched = list.some(a => isSpokenMatch(a, q));
-  const hb = $("heardBox");
-  hb.classList.remove("hidden", "listening", "ok", "bad");
-  hb.classList.add(matched ? "ok" : "bad");
-
-  stopMic();
-  $("revealBtn").classList.add("hidden");
-  $("micBtn").classList.add("hidden");
-  $("answerBox").classList.remove("hidden");
-  $("judgeRow").classList.add("hidden");
-
-  const isEk = q.dir === "ek";
-  const ansSpeech = isEk ? q.k.replace(/~/g, "") : q.e.replace(/\(.*?\)/g, "").replace(/\+\s*동사원형/g, "").trim();
-  const ansLang = isEk ? "ko-KR" : "en-US";
-
-  if (matched) {
-    sessionRight += 1;
-    $("qScoreMini").textContent = `⭕ ${sessionRight} · ❌ ${sessionWrongIds.length}`;
-    hb.innerHTML = `<div>⭕ 맞았어요! (잠시 후 다음 문제)</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`;
-    $("autoNextRow").classList.add("hidden");
-    if (teacherVoice) {
-      speakText("정답이에요!", "ko-KR", () => {
-        autoTimer = setTimeout(nextQuestion, 700);
-      });
-    } else {
-      autoTimer = setTimeout(nextQuestion, 1400);
-    }
-  } else {
-    addWrongWord(q.id);
-    if (!sessionWrongIds.includes(q.id)) sessionWrongIds.push(q.id);
-    $("qScoreMini").textContent = `⭕ ${sessionRight} · ❌ ${sessionWrongIds.length}`;
-    hb.innerHTML = `<div>❌ 틀렸어요! 오답 단어장에 저장했어요</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`;
-    $("autoNextRow").classList.remove("hidden");
-    if (teacherVoice) {
-      speakText(ansSpeech, ansLang);
-    }
-  }
-}
-
-function stopMic(skipAbort) {
-  const r = activeRec;
-  activeRec = null;
-  if (r && !skipAbort) { try { r.abort(); } catch (_) {} }
-  $("micBtn").classList.remove("listening");
-  $("micBtn").textContent = "🎤 말로 대답하기";
-  $("heardBox").classList.remove("listening");
-}
-
-function startVoiceInput(isAuto, isRetry) {
-  if (!SpeechRec) return;
-  if (activeRec) { stopMic(false); return; }
-  const q = sessionList[sessionIdx];
-  if (!q) return;
-  try {
-    if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
-      window.speechSynthesis.cancel();
-    }
-  } catch (_) {}
-  const rec = new SpeechRec();
-  activeRec = rec;
-  rec.lang = q.dir === "ke" ? "en-US" : "ko-KR";
-  rec.interimResults = true;
-  rec.continuous = false;
-  rec.maxAlternatives = 3;
-  let gotResult = false;
-  let gotError = false;
-  let lastTranscript = "";
-  $("micBtn").classList.add("listening");
-  $("micBtn").textContent = "🎙️ 듣는 중… (탭하면 중지)";
-  const hb = $("heardBox");
-  hb.classList.remove("hidden", "ok", "bad");
-  hb.classList.add("listening");
-  hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
-
-  rec.onaudiostart = () => {
-    if (activeRec === rec) {
-      $("micBtn").textContent = "🎙️ 음성인식 중… (탭하면 중지)";
-      hb.textContent = "🎙️ 음성인식 중입니다… 지금 말씀하세요!";
-    }
-  };
-  rec.onresult = (ev) => {
-    const res = ev.results[ev.results.length - 1];
-    const alts = [];
-    for (let i = 0; i < res.length; i++) alts.push(res[i].transcript);
-    lastTranscript = alts[0] || "";
-    if (!res.isFinal) {
-      hb.classList.remove("hidden", "ok", "bad");
-      hb.classList.add("listening");
-      hb.textContent = `🎙️ 음성인식 중입니다… "${lastTranscript}"`;
-      return;
-    }
-    gotResult = true;
-    showHeardResult(lastTranscript, q, alts);
-  };
-  rec.onerror = (ev) => {
-    gotError = true;
-    stopMic(true);
-    if (isAuto && !isRetry && (ev.error === "aborted" || ev.error === "audio-capture")) {
-      autoTimer = setTimeout(() => {
-        if (!activeRec && !$("runBox").classList.contains("hidden")) startVoiceInput(true, true);
-      }, 500);
-      return;
-    }
-    hb.classList.remove("hidden", "listening", "ok", "bad");
-    if (isAuto && (ev.error === "not-allowed" || ev.error === "service-not-allowed" || ev.error === "aborted")) {
-      hb.textContent = "👆 아래 '🎤 말로 대답하기' 버튼을 눌러 대답해 주세요.";
-      return;
-    }
-    if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
-      hb.textContent = "마이크/음성인식이 차단됐어요. 오른쪽 아래 나침반(Safari로 열기)이나 설정 → 받아쓰기를 확인해 주세요.";
-    } else if (ev.error === "no-speech") {
-      hb.textContent = "소리가 안 들렸어요. 다시 🎤 누르고 바로 말해 주세요.";
-    } else if (ev.error === "audio-capture") {
-      hb.textContent = "마이크를 찾지 못했어요(audio-capture). PC에 마이크가 연결돼 있는지, 브라우저 주소창 왼쪽에서 마이크 허용이 켜져 있는지 확인해 주세요.";
-    } else {
-      hb.textContent = `음성인식 오류(${ev.error || "unknown"}). 브라우저 마이크 권한을 확인하거나 👀 정답 보기를 써 주세요.`;
-    }
-  };
-  rec.onend = () => {
-    const wasActive = (activeRec === rec);
-    if (wasActive) stopMic(true);
-    if (!gotResult && !gotError) {
-      if (lastTranscript) {
-        showHeardResult(lastTranscript, q, [lastTranscript]);
-      } else if (isAuto && !isRetry) {
-        autoTimer = setTimeout(() => {
-          if (!activeRec && !$("runBox").classList.contains("hidden")) startVoiceInput(true, true);
-        }, 450);
-      } else if (isAuto) {
-        hb.classList.remove("hidden", "listening", "ok", "bad");
-        hb.textContent = "👆 아래 '🎤 말로 대답하기' 버튼을 눌러 대답해 주세요.";
-      } else {
-        hb.classList.remove("hidden", "listening", "ok", "bad");
-        hb.textContent = "음성인식이 바로 종료됐어요. 다시 🎤 말로 대답하기를 눌러 주세요!";
-      }
-    }
-  };
-  try { rec.start(); } catch (e) {
-    gotError = true;
-    stopMic(true);
-    hb.classList.remove("hidden", "listening", "ok", "bad");
-    hb.textContent = isAuto
-      ? "👆 아래 '🎤 말로 대답하기' 버튼을 눌러 대답해 주세요."
-      : "음성인식을 시작하지 못했어요. 다시 한 번 눌러 주세요.";
-  }
-}
-
-if (!SpeechRec) {
-  $("micBtn").classList.add("hidden");
-} else {
-  $("micBtn").addEventListener("click", () => startVoiceInput(false));
-}
 
 buildUnitPicker();
 updateUnitHint();
