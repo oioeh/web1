@@ -811,14 +811,18 @@
 
       <section class="panel">
         <div class="panel-head" id="newsHead">
-          <h2 class="panel-title">🔥 커뮤니티</h2>
+          <div style="display:flex;align-items:center;gap:4px">
+            <button type="button" class="cal-nav-btn active" data-feed="aagag">커뮤니티</button>
+            <button type="button" class="cal-nav-btn" data-feed="FastStockNewsUSA">급등일보</button>
+            <button type="button" class="cal-nav-btn" data-feed="mootda">묻따방</button>
+          </div>
           <div class="head-actions">
-            <span class="live-tag"><span class="live-dot"></span>실시간</span>
+            <span class="live-dot" title="실시간"></span>
             <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
           </div>
         </div>
         <div class="news-list" id="newsList">
-          <div class="empty">베스트 글을 불러오는 중…</div>
+          <div class="empty">불러오는 중…</div>
         </div>
       </section>
     </div>
@@ -2435,10 +2439,89 @@ async function refreshFx() {
   } catch (e) { /* 이전 값 유지 */ }
 }
 
-/* ================= 커뮤니티 베스트 (aagag.com/issue) ================= */
+/* ================= 커뮤니티 & 텔레그램 채널 ================= */
 const AAGAG_LIST = "https://aagag.com/issue/";
-let issues = [];
+const TG_CHANNELS = {
+  FastStockNewsUSA: "https://t.me/s/FastStockNewsUSA",
+  mootda: "https://t.me/s/mootda"
+};
+let feedSource = "aagag";
+try {
+  const savedFeed = localStorage.getItem("tesla_feed_source");
+  if (savedFeed === "aagag" || TG_CHANNELS[savedFeed]) feedSource = savedFeed;
+} catch (_) {}
+const feedCache = { aagag: [], FastStockNewsUSA: [], mootda: [] };
 let issuesFetching = false;
+
+function syncFeedBtns() {
+  document.querySelectorAll("[data-feed]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.feed === feedSource);
+  });
+}
+
+document.querySelectorAll("[data-feed]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const next = btn.dataset.feed;
+    if (!next || next === feedSource) return;
+    feedSource = next;
+    try { localStorage.setItem("tesla_feed_source", next); } catch (_) {}
+    syncFeedBtns();
+    renderIssues();
+    refreshIssues(true);
+  });
+});
+syncFeedBtns();
+
+function formatTgTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const k = new Date(d.getTime() + 9 * 3600 * 1000);
+  const mm = String(k.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(k.getUTCDate()).padStart(2, "0");
+  const hh = String(k.getUTCHours()).padStart(2, "0");
+  const mi = String(k.getUTCMinutes()).padStart(2, "0");
+  return `${mm}/${dd} ${hh}:${mi}`;
+}
+
+function telegramFromHtml(html, channel) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const out = [];
+  const seen = new Set();
+  const wraps = Array.from(doc.querySelectorAll(".tgme_widget_message_wrap")).reverse();
+  wraps.forEach((w) => {
+    const msg = w.querySelector(".tgme_widget_message");
+    const post = msg ? (msg.getAttribute("data-post") || "") : "";
+    if (!post || seen.has(post)) return;
+    seen.add(post);
+    const txtEl = w.querySelector(".tgme_widget_message_text");
+    const fullText = txtEl ? stripTagsToText(txtEl.innerHTML) : "";
+    const lpTitle = w.querySelector(".link_preview_title");
+    const firstLine = (fullText.split("\n")[0] || (lpTitle ? lpTitle.textContent.trim() : "") || "[사진]").trim();
+    const title = firstLine.length > 58 ? firstLine.slice(0, 57) + "…" : firstLine;
+    const blocks = [];
+    w.querySelectorAll(".tgme_widget_message_photo_wrap").forEach((p) => {
+      const st = p.getAttribute("style") || "";
+      const m = st.match(/url\(['"]?([^'")]+)['"]?\)/i);
+      if (m && m[1]) blocks.push({ type: "img", src: m[1] });
+    });
+    if (fullText) blocks.push({ type: "text", text: fullText });
+    else if (lpTitle) blocks.push({ type: "text", text: lpTitle.textContent.trim() });
+    const viewsEl = w.querySelector(".tgme_widget_message_views");
+    const viewsText = viewsEl ? viewsEl.textContent.trim() : "";
+    const tmEl = w.querySelector("time[datetime]");
+    const time = formatTgTime(tmEl ? tmEl.getAttribute("datetime") : "");
+    out.push({
+      idx: post,
+      title,
+      viewsText,
+      time,
+      url: "https://t.me/" + post,
+      blocks
+    });
+  });
+  return out;
+}
 
 function issueFromHtml(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
@@ -2501,14 +2584,16 @@ function issueCap() {
 
 function renderIssues() {
   const box = document.getElementById("newsList");
-  if (!issues.length) {
-    box.innerHTML = `<div class="empty">베스트 글을 불러오지 못했어요 · 새로고침을 눌러 보세요</div>`;
+  const list = feedCache[feedSource] || [];
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : "글을 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
     return;
   }
   box.innerHTML = "";
-  issues.slice(0, issueCap()).forEach((it) => {
+  list.slice(0, issueCap()).forEach((it) => {
     const meta = [];
-    if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
+    if (it.viewsText) meta.push("조회 " + it.viewsText);
+    else if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
     if (isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
     if (it.time) meta.push(it.time);
     const row = document.createElement("div");
@@ -2520,23 +2605,40 @@ function renderIssues() {
   });
 }
 
-async function refreshIssues() {
-  if (issuesFetching || document.hidden) return;
+async function refreshIssues(force) {
+  if ((issuesFetching && !force) || document.hidden) return;
+  const src = feedSource;
   issuesFetching = true;
+  if (!(feedCache[src] && feedCache[src].length)) renderIssues();
   try {
-    const raw = await fetchAny(
-      AAGAG_LIST + "?r=" + Date.now(),
-      { "X-Return-Format": "html" },
-      18000,
-      (t) => /aagag\.com\/issue\/\?idx=\d+/.test(t) || /class="article/.test(t),
-      "list"
-    );
-    let list = [];
-    if (raw.indexOf("<a") >= 0 && raw.indexOf("idx=") >= 0) list = issueFromHtml(raw);
-    if (!list.length) list = issueFromMarkdown(raw);
-    if (list.length) { issues = list; renderIssues(); }
+    if (src === "aagag") {
+      const raw = await fetchAny(
+        AAGAG_LIST + "?r=" + Date.now(),
+        { "X-Return-Format": "html" },
+        18000,
+        (t) => /aagag\.com\/issue\/\?idx=\d+/.test(t) || /class="article/.test(t),
+        "list"
+      );
+      let list = [];
+      if (raw.indexOf("<a") >= 0 && raw.indexOf("idx=") >= 0) list = issueFromHtml(raw);
+      if (!list.length) list = issueFromMarkdown(raw);
+      if (list.length) feedCache.aagag = list;
+    } else if (TG_CHANNELS[src]) {
+      const raw = await fetchAny(
+        TG_CHANNELS[src] + "?r=" + Date.now(),
+        { "X-Return-Format": "html" },
+        18000,
+        (t) => /tgme_widget_message_wrap/.test(t),
+        "tg_" + src
+      );
+      const list = telegramFromHtml(raw, src);
+      if (list.length) feedCache[src] = list;
+    }
   } catch (e) { /* 이전 목록 유지 */ }
-  finally { issuesFetching = false; }
+  finally {
+    issuesFetching = false;
+    if (feedSource === src) renderIssues();
+  }
 }
 
 /* ================= 게시글 본문 ================= */
@@ -2664,9 +2766,14 @@ async function openPost(item) {
   titleEl.textContent = item.title || "게시글";
   linkEl.href = item.url;
   copyBtn.textContent = "주소 복사";
-  bodyEl.innerHTML = `<div class="empty">본문을 불러오는 중…</div>`;
   bodyEl.scrollTop = 0;
   bd.classList.add("show");
+
+  if (item.blocks && item.blocks.length) {
+    renderPostBlocks(bodyEl, item.blocks);
+    return;
+  }
+  bodyEl.innerHTML = `<div class="empty">본문을 불러오는 중…</div>`;
 
   try {
     let raw = "";
@@ -3070,7 +3177,7 @@ refreshBtn.addEventListener("click", async () => {
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (issues.length) renderIssues(); }, 250);
+  resizeTimer = setTimeout(() => { if ((feedCache[feedSource] || []).length) renderIssues(); }, 250);
 });
 
 renderClock();
