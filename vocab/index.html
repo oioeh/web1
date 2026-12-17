@@ -420,6 +420,13 @@
         </div>
       </div>
 
+      <div style="margin-top:14px;">
+        <label class="label">4. 선생님 음성 읽기</label>
+        <div class="seg">
+          <button class="chip active" id="teacherToggleSetup">🔊 문제·정답 음성 읽기 ON</button>
+        </div>
+      </div>
+
       <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
         <button class="btn btn-primary" id="startBtn">🚀 랜덤 시험 시작하기</button>
         <button class="btn btn-ghost hidden" id="startWrongBtn">📒 오답 단어장에서 시험 보기</button>
@@ -434,7 +441,10 @@
       <div class="quiz-top">
         <span id="qCounter">1 / 15</span>
         <span id="qScoreMini">⭕ 0 · ❌ 0</span>
-        <button class="mini-btn" id="quitQuizBtn">그만하기</button>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <button class="mini-btn" id="teacherToggleRun">🔊 음성 ON</button>
+          <button class="mini-btn" id="quitQuizBtn">그만하기</button>
+        </div>
       </div>
       <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
 
@@ -457,6 +467,10 @@
       <div class="judge-row hidden" id="judgeRow">
         <button class="btn btn-bad" id="wrongBtn">❌ 틀렸어요 · 몰라요</button>
         <button class="btn btn-ok" id="rightBtn">⭕ 맞았어요</button>
+      </div>
+      <div class="judge-row hidden" id="autoNextRow">
+        <button class="btn btn-ghost" id="fixRightBtn">😅 발음 오인식 (⭕로 수정)</button>
+        <button class="btn btn-primary" id="autoNextBtn">다음 문제 →</button>
       </div>
     </div>
 
@@ -557,6 +571,31 @@ let sessionIdx = 0;
 let sessionRight = 0;
 let sessionWrongIds = [];
 let maskMode = 0; // 0: none, 1: hide ko, 2: hide en
+let teacherVoice = localStorage.getItem("vocab_teacher_voice") !== "off";
+let autoTimer = null;
+
+function clearAutoTimer() {
+  if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+}
+function syncTeacherUI() {
+  const sBtn = $("teacherToggleSetup");
+  const rBtn = $("teacherToggleRun");
+  if (sBtn) {
+    sBtn.classList.toggle("active", teacherVoice);
+    sBtn.textContent = teacherVoice ? "🔊 문제·정답 음성 읽기 ON" : "🔇 문제·정답 음성 읽기 OFF";
+  }
+  if (rBtn) {
+    rBtn.textContent = teacherVoice ? "🔊 음성 ON" : "🔇 음성 OFF";
+  }
+}
+function toggleTeacherVoice() {
+  teacherVoice = !teacherVoice;
+  try { localStorage.setItem("vocab_teacher_voice", teacherVoice ? "on" : "off"); } catch (_) {}
+  if (!teacherVoice && "speechSynthesis" in window) {
+    try { window.speechSynthesis.cancel(); } catch (_) {}
+  }
+  syncTeacherUI();
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -633,15 +672,22 @@ function shuffle(arr) {
   return a;
 }
 
-function speakText(text, lang) {
+function speakText(text, lang, onEnd) {
   try {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window)) { if (onEnd) onEnd(); return; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = lang;
     u.rate = 0.92;
+    if (onEnd) {
+      let done = false;
+      const finish = () => { if (!done) { done = true; onEnd(); } };
+      u.onend = finish;
+      u.onerror = finish;
+      setTimeout(finish, 3500);
+    }
     window.speechSynthesis.speak(u);
-  } catch (_) {}
+  } catch (_) { if (onEnd) onEnd(); }
 }
 
 function startQuiz(pool) {
@@ -665,6 +711,7 @@ function startQuiz(pool) {
 }
 
 function renderQuestion() {
+  clearAutoTimer();
   const q = sessionList[sessionIdx];
   const total = sessionList.length;
   $("qCounter").textContent = `${sessionIdx + 1} / ${total}`;
@@ -681,15 +728,18 @@ function renderQuestion() {
   $("heardBox").classList.add("hidden");
   $("answerBox").classList.add("hidden");
   $("judgeRow").classList.add("hidden");
+  $("autoNextRow").classList.add("hidden");
   $("revealBtn").classList.remove("hidden");
   if (SpeechRec) $("micBtn").classList.remove("hidden");
 
   if ("speechSynthesis" in window) {
     $("speakBtn").classList.remove("hidden");
-    $("speakBtn").onclick = () => {
-      const txt = isEk ? q.e.replace(/\(.*?\)/g, "").trim() : q.k;
-      speakText(txt, isEk ? "en-US" : "ko-KR");
-    };
+    const promptSpeech = isEk ? q.e.replace(/\(.*?\)/g, "").replace(/\+\s*동사원형/g, "").trim() : q.k.replace(/~/g, "");
+    const promptLang = isEk ? "en-US" : "ko-KR";
+    $("speakBtn").onclick = () => speakText(promptSpeech, promptLang);
+    if (teacherVoice) {
+      speakText(promptSpeech, promptLang);
+    }
   }
 }
 
@@ -845,9 +895,28 @@ $("wrongBtn").addEventListener("click", () => {
 });
 
 $("quitQuizBtn").addEventListener("click", () => {
+  clearAutoTimer();
+  stopMic();
+  if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (_) {} }
   $("runBox").classList.add("hidden");
   $("setupBox").classList.remove("hidden");
   refreshWrongBadge();
+});
+$("teacherToggleSetup").addEventListener("click", toggleTeacherVoice);
+$("teacherToggleRun").addEventListener("click", toggleTeacherVoice);
+$("autoNextBtn").addEventListener("click", () => {
+  clearAutoTimer();
+  nextQuestion();
+});
+$("fixRightBtn").addEventListener("click", () => {
+  clearAutoTimer();
+  const q = sessionList[sessionIdx];
+  if (q) {
+    removeWrongWord(q.id);
+    sessionWrongIds = sessionWrongIds.filter(id => id !== q.id);
+  }
+  sessionRight += 1;
+  nextQuestion();
 });
 $("backSetupBtn").addEventListener("click", () => {
   $("resultBox").classList.add("hidden");
@@ -913,15 +982,45 @@ function isSpokenMatch(spoken, q) {
   }
 }
 
-function showHeardResult(transcript, q) {
-  const matched = isSpokenMatch(transcript, q);
+function showHeardResult(transcript, q, alts) {
+  const list = (alts && alts.length) ? alts : [transcript];
+  const matched = list.some(a => isSpokenMatch(a, q));
   const hb = $("heardBox");
   hb.classList.remove("hidden", "listening", "ok", "bad");
   hb.classList.add(matched ? "ok" : "bad");
-  hb.innerHTML = matched
-    ? `<div>⭕ 맞았어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`
-    : `<div>❌ 틀렸어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`;
-  $("revealBtn").click();
+
+  stopMic();
+  $("revealBtn").classList.add("hidden");
+  $("micBtn").classList.add("hidden");
+  $("answerBox").classList.remove("hidden");
+  $("judgeRow").classList.add("hidden");
+
+  const isEk = q.dir === "ek";
+  const ansSpeech = isEk ? q.k.replace(/~/g, "") : q.e.replace(/\(.*?\)/g, "").replace(/\+\s*동사원형/g, "").trim();
+  const ansLang = isEk ? "ko-KR" : "en-US";
+
+  if (matched) {
+    sessionRight += 1;
+    $("qScoreMini").textContent = `⭕ ${sessionRight} · ❌ ${sessionWrongIds.length}`;
+    hb.innerHTML = `<div>⭕ 맞았어요! (잠시 후 다음 문제)</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`;
+    $("autoNextRow").classList.add("hidden");
+    if (teacherVoice) {
+      speakText("정답이에요!", "ko-KR", () => {
+        autoTimer = setTimeout(nextQuestion, 700);
+      });
+    } else {
+      autoTimer = setTimeout(nextQuestion, 1400);
+    }
+  } else {
+    addWrongWord(q.id);
+    if (!sessionWrongIds.includes(q.id)) sessionWrongIds.push(q.id);
+    $("qScoreMini").textContent = `⭕ ${sessionRight} · ❌ ${sessionWrongIds.length}`;
+    hb.innerHTML = `<div>❌ 틀렸어요! 오답 단어장에 저장했어요</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(transcript)}"</div>`;
+    $("autoNextRow").classList.remove("hidden");
+    if (teacherVoice) {
+      speakText(ansSpeech, ansLang);
+    }
+  }
 }
 
 function stopMic() {
@@ -973,15 +1072,7 @@ if (!SpeechRec) {
         return;
       }
       gotResult = true;
-      stopMic();
-      // Check all alternatives for match
-      const matched = alts.some(a => isSpokenMatch(a, q));
-      hb.classList.remove("hidden", "listening", "ok", "bad");
-      hb.classList.add(matched ? "ok" : "bad");
-      hb.innerHTML = matched
-        ? `<div>⭕ 맞았어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(lastTranscript)}"</div>`
-        : `<div>❌ 틀렸어요!</div><div style="font-size:13px;font-weight:600;color:var(--text);margin-top:3px;">내 대답: "${escapeHtml(lastTranscript)}"</div>`;
-      $("revealBtn").click();
+      showHeardResult(lastTranscript, q, alts);
     };
     rec.onerror = (ev) => {
       gotError = true;
@@ -1021,6 +1112,7 @@ if (!SpeechRec) {
 buildUnitPicker();
 updateUnitHint();
 refreshWrongBadge();
+syncTeacherUI();
 </script>
 </body>
 </html>
