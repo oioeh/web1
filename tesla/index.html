@@ -541,6 +541,8 @@
   .news-row:last-child { border-bottom: none; }
   .news-row:active { background: var(--surface-2); }
   .news-title { font-size: 11.5px; line-height: 1.3; font-weight: 500; }
+  .news-row.read .news-title { color: var(--muted); opacity: 0.62; font-weight: 400; }
+  .news-row.read .news-meta { opacity: 0.62; }
   .news-meta {
     margin-top: 1px; font-size: 9.5px; color: var(--muted);
     display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap;
@@ -3375,7 +3377,25 @@ async function fetchAagagPost(item) {
   try { return await p; } finally { if (key) delete aagagInflight[key]; }
 }
 
-let aagagHydrateRunId = 0;
+const READ_POSTS_KEY = "tesla_read_posts_v1";
+let readPostIds = (() => {
+  try {
+    const arr = JSON.parse(localStorage.getItem(READ_POSTS_KEY) || "[]");
+    return Array.isArray(arr) ? arr.map(String) : [];
+  } catch (_) { return []; }
+})();
+function isPostRead(idx) {
+  return readPostIds.indexOf(String(idx)) >= 0;
+}
+function markPostRead(idx) {
+  const id = String(idx || "");
+  if (!id) return;
+  if (readPostIds.indexOf(id) < 0) {
+    readPostIds.push(id);
+    if (readPostIds.length > 300) readPostIds = readPostIds.slice(-300);
+    try { localStorage.setItem(READ_POSTS_KEY, JSON.stringify(readPostIds)); } catch (_) {}
+  }
+}
 
 function renderIssues() {
   const box = document.getElementById("newsList");
@@ -3385,91 +3405,54 @@ function renderIssues() {
     return;
   }
   box.innerHTML = "";
-  const isTg = !!TG_CHANNELS[feedSource];
-  const wrap = document.createElement("div");
-  wrap.className = "tg-chat";
-  const msgs = list.slice(0, isTg ? 12 : 10);
-  const bodyHolders = [];
-
-  msgs.forEach((it) => {
-    const b = document.createElement("div");
-    b.className = "tg-bubble";
-    if (!isTg && it.title) {
-      const tt = document.createElement("div");
-      tt.className = "tg-title";
-      tt.textContent = it.title;
-      b.appendChild(tt);
-    }
-    const bodyBox = document.createElement("div");
-    bodyBox.style.display = "flex";
-    bodyBox.style.flexDirection = "column";
-    bodyBox.style.gap = "6px";
-
-    const cachedBlocks = Array.isArray(it.blocks) && it.blocks.length
-      ? it.blocks
-      : (!isTg && it.idx && aagagPostCache[String(it.idx)]) || null;
-
-    if (cachedBlocks && cachedBlocks.length) {
-      it.blocks = cachedBlocks;
-      appendFeedBlocks(bodyBox, cachedBlocks);
-    } else if (isTg) {
-      if (it.title) {
+  if (TG_CHANNELS[feedSource]) {
+    const wrap = document.createElement("div");
+    wrap.className = "tg-chat";
+    const msgs = list.slice(0, 12);
+    msgs.forEach((it) => {
+      const b = document.createElement("div");
+      b.className = "tg-bubble";
+      const blocks = Array.isArray(it.blocks) ? it.blocks : [];
+      if (blocks.length) {
+        appendFeedBlocks(b, blocks);
+      } else if (it.title) {
         const t = document.createElement("div");
         t.className = "tg-text";
         t.textContent = it.title;
-        bodyBox.appendChild(t);
+        b.appendChild(t);
       }
-    } else {
-      const ld = document.createElement("div");
-      ld.className = "tg-note";
-      ld.textContent = "본문 불러오는 중…";
-      bodyBox.appendChild(ld);
-      bodyHolders.push({ it, bodyBox });
-    }
-    b.appendChild(bodyBox);
-
+      const meta = [];
+      if (it.viewsText) meta.push("조회 " + it.viewsText);
+      if (it.time) meta.push(it.time);
+      if (meta.length) {
+        const f = document.createElement("div");
+        f.className = "tg-foot";
+        f.textContent = meta.join(" · ");
+        b.appendChild(f);
+      }
+      b.addEventListener("click", () => openPost(it));
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+    return;
+  }
+  list.slice(0, issueCap()).forEach((it) => {
     const meta = [];
     if (it.viewsText) meta.push("조회 " + it.viewsText);
     else if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
-    if (!isTg && isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
+    if (isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
     if (it.time) meta.push(it.time);
-    if (meta.length) {
-      const f = document.createElement("div");
-      f.className = "tg-foot";
-      f.textContent = meta.join(" · ");
-      b.appendChild(f);
-    }
-    b.addEventListener("click", () => openPost(it));
-    wrap.appendChild(b);
+    const row = document.createElement("div");
+    row.className = "news-row" + (isPostRead(it.idx) ? " read" : "");
+    row.innerHTML = `<div class="news-title">${escapeHtml(it.title)}</div>` +
+      (meta.length ? `<div class="news-meta">${escapeHtml(meta.join(" · "))}</div>` : "");
+    row.addEventListener("click", () => {
+      markPostRead(it.idx);
+      row.classList.add("read");
+      openPost(it);
+    });
+    box.appendChild(row);
   });
-  box.appendChild(wrap);
-
-  if (!isTg && bodyHolders.length) {
-    const runId = ++aagagHydrateRunId;
-    const queue = bodyHolders.slice();
-    const worker = async () => {
-      while (queue.length && runId === aagagHydrateRunId && feedSource === "aagag") {
-        const job = queue.shift();
-        try {
-          const blocks = await fetchAagagPost(job.it);
-          if (runId !== aagagHydrateRunId || feedSource !== "aagag") return;
-          job.bodyBox.innerHTML = "";
-          if (blocks && blocks.length) {
-            appendFeedBlocks(job.bodyBox, blocks);
-          } else {
-            const n = document.createElement("div");
-            n.className = "tg-note";
-            n.textContent = "눌러서 원문 보기";
-            job.bodyBox.appendChild(n);
-          }
-        } catch (_) {
-          if (runId !== aagagHydrateRunId) return;
-          job.bodyBox.innerHTML = "";
-        }
-      }
-    };
-    Promise.all([worker(), worker(), worker()]);
-  }
 }
 
 async function fetchOneFeed(src) {
