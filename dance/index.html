@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0d1117" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <title>현서의 아이돌 댄스 연습실</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #f0f6fc;
+      --muted: #8b949e;
+      --accent: #ec4899;
+      --accent-2: #8b5cf6;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+    }
+    body { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.02em; }
+    .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .stamp-pill {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+      color: #f9a8d4;
+    }
+
+    .stage-grid {
+      display: grid; grid-template-columns: 1fr; gap: 12px;
+    }
+    @media (min-width: 860px) {
+      .stage-grid.with-cam { grid-template-columns: 1.35fr 1fr; align-items: start; }
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px;
+    }
+
+    .video-shell {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      background: #000; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .video-inner {
+      width: 100%; height: 100%; transition: transform 0.2s ease;
+    }
+    .video-inner.mirrored { transform: scaleX(-1); }
+    #ytPlayer, #ytPlayer iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    .mirror-tag {
+      position: absolute; top: 8px; left: 8px; z-index: 5;
+      background: rgba(236, 72, 153, 0.9); color: #fff;
+      font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px;
+      pointer-events: none;
+    }
+    .mirror-tag.hidden { display: none; }
+
+    .now-title {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin: 10px 0 8px; flex-wrap: wrap;
+    }
+    .now-title h2 { margin: 0; font-size: 16px; }
+    .now-title .sub { font-size: 12px; color: var(--muted); }
+
+    .ctrl-group {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+    }
+    button {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+    }
+    button:active { transform: scale(0.97); }
+    button.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent; color: #fff;
+    }
+    button.ok-active {
+      background: rgba(34, 197, 94, 0.18); border-color: var(--ok); color: #86efac;
+    }
+    button.warn-active {
+      background: rgba(245, 158, 11, 0.18); border-color: var(--warn); color: #fde68a;
+    }
+    .btn-sm { padding: 7px 10px; font-size: 12px; }
+    .divider {
+      height: 1px; background: var(--border); margin: 10px 0;
+    }
+
+    .loop-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted);
+    }
+    .loop-times { font-variant-numeric: tabular-nums; color: #fbcfe8; font-weight: 700; }
+
+    /* Camera Mirror */
+    .cam-card.hidden { display: none; }
+    .cam-shell {
+      position: relative; width: 100%; aspect-ratio: 4 / 3;
+      background: #05070a; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); display: grid; place-items: center;
+    }
+    #camVideo {
+      width: 100%; height: 100%; object-fit: cover;
+      transform: scaleX(-1);
+    }
+    #camVideo.unflipped { transform: scaleX(1); }
+    .cam-msg {
+      padding: 16px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.5;
+    }
+
+    /* Song List & Add */
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .section-head h3 { margin: 0; font-size: 15px; }
+    .song-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+    .song-btn {
+      width: 100%; text-align: left; padding: 10px 12px;
+      border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .song-btn.playing {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(236,72,153,0.16), rgba(139,92,246,0.16));
+    }
+    .song-info { min-width: 0; }
+    .song-name {
+      font-size: 13px; font-weight: 800; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .song-artist { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .del-song {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 4px 6px; font-size: 12px; border-radius: 6px; flex-shrink: 0;
+    }
+    .del-song:hover { background: rgba(255,255,255,0.08); color: #fda4af; }
+
+    .add-form {
+      display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px;
+    }
+    @media (min-width: 640px) {
+      .add-form { grid-template-columns: 1fr 1.4fr auto; }
+    }
+    input[type="text"] {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 13px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="brand-badge">💃</div>
+        <div>
+          <h1>현서의 아이돌 댄스 연습실</h1>
+          <p>거울모드(좌우반전) · 배속 · 구간반복 · 내 모습 카메라</p>
+        </div>
+      </div>
+      <div class="stamp-pill" id="stampTotal">⭐ 누적 연습 0회</div>
+    </header>
+
+    <div class="stage-grid" id="stageGrid">
+      <!-- Video Player Card -->
+      <section class="card">
+        <div class="video-shell">
+          <div class="mirror-tag" id="mirrorTag">🪞 거울모드 ON</div>
+          <div class="video-inner mirrored" id="videoInner">
+            <div id="ytPlayer"></div>
+          </div>
+        </div>
+
+        <div class="now-title">
+          <div>
+            <h2 id="nowSongTitle">Super Shy</h2>
+            <div class="sub" id="nowSongArtist">NewJeans (뉴진스) · Dance Practice</div>
+          </div>
+          <button id="doneTodayBtn" class="btn-sm">⭐ 오늘 연습 완료!</button>
+        </div>
+
+        <!-- Mirror & Speed & Seek -->
+        <div class="ctrl-group">
+          <button id="mirrorBtn" class="active">🪞 거울모드 ON</button>
+          <button id="camToggleBtn">📷 내 카메라 켜기</button>
+          <button id="back5Btn" class="btn-sm">⏪ -5초</button>
+          <button id="fwd5Btn" class="btn-sm">⏩ +5초</button>
+        </div>
+
+        <div class="ctrl-group" id="speedGroup">
+          <button class="speed-btn" data-rate="0.5">🐢 0.5배속</button>
+          <button class="speed-btn" data-rate="0.75">🚶 0.75배속</button>
+          <button class="speed-btn active" data-rate="1">⚡ 1.0배속</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- A-B Loop -->
+        <div class="loop-bar">
+          <div>
+            <b>🔁 구간 반복</b>
+            <span class="loop-times" id="loopStatus">전체 재생 중</span>
+          </div>
+          <div class="ctrl-group" style="margin-top:0;">
+            <button id="setABtn" class="btn-sm">A 시작</button>
+            <button id="setBBtn" class="btn-sm">B 끝</button>
+            <button id="clearLoopBtn" class="btn-sm">해제</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Camera Mirror Card -->
+      <section class="card cam-card hidden" id="camCard">
+        <div class="section-head">
+          <h3>📷 내 연습 거울</h3>
+          <div style="display:flex;gap:6px;">
+            <button id="camFlipBtn" class="btn-sm active">좌우반전</button>
+            <button id="camCloseBtn" class="btn-sm">끄기</button>
+          </div>
+        </div>
+        <div class="cam-shell">
+          <video id="camVideo" autoplay playsinline muted></video>
+          <div class="cam-msg hidden" id="camMsg">카메라를 켜는 중...</div>
+        </div>
+        <div class="hint">거울처럼 좌우 반전되어 보여요. 폰을 세워두고 위 영상과 같이 춰 보세요!</div>
+      </section>
+    </div>
+
+    <!-- Song Picker & Custom URL -->
+    <section class="card" style="margin-top:12px;">
+      <div class="section-head">
+        <h3>🎵 연습할 아이돌 안무</h3>
+        <span class="sub" style="font-size:12px;color:var(--muted);" id="songCount">7곡 준비됨</span>
+      </div>
+      <div class="song-grid" id="songGrid"></div>
+
+      <div class="divider"></div>
+      <div style="font-size:13px;font-weight:700;">➕ 유튜브 안무 영상 추가하기</div>
+      <div class="add-form">
+        <input type="text" id="newTitle" placeholder="곡 제목 (예: 에스파 Whiplash)" />
+        <input type="text" id="newUrl" placeholder="유튜브 링크 붙여넣기 (https://youtu.be/...)" />
+        <button id="addSongBtn" class="active">추가하기</button>
+      </div>
+      <div class="hint">💡 유튜브에서 <b>"아이돌 이름 곡제목 안무"</b> 또는 <b>"Dance Practice"</b> 영상을 복사해 붙여넣으면 거울모드·배속·구간반복이 바로 적용돼요! (일부 저작권 제한 영상은 유튜브에서 바로 열릴 수 있어요)</div>
+    </section>
+  </div>
+
+  <script>
+    const DEFAULT_SONGS = [
+      { id: "qsHvdRA0a6o", title: "Super Shy", artist: "NewJeans (뉴진스)" },
+      { id: "Bo2aD_I7-1U", title: "LOVE DIVE", artist: "IVE (아이브)" },
+      { id: "IMpXNQ-MLT4", title: "Next Level", artist: "aespa (에스파)" },
+      { id: "yS0nP3YlbOM", title: "Armageddon", artist: "aespa (에스파)" },
+      { id: "CN4fffh7gmk", title: "Dynamite", artist: "BTS (방탄소년단)" },
+      { id: "0xSFPome3Tc", title: "Permission to Dance", artist: "BTS (방탄소년단)" },
+      { id: "jOJbXvjZ-cQ", title: "뚜두뚜두 (DDU-DU DDU-DU)", artist: "BLACKPINK (블랙핑크)" }
+    ];
+
+    const STORAGE_SONGS = "oioeh_dance_custom_songs_v1";
+    const STORAGE_STAMPS = "oioeh_dance_stamps_v1";
+
+    const $ = id => document.getElementById(id);
+
+    let customSongs = [];
+    try { customSongs = JSON.parse(localStorage.getItem(STORAGE_SONGS) || "[]") || []; } catch (_) {}
+    let stamps = { total: 0, doneIds: {} };
+    try { stamps = JSON.parse(localStorage.getItem(STORAGE_STAMPS) || '{"total":0,"doneIds":{}}') || { total: 0, doneIds: {} }; } catch (_) {}
+
+    let allSongs = [...DEFAULT_SONGS, ...customSongs];
+    let currentSong = allSongs[0];
+    let mirrored = true;
+    let currentRate = 1;
+    let loopA = null;
+    let loopB = null;
+    let loopTimer = null;
+    let player = null;
+    let playerReady = false;
+    let camStream = null;
+
+    function fmtTime(sec) {
+      if (sec == null || isNaN(sec)) return "--:--";
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, "0")}`;
+    }
+
+    function updateStampUI() {
+      $("stampTotal").textContent = `⭐ 누적 연습 ${stamps.total || 0}회`;
+      const isDone = stamps.doneIds && stamps.doneIds[currentSong.id];
+      const btn = $("doneTodayBtn");
+      if (isDone) {
+        btn.classList.add("ok-active");
+        btn.textContent = `✅ 완료 (${isDone}회)`;
+      } else {
+        btn.classList.remove("ok-active");
+        btn.textContent = "⭐ 오늘 연습 완료!";
+      }
+    }
+
+    function renderSongs() {
+      allSongs = [...DEFAULT_SONGS, ...customSongs];
+      $("songCount").textContent = `${allSongs.length}곡 준비됨`;
+      const grid = $("songGrid");
+      grid.innerHTML = "";
+      allSongs.forEach((s, idx) => {
+        const isCustom = idx >= DEFAULT_SONGS.length;
+        const wrap = document.createElement("div");
+        wrap.className = "song-btn" + (s.id === currentSong.id ? " playing" : "");
+        wrap.style.cursor = "pointer";
+        const info = document.createElement("div");
+        info.className = "song-info";
+        info.innerHTML = `<div class="song-name">${escapeHtml(s.title)}</div><div class="song-artist">${escapeHtml(s.artist || "내 추가 영상")}</div>`;
+        wrap.appendChild(info);
+        if (isCustom) {
+          const del = document.createElement("button");
+          del.className = "del-song";
+          del.textContent = "✕";
+          del.title = "삭제";
+          del.addEventListener("click", (e) => {
+            e.stopPropagation();
+            customSongs = customSongs.filter(c => c.id !== s.id);
+            localStorage.setItem(STORAGE_SONGS, JSON.stringify(customSongs));
+            if (currentSong.id === s.id) selectSong(DEFAULT_SONGS[0]);
+            else renderSongs();
+          });
+          wrap.appendChild(del);
+        }
+        wrap.addEventListener("click", () => selectSong(s));
+        grid.appendChild(wrap);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function selectSong(song) {
+      currentSong = song;
+      $("nowSongTitle").textContent = song.title;
+      $("nowSongArtist").textContent = song.artist || "내 추가 영상";
+      clearLoop();
+      updateStampUI();
+      renderSongs();
+      if (player && playerReady) {
+        player.loadVideoById(song.id);
+        setTimeout(() => { try { player.setPlaybackRate(currentRate); } catch (_) {} }, 400);
+      }
+    }
+
+    // YouTube IFrame API
+    window.onYouTubeIframeAPIReady = function () {
+      player = new YT.Player("ytPlayer", {
+        videoId: currentSong.id,
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1
+        },
+        events: {
+          onReady: () => {
+            playerReady = true;
+            try { player.setPlaybackRate(currentRate); } catch (_) {}
+          }
+        }
+      });
+    };
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+
+    // Mirror toggle
+    $("mirrorBtn").addEventListener("click", () => {
+      mirrored = !mirrored;
+      $("videoInner").classList.toggle("mirrored", mirrored);
+      $("mirrorTag").classList.toggle("hidden", !mirrored);
+      $("mirrorBtn").classList.toggle("active", mirrored);
+      $("mirrorBtn").textContent = mirrored ? "🪞 거울모드 ON" : "🪞 거울모드 OFF";
+    });
+
+    // Speed buttons
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const rate = parseFloat(btn.dataset.rate);
+        currentRate = rate;
+        document.querySelectorAll(".speed-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (player && playerReady) {
+          try { player.setPlaybackRate(rate); } catch (_) {}
+        }
+      });
+    });
+
+    // Seek -5 / +5
+    $("back5Btn").addEventListener("click", () => {
+      if (player && playerReady) {
+        const t = player.getCurrentTime() || 0;
+        player.seekTo(Math.max(0, t - 5), true);
+      }
+    });
+    $("fwd5Btn").addEventListener("click", () => {
+      if (player && playerReady) {
+        const t = player.getCurrentTime() || 0;
+        player.seekTo(t + 5, true);
+      }
+    });
+
+    // A-B Loop
+    function updateLoopUI() {
+      if (loopA != null && loopB != null) {
+        $("loopStatus").textContent = `${fmtTime(loopA)} ~ ${fmtTime(loopB)} 반복 중`;
+        $("setABtn").classList.add("warn-active");
+        $("setBBtn").classList.add("warn-active");
+      } else if (loopA != null) {
+        $("loopStatus").textContent = `시작 ${fmtTime(loopA)} 지정됨 (B 끝을 눌러주세요)`;
+        $("setABtn").classList.add("warn-active");
+        $("setBBtn").classList.remove("warn-active");
+      } else {
+        $("loopStatus").textContent = "전체 재생 중";
+        $("setABtn").classList.remove("warn-active");
+        $("setBBtn").classList.remove("warn-active");
+      }
+    }
+
+    function clearLoop() {
+      loopA = null; loopB = null;
+      if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
+      updateLoopUI();
+    }
+
+    $("setABtn").addEventListener("click", () => {
+      if (!player || !playerReady) return;
+      loopA = player.getCurrentTime() || 0;
+      if (loopB != null && loopB <= loopA) loopB = null;
+      updateLoopUI();
+    });
+
+    $("setBBtn").addEventListener("click", () => {
+      if (!player || !playerReady) return;
+      const t = player.getCurrentTime() || 0;
+      if (loopA == null) loopA = Math.max(0, t - 10);
+      if (t <= loopA + 0.5) return;
+      loopB = t;
+      updateLoopUI();
+      if (loopTimer) clearInterval(loopTimer);
+      loopTimer = setInterval(() => {
+        if (!player || !playerReady || loopA == null || loopB == null) return;
+        const cur = player.getCurrentTime() || 0;
+        if (cur >= loopB || cur < loopA - 1) {
+          player.seekTo(loopA, true);
+        }
+      }, 250);
+    });
+
+    $("clearLoopBtn").addEventListener("click", clearLoop);
+
+    // Practice stamp
+    $("doneTodayBtn").addEventListener("click", () => {
+      stamps.total = (stamps.total || 0) + 1;
+      stamps.doneIds = stamps.doneIds || {};
+      stamps.doneIds[currentSong.id] = (stamps.doneIds[currentSong.id] || 0) + 1;
+      localStorage.setItem(STORAGE_STAMPS, JSON.stringify(stamps));
+      updateStampUI();
+    });
+
+    // Camera Mirror
+    async function openCamera() {
+      $("camCard").classList.remove("hidden");
+      $("stageGrid").classList.add("with-cam");
+      $("camToggleBtn").classList.add("active");
+      $("camToggleBtn").textContent = "📷 내 카메라 ON";
+      $("camMsg").classList.remove("hidden");
+      $("camMsg").textContent = "카메라 권한을 확인하고 있어요...";
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user" },
+          audio: false
+        });
+        $("camVideo").srcObject = camStream;
+        $("camMsg").classList.add("hidden");
+      } catch (err) {
+        $("camMsg").textContent = "카메라를 켤 수 없어요. 브라우저 설정에서 카메라 권한을 허용해 주세요!";
+      }
+    }
+
+    function closeCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      $("camVideo").srcObject = null;
+      $("camCard").classList.add("hidden");
+      $("stageGrid").classList.remove("with-cam");
+      $("camToggleBtn").classList.remove("active");
+      $("camToggleBtn").textContent = "📷 내 카메라 켜기";
+    }
+
+    $("camToggleBtn").addEventListener("click", () => {
+      if (camStream || !$("camCard").classList.contains("hidden")) closeCamera();
+      else openCamera();
+    });
+    $("camCloseBtn").addEventListener("click", closeCamera);
+    $("camFlipBtn").addEventListener("click", () => {
+      const v = $("camVideo");
+      const unflipped = v.classList.toggle("unflipped");
+      $("camFlipBtn").classList.toggle("active", !unflipped);
+      $("camFlipBtn").textContent = unflipped ? "일반방향" : "좌우반전";
+    });
+
+    // Extract YouTube ID
+    function parseYouTubeId(input) {
+      const s = String(input || "").trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+      try {
+        const u = new URL(s);
+        if (u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("/")[0];
+        if (u.searchParams.get("v")) return u.searchParams.get("v");
+        const m = u.pathname.match(/\/(shorts|embed|live)\/([a-zA-Z0-9_-]{11})/);
+        if (m) return m[2];
+      } catch (_) {}
+      return null;
+    }
+
+    $("addSongBtn").addEventListener("click", () => {
+      const title = $("newTitle").value.trim() || "내가 추가한 안무";
+      const id = parseYouTubeId($("newUrl").value);
+      if (!id) {
+        $("newUrl").focus();
+        $("newUrl").placeholder = "올바른 유튜브 주소를 넣어 주세요!";
+        return;
+      }
+      const existing = allSongs.find(s => s.id === id);
+      if (existing) {
+        selectSong(existing);
+        $("newTitle").value = ""; $("newUrl").value = "";
+        return;
+      }
+      const song = { id, title, artist: "직접 추가한 영상" };
+      customSongs.push(song);
+      localStorage.setItem(STORAGE_SONGS, JSON.stringify(customSongs));
+      $("newTitle").value = "";
+      $("newUrl").value = "";
+      selectSong(song);
+    });
+
+    renderSongs();
+    updateStampUI();
+  </script>
+</body>
+</html>
