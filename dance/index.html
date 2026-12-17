@@ -295,15 +295,7 @@
       </div>
       <div class="hint hidden" id="ytSearchStatus"></div>
       <div class="search-results hidden" id="ytSearchResults"></div>
-
-      <div class="divider"></div>
-      <div style="font-size:13px;font-weight:700;">➕ 유튜브 링크 직접 추가하기</div>
-      <div class="add-form">
-        <input type="text" id="newTitle" placeholder="곡 제목 (예: 에스파 Whiplash)" />
-        <input type="text" id="newUrl" placeholder="유튜브 링크 붙여넣기 (https://youtu.be/...)" />
-        <button id="addSongBtn" class="active">추가하기</button>
-      </div>
-      <div class="hint">💡 유튜브에서 <b>"아이돌 이름 곡제목 안무"</b> 또는 <b>"Dance Practice"</b> 영상을 복사해 붙여넣으면 거울모드·배속·구간반복이 바로 적용돼요! (일부 저작권 제한 영상은 유튜브에서 바로 열릴 수 있어요)</div>
+      <div class="hint">💡 노래 제목을 치고 검색하면 안무 연습 영상이 바로 나와요. 맘에 드는 영상을 누르면 목록에 추가됩니다!</div>
     </section>
   </div>
 
@@ -567,42 +559,6 @@
       const unflipped = v.classList.toggle("unflipped");
       $("camFlipBtn").classList.toggle("active", !unflipped);
       $("camFlipBtn").textContent = unflipped ? "일반방향" : "좌우반전";
-    });
-
-    // Extract YouTube ID
-    function parseYouTubeId(input) {
-      const s = String(input || "").trim();
-      if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
-      try {
-        const u = new URL(s);
-        if (u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("/")[0];
-        if (u.searchParams.get("v")) return u.searchParams.get("v");
-        const m = u.pathname.match(/\/(shorts|embed|live)\/([a-zA-Z0-9_-]{11})/);
-        if (m) return m[2];
-      } catch (_) {}
-      return null;
-    }
-
-    $("addSongBtn").addEventListener("click", () => {
-      const title = $("newTitle").value.trim() || "내가 추가한 안무";
-      const id = parseYouTubeId($("newUrl").value);
-      if (!id) {
-        $("newUrl").focus();
-        $("newUrl").placeholder = "올바른 유튜브 주소를 넣어 주세요!";
-        return;
-      }
-      const existing = allSongs.find(s => s.id === id);
-      if (existing) {
-        selectSong(existing);
-        $("newTitle").value = ""; $("newUrl").value = "";
-        return;
-      }
-      const song = { id, title, artist: "직접 추가한 영상" };
-      customSongs.push(song);
-      localStorage.setItem(STORAGE_SONGS, JSON.stringify(customSongs));
-      $("newTitle").value = "";
-      $("newUrl").value = "";
-      selectSong(song);
     });
 
     // YouTube Search via auth.oioeh.com
