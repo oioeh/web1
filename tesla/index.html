@@ -587,11 +587,21 @@
     background: var(--surface-2);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 13px;
-    padding: 4px 10px;
-    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    min-height: 44px;
+    min-width: 108px;
+    padding: 10px 20px;
+    border-radius: 10px;
     cursor: pointer;
     flex-shrink: 0;
+  }
+  #postModalClose {
+    width: 100%;
+    min-height: 50px;
+    font-size: 16px;
+    font-weight: 700;
+    border-radius: 12px;
   }
   .post-modal-body {
     display: block;
@@ -890,7 +900,7 @@
     </div>
     <div class="post-modal-foot" style="justify-content:space-between">
       <button type="button" class="post-modal-close" id="calAddCancel">닫기</button>
-      <button type="button" class="todo-add" id="calAddSave" style="padding:7px 16px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
+      <button type="button" class="todo-add" id="calAddSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
     </div>
   </div>
 </div>
@@ -929,7 +939,7 @@
     </div>
     <div class="post-modal-foot" style="justify-content:space-between">
       <button type="button" class="post-modal-close" id="kidAttCancel">닫기</button>
-      <button type="button" class="todo-add" id="kidAttSave" style="padding:7px 16px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
+      <button type="button" class="todo-add" id="kidAttSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
     </div>
   </div>
 </div>
