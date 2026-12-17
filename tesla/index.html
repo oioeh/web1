@@ -525,7 +525,7 @@
   .edit-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 
   /* ---------- community ---------- */
-  .news-list { display: flex; flex-direction: column; gap: 1px; max-height: 500px; overflow-y: auto; }
+  .news-list { display: flex; flex-direction: column; gap: 1px; }
   .news-row {
     display: block;
     text-decoration: none;
@@ -3272,7 +3272,7 @@ function renderIssues() {
   if (TG_CHANNELS[feedSource]) {
     const wrap = document.createElement("div");
     wrap.className = "tg-chat";
-    const msgs = list.slice(0, 20).slice().reverse();
+    const msgs = list.slice(0, 12);
     msgs.forEach((it) => {
       const b = document.createElement("div");
       b.className = "tg-bubble";
@@ -3316,7 +3316,6 @@ function renderIssues() {
       wrap.appendChild(b);
     });
     box.appendChild(wrap);
-    requestAnimationFrame(() => { box.scrollTop = box.scrollHeight; });
     return;
   }
   list.slice(0, issueCap()).forEach((it) => {
