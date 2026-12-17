@@ -750,9 +750,11 @@ function renderQuestion() {
     $("speakBtn").onclick = () => speakText(promptSpeech, promptLang);
     if (teacherVoice) {
       speakText(promptSpeech, promptLang, () => {
-        if (SpeechRec && !activeRec && !$("runBox").classList.contains("hidden")) {
-          startVoiceInput(true);
-        }
+        autoTimer = setTimeout(() => {
+          if (SpeechRec && !activeRec && !$("runBox").classList.contains("hidden")) {
+            startVoiceInput(true);
+          }
+        }, 450);
       });
     } else if (SpeechRec) {
       autoTimer = setTimeout(() => {
@@ -1071,7 +1073,11 @@ function startVoiceInput(isAuto) {
   if (activeRec) { stopMic(); return; }
   const q = sessionList[sessionIdx];
   if (!q) return;
-  try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (_) {}
+  try {
+    if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+  } catch (_) {}
   const rec = new SpeechRec();
   activeRec = rec;
   rec.lang = q.dir === "ke" ? "en-US" : "ko-KR";
