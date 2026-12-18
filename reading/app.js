@@ -1962,7 +1962,9 @@
               '<button type="button" class="btn btn-sm" id="dictSpeakBtn" style="width:auto;margin:0">🔊 발음 듣기</button>' +
             '</div>'
           : '';
-        box.innerHTML = '<div class="ai-box" style="margin-top:0">' + speakBtn + '<div class="ai-reply">' + formatReply(replyText || '') + '</div></div>';
+        var naverUrl = 'https://en.dict.naver.com/#/search?query=' + encodeURIComponent(q);
+        var naverBtn = '<div style="margin-top:10px"><a class="btn btn-sm" href="' + naverUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;width:auto;text-decoration:none">📗 네이버 사전에서 보기 ↗</a></div>';
+        box.innerHTML = '<div class="ai-box" style="margin-top:0">' + speakBtn + '<div class="ai-reply">' + formatReply(replyText || '') + '</div>' + naverBtn + '</div>';
         if ($('dictSpeakBtn')) $('dictSpeakBtn').addEventListener('click', function () { speakWord(q); });
       }).catch(function (err) {
         var box = $('dictResult');
