@@ -1,0 +1,2159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ec">
+<title>📖 중학 영어 독해 · 하루 2지문</title>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --card: #fffdf8;
+    --card-2: #f0ebe0;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #e5dfd2;
+    --accent: #2563eb;
+    --accent-2: #6366f1;
+    --accent-soft: #dbeafe;
+    --ok: #16a34a;
+    --ok-soft: #dcfce7;
+    --bad: #dc2626;
+    --bad-soft: #fee2e2;
+    --warn: #d97706;
+    --warn-soft: #fef3c7;
+    --shadow: 0 8px 24px rgba(31, 36, 48, 0.08);
+    --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+    --font-serif: Georgia, "Iowan Old Style", "Times New Roman", "Nanum Myeongjo", serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #11151d;
+    --card: #1a202c;
+    --card-2: #232b3b;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2d3748;
+    --accent: #60a5fa;
+    --accent-2: #818cf8;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, 0.14);
+    --bad: #f87171;
+    --bad-soft: rgba(248, 113, 113, 0.14);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.14);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151d;
+      --card: #1a202c;
+      --card-2: #232b3b;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2d3748;
+      --accent: #60a5fa;
+      --accent-2: #818cf8;
+      --accent-soft: rgba(96, 165, 250, 0.16);
+      --ok: #4ade80;
+      --ok-soft: rgba(74, 222, 128, 0.14);
+      --bad: #f87171;
+      --bad-soft: rgba(248, 113, 113, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+  body.no-scroll { overflow: hidden; }
+  button, select, input, textarea { font-family: inherit; }
+  .hidden { display: none !important; }
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 12px 14px calc(34px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  /* ===== top bar ===== */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .brand-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--card-2);
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+  .top-actions { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    font-size: 16px;
+    cursor: pointer;
+    display: inline-grid;
+    place-items: center;
+  }
+  .ghost-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ghost-btn.parent-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  /* ===== day bar ===== */
+  .daybar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+  }
+  .day-nav {
+    border: none;
+    background: var(--card-2);
+    color: var(--text);
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .day-nav:disabled { opacity: 0.32; cursor: default; }
+  .day-center { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .day-select {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 800;
+    border-radius: 10px;
+    padding: 6px 10px;
+    max-width: 100%;
+    text-align: center;
+    outline: none;
+  }
+  .day-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .badge-now {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .badge-review { background: var(--warn-soft); color: var(--warn); }
+  .today-row { display: flex; justify-content: center; margin-top: -4px; }
+  /* ===== toolbar ===== */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ai-btn {
+    border: none;
+    background: linear-gradient(135deg, var(--accent-2), var(--accent));
+    color: #fff;
+    border-radius: 999px;
+    padding: 10px 15px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+  }
+  .ai-btn:active { transform: scale(0.98); }
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ai-hint {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 12px;
+    padding: 9px 11px;
+    line-height: 1.45;
+  }
+  /* ===== passage tabs ===== */
+  .ptabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .ptab {
+    flex: 1 1 120px;
+    min-width: 0;
+    border: 1.5px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    border-radius: 14px;
+    padding: 9px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    text-align: center;
+  }
+  .ptab.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .ptab-name { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 4px; }
+  .ptab-title {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ptab.ai-tab { border-style: dashed; }
+  /* ===== reading card ===== */
+  .reading-card { padding: 16px 16px 18px; }
+  .meta-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--card-2);
+    color: var(--muted);
+  }
+  .pill.ai-pill { background: var(--accent-soft); color: var(--accent); }
+  .p-title {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin: 9px 0 1px;
+    line-height: 1.3;
+  }
+  .p-title-ko { font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+  .ctl-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+  .ctl-btn {
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .ctl-btn.speaking { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
+  .p-text {
+    font-family: var(--font-serif);
+    font-size: 17.5px;
+    line-height: 1.88;
+    color: var(--text);
+    margin-top: 10px;
+    overflow-wrap: break-word;
+  }
+  .p-text.fs-large { font-size: 20.5px; line-height: 1.92; }
+  .p-text p { margin: 0 0 13px; }
+  .p-text p:last-child { margin-bottom: 0; }
+  .sent {
+    cursor: pointer;
+    border-radius: 5px;
+    padding: 1px 1px;
+    transition: background 0.12s ease;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .sent:hover, .sent:focus { background: var(--accent-soft); outline: none; }
+  .sent:active { background: var(--accent-soft); }
+  .ctx-word {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--accent);
+    font-weight: 600;
+  }
+  .blank {
+    color: transparent;
+    border-bottom: 2px solid var(--accent);
+    margin: 0 3px;
+    letter-spacing: 0;
+    user-select: none;
+  }
+  /* ===== quiz ===== */
+  .card-title { font-size: 16px; font-weight: 800; margin: 0 0 2px; }
+  .q-block { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 13px; }
+  .q-head { display: flex; align-items: center; gap: 6px; }
+  .q-no { font-size: 13.5px; font-weight: 800; color: var(--accent); }
+  .q-type {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--card-2);
+    color: var(--muted);
+  }
+  .q-prompt { font-size: 15px; font-weight: 700; margin: 6px 0 10px; line-height: 1.5; }
+  .q-opts { display: flex; flex-direction: column; gap: 7px; }
+  .q-opt {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.45;
+    cursor: pointer;
+  }
+  .q-opt:disabled { cursor: default; opacity: 1; }
+  .opt-letter {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: var(--card-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-grid;
+    place-items: center;
+  }
+  .opt-text { flex: 1; min-width: 0; }
+  .opt-mark { font-weight: 800; font-size: 15px; }
+  .opt-mark.ok { color: var(--ok); }
+  .opt-mark.bad { color: var(--bad); }
+  .q-opt.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+  .q-opt.is-selected .opt-letter { background: var(--accent); color: #fff; }
+  .q-opt.is-correct { border-color: var(--ok); background: var(--ok-soft); }
+  .q-opt.is-correct .opt-letter { background: var(--ok); color: #fff; }
+  .q-opt.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
+  .q-opt.is-wrong .opt-letter { background: var(--bad); color: #fff; }
+  .q-feedback {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+  .q-feedback.ok { background: var(--ok-soft); border: 1px solid rgba(22, 163, 74, 0.32); }
+  .q-feedback.bad { background: var(--bad-soft); border: 1px solid rgba(220, 38, 38, 0.32); }
+  .fb-head { font-weight: 800; margin-bottom: 3px; }
+  .ai-coach-btn {
+    margin-top: 9px;
+    width: 100%;
+    border: 1px solid var(--accent);
+    background: var(--card);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .grade-bar { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .btn {
+    border: none;
+    border-radius: 14px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--text);
+    background: var(--card-2);
+  }
+  .btn:active { transform: scale(0.99); }
+  .btn:disabled { opacity: 0.42; cursor: default; transform: none; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ai { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: #fff; }
+  .btn-ghost { background: var(--card-2); color: var(--text); }
+  .grade-hint { font-size: 12px; color: var(--muted); text-align: center; font-weight: 600; }
+  .score-box {
+    background: var(--card-2);
+    border-radius: 14px;
+    padding: 12px;
+    text-align: center;
+  }
+  .score-box.allok { background: var(--ok-soft); }
+  .score-big { font-size: 24px; font-weight: 800; }
+  .score-msg { font-size: 13px; color: var(--muted); font-weight: 600; margin: 2px 0 10px; }
+  .score-box .btn { padding: 10px 12px; font-size: 13.5px; }
+  /* ===== summary ===== */
+  .textarea {
+    width: 100%;
+    min-height: 62px;
+    margin-top: 9px;
+    padding: 11px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14.5px;
+    line-height: 1.5;
+    resize: vertical;
+    outline: none;
+  }
+  .textarea:focus { border-color: var(--accent); }
+  .summary-card .btn { margin-top: 8px; }
+  .sum-feedback {
+    margin-top: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .sum-loading { display: flex; align-items: center; gap: 8px; color: var(--muted); font-weight: 600; font-size: 13px; }
+  /* ===== AI reply formatting ===== */
+  .ai-reply { font-size: 14.5px; line-height: 1.68; overflow-wrap: break-word; }
+  .ai-reply .ai-h { font-weight: 800; margin: 11px 0 4px; font-size: 14.5px; }
+  .ai-reply .ai-p { margin: 3px 0; }
+  .ai-reply .ai-li { margin: 2px 0 2px 2px; }
+  .ai-reply code {
+    background: var(--card-2);
+    border-radius: 5px;
+    padding: 1px 5px;
+    font-size: 0.92em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .ai-loading { display: flex; align-items: center; gap: 10px; padding: 18px 4px; color: var(--muted); font-size: 14px; font-weight: 600; }
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2.5px solid var(--card-2);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ai-error { text-align: center; padding: 14px 6px; font-size: 14.5px; line-height: 1.55; }
+  .ai-error-ic { font-size: 28px; margin-bottom: 6px; }
+  /* ===== overlays ===== */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 20, 30, 0.52);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 100;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+  }
+  .overlay.center { align-items: center; padding: 16px; }
+  .sheet {
+    width: 100%;
+    max-width: 720px;
+    max-height: 86vh;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(26px); opacity: 0.6; } to { transform: none; opacity: 1; } }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 13px 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sheet-title { font-weight: 800; font-size: 16px; }
+  .sheet-close {
+    border: none;
+    background: var(--card-2);
+    color: var(--text);
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sheet-body { padding: 14px 16px 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .modal {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    color: var(--text);
+    border-radius: 20px;
+    padding: 18px 16px 16px;
+    box-shadow: var(--shadow);
+    animation: pop 0.18s ease;
+  }
+  @keyframes pop { from { transform: scale(0.96); opacity: 0.6; } to { transform: none; opacity: 1; } }
+  .modal-title { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
+  .gate-q { font-size: 26px; font-weight: 800; text-align: center; margin: 14px 0 10px; letter-spacing: 0.5px; }
+  .input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 16px;
+    font-weight: 600;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+  .input:focus { border-color: var(--accent); }
+  .gate-err { color: var(--bad); font-size: 12.5px; font-weight: 700; margin-top: 8px; text-align: center; line-height: 1.45; }
+  .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .shake { animation: shake 0.3s ease; }
+  @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .label { font-size: 12px; font-weight: 700; color: var(--muted); margin: 10px 0 6px; display: block; }
+  .hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; line-height: 1.5; }
+  .gen-loading { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--muted); font-weight: 600; padding: 4px 0 0; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: rgba(31, 36, 48, 0.95);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 200;
+    max-width: 90vw;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+  /* ===== parent view ===== */
+  .parent-head .hint { margin-top: 6px; }
+  .p-controls { display: flex; align-items: center; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .p-controls .day-select { flex: 1; min-width: 0; text-align: left; }
+  .p-head-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .pday-heading {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 14px 2px 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .pday-heading .pday-date { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .pday-heading .pday-count { font-size: 11px; color: var(--muted); font-weight: 600; background: var(--card-2); padding: 2px 7px; border-radius: 999px; }
+  .p-detail {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 15px;
+    box-shadow: var(--shadow);
+    margin-bottom: 13px;
+  }
+  .pd-head .meta-row { margin-bottom: 2px; }
+  .pd-title { font-size: 19px; font-weight: 800; margin: 7px 0 1px; line-height: 1.3; }
+  .pd-title-ko { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .pd-sec { margin-top: 13px; padding-top: 11px; border-top: 1px dashed var(--border); }
+  .pd-sec-title { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+  .pstatus { border-radius: 12px; padding: 10px 12px; background: var(--card-2); font-size: 13px; line-height: 1.5; }
+  .pstatus.allok { background: var(--ok-soft); }
+  .pstatus.empty { color: var(--muted); font-weight: 600; }
+  .pstatus-score { font-weight: 800; font-size: 14.5px; }
+  .pstatus-when { font-weight: 600; font-size: 11.5px; color: var(--muted); margin-left: 6px; }
+  .pst-row { margin-top: 4px; }
+  .pst-no { font-weight: 800; }
+  .ok-t { color: var(--ok); font-weight: 800; }
+  .bad-t { color: var(--bad); font-weight: 800; }
+  .pst-detail { display: block; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .psum-box { margin-top: 8px; padding: 8px 10px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; font-size: 12.5px; line-height: 1.5; }
+  .psum-box b { font-size: 12px; color: var(--muted); display: block; margin-bottom: 2px; }
+  .trans-p { font-size: 14px; line-height: 1.75; margin: 0 0 10px; }
+  .trans-p:last-child { margin-bottom: 0; }
+  .voc-item {
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .voc-item:last-child { margin-bottom: 0; }
+  .voc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 14px; }
+  .voc-word { font-weight: 800; }
+  .voc-pos { font-size: 11px; font-weight: 700; background: var(--card-2); color: var(--muted); padding: 1px 6px; border-radius: 999px; }
+  .voc-mean { font-weight: 700; }
+  .voc-tip { font-size: 12.5px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+  .gra-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 8px;
+  }
+  .gra-card:last-child { margin-bottom: 0; }
+  .gra-point { font-weight: 800; font-size: 14px; }
+  .gra-quote {
+    margin: 8px 0;
+    padding: 8px 10px;
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    font-family: var(--font-serif);
+    font-size: 14.5px;
+    line-height: 1.5;
+  }
+  .gra-explain { font-size: 13.5px; line-height: 1.6; }
+  .gra-tip {
+    margin-top: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .gra-tip b { display: block; font-size: 11.5px; color: var(--warn); margin-bottom: 2px; }
+  .pq {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 12px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .pq:last-child { margin-bottom: 0; }
+  .pq-head { display: flex; gap: 6px; align-items: center; font-weight: 800; font-size: 13px; flex-wrap: wrap; }
+  .pq-prompt { font-weight: 700; font-size: 13.5px; margin: 4px 0 6px; line-height: 1.5; }
+  .pq-opt { font-size: 13px; padding: 2px 0 2px 3px; line-height: 1.45; }
+  .pq-opt.correct { color: var(--ok); font-weight: 800; }
+  .pq-opt.student-wrong { color: var(--bad); font-weight: 700; }
+  .pq-meta { margin-top: 6px; font-size: 12.5px; line-height: 1.55; }
+  .pq-meta-label { color: var(--muted); font-weight: 800; font-size: 11px; display: block; margin-top: 6px; }
+  .pq-evidence {
+    font-family: var(--font-serif);
+    font-size: 13px;
+    background: var(--card);
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .pq-tip {
+    background: var(--card);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    padding: 6px 8px;
+  }
+  .p-ai-heading {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent);
+    margin: 16px 2px 8px;
+  }
+  details.pday {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  details.pday > summary {
+    padding: 12px 14px;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 13.5px;
+    line-height: 1.45;
+    list-style: none;
+  }
+  details.pday > summary::-webkit-details-marker { display: none; }
+  details.pday > summary::after {
+    content: "▾";
+    float: right;
+    color: var(--muted);
+    font-size: 12px;
+    margin-left: 6px;
+  }
+  details.pday[open] > summary::after { content: "▴"; }
+  .pday-no { font-weight: 800; color: var(--accent); }
+  .pday-date { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .pday-titles { display: block; color: var(--muted); font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .pday-body { padding: 0 10px 10px; }
+  .pday-body .pday-heading { display: none; }
+  .parent-empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 24px 10px; }
+  @media (max-width: 380px) {
+    .brand { font-size: 18px; }
+    .p-title { font-size: 19px; }
+    .gate-q { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">📖 중학 영어 독해 <span class="brand-badge" id="brandBadge">하루 2지문 · 30일</span></div>
+    <div class="top-actions">
+      <button id="themeBtn" class="icon-btn" type="button" title="화면 모드 (자동/라이트/다크)" aria-label="화면 모드 전환">🌓</button>
+      <button id="viewToggleBtn" class="ghost-btn" type="button">👩‍🏫 보호자용</button>
+    </div>
+  </header>
+
+  <!-- ============ STUDENT VIEW ============ -->
+  <main id="studentView">
+    <section class="daybar card">
+      <button id="prevDayBtn" class="day-nav" type="button" aria-label="이전 날">‹</button>
+      <div class="day-center">
+        <select id="daySelect" class="day-select" aria-label="날짜·일차 선택"></select>
+        <div id="daySub" class="day-sub"></div>
+      </div>
+      <button id="nextDayBtn" class="day-nav" type="button" aria-label="다음 날">›</button>
+    </section>
+    <div id="todayJumpRow" class="today-row hidden">
+      <button id="todayBtn" class="chip-btn" type="button">📅 오늘의 지문으로 돌아가기</button>
+    </div>
+
+    <section class="toolbar">
+      <button id="aiGenBtn" class="ai-btn" type="button">✨ AI 새 지문 만들기</button>
+      <button id="fontBtn" class="chip-btn" type="button">글자 보통</button>
+    </section>
+    <div class="ai-hint">💡 모르는 문장을 누르면 AI 선생님이 끊어 읽기와 문법을 알려줘요</div>
+
+    <nav id="passageTabs" class="ptabs" aria-label="지문 선택"></nav>
+    <div id="passageArea"></div>
+  </main>
+
+  <!-- ============ PARENT VIEW ============ -->
+  <main id="parentView" class="hidden">
+    <section class="parent-head card">
+      <div class="card-title">👩‍🏫 보호자용 지도 해설</div>
+      <p class="hint">지문별 전체 한국어 해석, 핵심 단어·숙어, 꼭 짚어 줄 문법 포인트, 문항별 정답·단서 문장·오답 지도 팁을 볼 수 있어요.</p>
+      <div class="p-controls">
+        <button id="pPrevDayBtn" class="day-nav" type="button" aria-label="이전 일차">‹</button>
+        <select id="pDaySelect" class="day-select" aria-label="일차 선택"></select>
+        <button id="pNextDayBtn" class="day-nav" type="button" aria-label="다음 일차">›</button>
+      </div>
+      <div class="p-head-actions">
+        <button id="backToStudentBtn" class="chip-btn" type="button">📖 학생용으로 돌아가기</button>
+      </div>
+    </section>
+    <div id="parentArea"></div>
+  </main>
+</div>
+
+<!-- AI bottom sheet -->
+<div id="sheetOverlay" class="overlay hidden" role="presentation">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <div id="sheetTitle" class="sheet-title">🤖 AI 선생님</div>
+      <button id="sheetCloseBtn" class="sheet-close" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div id="sheetBody" class="sheet-body"></div>
+  </div>
+</div>
+
+<!-- Parent gate modal -->
+<div id="gateOverlay" class="overlay center hidden" role="presentation">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div id="gateTitle" class="modal-title">👩‍🏫 보호자 확인</div>
+    <p class="hint">학생이 실수로 들어가지 않도록 간단한 문제를 풀어 주세요.</p>
+    <div id="gateQuestion" class="gate-q"></div>
+    <input id="gateAnswer" class="input" type="number" inputmode="numeric" placeholder="답을 입력하세요" autocomplete="off">
+    <div id="gateError" class="gate-err hidden"></div>
+    <div class="modal-actions">
+      <button id="gateCancelBtn" class="btn btn-ghost" type="button">취소</button>
+      <button id="gateOkBtn" class="btn btn-primary" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI generate modal -->
+<div id="genOverlay" class="overlay center hidden" role="presentation">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="genTitle">
+    <div id="genTitle" class="modal-title">✨ AI 맞춤 새 지문 만들기</div>
+    <p class="hint">주제와 난이도를 고르면 AI가 중학생 수준의 새 지문(해석·단어·문법·문제 3개)을 만들어 줘요.</p>
+    <label class="label" for="genTopicSelect">주제</label>
+    <select id="genTopicSelect" class="input"></select>
+    <input id="genTopicInput" class="input hidden" type="text" maxlength="40" placeholder="예: 우주 탐사, 반려동물, 환경 보호" style="margin-top:6px">
+    <label class="label">난이도</label>
+    <div class="seg" id="genLevelSeg">
+      <button class="chip active" type="button" data-level="A2">A2 · 중1~2</button>
+      <button class="chip" type="button" data-level="B1">B1 · 중2~3</button>
+    </div>
+    <div id="genError" class="gate-err hidden"></div>
+    <div id="genLoading" class="gen-loading hidden"><span class="spinner"></span><span>AI가 지문을 쓰고 있어요… 20~40초 정도 걸릴 수 있어요.</span></div>
+    <div class="modal-actions">
+      <button id="genCancelBtn" class="btn btn-ghost" type="button">취소</button>
+      <button id="genOkBtn" class="btn btn-primary" type="button">지문 만들기</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script src="passages.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   *  oioeh.com/reading/  ·  중학 영어 독해 (하루 2지문 자동 공개)
+   *  - passages.js: 60개 내장 지문 (30일치)
+   *  - AI 기능: https://auth.oioeh.com/reading/ask (Gemini)
+   *      explain_sentence / explain_wrong / summary_feedback / generate_passage
+   * ============================================================ */
+
+  var STORAGE_KEY = 'oioeh_reading_v1';
+  var AI_STORAGE_KEY = 'oioeh_reading_ai_v1';
+  var PARENT_SESSION_KEY = 'oioeh_reading_parent_auth';
+  var START_Y = 2026, START_M = 11, START_D = 18; // 2026-12-18 (KST) = 1일차
+  var TOTAL_DAYS = 30;
+  var READING_API = 'https://auth.oioeh.com/reading/ask';
+  var KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  var AI_TIMEOUT_MS = 120000;
+
+  var PASSAGES = (window.READING_PASSAGES || []).slice().sort(function (a, b) { return a.id - b.id; });
+  var TYPE_LABELS = {
+    main: '주제·제목·목적',
+    detail: '내용 파악',
+    vocab: '어휘',
+    blank: '빈칸 추론',
+    inference: '추론'
+  };
+
+  /* ---------- tiny helpers ---------- */
+  function $(id) { return document.getElementById(id); }
+  function sameId(a, b) { return a !== null && a !== undefined && b !== null && b !== undefined && String(a) === String(b); }
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function stripMarkup(t) { return String(t === null || t === undefined ? '' : t).replace(/\{\{(.+?)\}\}/g, '$1'); }
+  function speechText(t) {
+    return stripMarkup(t)
+      .replace(/\n+/g, '. ')
+      .replace(/_{2,}/g, ' blank ')
+      .replace(/\.\s*\./g, '.')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function countWords(text) {
+    var s = stripMarkup(text).replace(/_+/g, ' ');
+    var toks = s.split(/\s+/).filter(function (x) { return /[A-Za-z0-9]/.test(x); });
+    return toks.length;
+  }
+  function markupToHtml(s) {
+    var h = esc(s);
+    h = h.replace(/\{\{(.+?)\}\}/g, '<span class="ctx-word">$1</span>');
+    h = h.replace(/_____/g, '<span class="blank" aria-label="빈칸">_____</span>');
+    return h;
+  }
+  function typeLabel(t) { return TYPE_LABELS[t] || '문항'; }
+
+  function splitSentences(raw) {
+    var t = String(raw === null || raw === undefined ? '' : raw);
+    t = t.replace(/\b(U\.S\.|St\.|Mr\.|Mrs\.|Ms\.|Dr\.)/g, function (m) { return m.replace(/\./g, '\u0001'); });
+    t = t.replace(/(\d)\.(\d)/g, '$1\u0001$2');
+    var parts = t.match(/[^.!?]+(?:[.!?]+["'”’)\]]*|$)/g) || [t];
+    return parts.map(function (s) { return s.replace(/\u0001/g, '.').trim(); }).filter(function (s) { return s.length > 0; });
+  }
+
+  var currentSentences = [];
+  function renderPassageTextHtml(text, clickable) {
+    var paras = String(text || '').split(/\n\n/);
+    var flat = [];
+    var html = '';
+    paras.forEach(function (para) {
+      var sents = splitSentences(para);
+      var inner = '';
+      sents.forEach(function (raw) {
+        if (clickable) {
+          var idx = flat.length;
+          flat.push(stripMarkup(raw).trim());
+          inner += '<span class="sent" role="button" tabindex="0" data-sent="' + idx + '">' + markupToHtml(raw) + '</span> ';
+        } else {
+          inner += markupToHtml(raw) + ' ';
+        }
+      });
+      html += '<p>' + inner.trim() + '</p>';
+    });
+    if (clickable) currentSentences = flat;
+    return html;
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg, ms) {
+    var el = $('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.add('hidden'); }, ms || 2400);
+  }
+
+  /* ---------- storage ---------- */
+  function defaultStore() {
+    return { answers: {}, prefs: { fontSize: 'normal', rate: 1, theme: 'auto' }, summaries: {} };
+  }
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var base = defaultStore();
+      if (!raw) return base;
+      var obj = JSON.parse(raw);
+      if (obj && typeof obj === 'object') {
+        if (obj.answers && typeof obj.answers === 'object') base.answers = obj.answers;
+        if (obj.summaries && typeof obj.summaries === 'object') base.summaries = obj.summaries;
+        if (obj.prefs && typeof obj.prefs === 'object') {
+          if (obj.prefs.fontSize === 'large') base.prefs.fontSize = 'large';
+          if (obj.prefs.rate === 0.85 || obj.prefs.rate === 1) base.prefs.rate = obj.prefs.rate;
+          if (obj.prefs.theme === 'auto' || obj.prefs.theme === 'light' || obj.prefs.theme === 'dark') base.prefs.theme = obj.prefs.theme;
+        }
+      }
+      return base;
+    } catch (e) { return defaultStore(); }
+  }
+  var store = loadStore();
+  function saveStore() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } }
+
+  function loadAiPassages() {
+    try {
+      var raw = localStorage.getItem(AI_STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (p) { return p && typeof p === 'object' && p.id && Array.isArray(p.questions) && p.text; });
+    } catch (e) { return []; }
+  }
+  var aiPassages = loadAiPassages();
+  function saveAiPassages() { try { localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(aiPassages)); } catch (e) { /* ignore */ } }
+
+  /* ---------- KST day math ---------- */
+  function kstDateParts(now) {
+    var t = new Date((now ? now.getTime() : Date.now()) + KST_OFFSET_MS);
+    return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+  }
+  function kstRawDayNumber(now) {
+    var p = kstDateParts(now);
+    var todayUTC = Date.UTC(p.y, p.m - 1, p.d);
+    var startUTC = Date.UTC(START_Y, START_M, START_D);
+    return Math.floor((todayUTC - startUTC) / 86400000) + 1;
+  }
+  function computeTimeState(now) {
+    var rawDay = kstRawDayNumber(now);
+    var afterCycle = rawDay > TOTAL_DAYS;
+    var maxUnlockedDay = Math.min(Math.max(rawDay, 1), TOTAL_DAYS);
+    var todayDay;
+    if (rawDay < 1) todayDay = 1;
+    else if (afterCycle) todayDay = ((rawDay - 1) % TOTAL_DAYS) + 1;
+    else todayDay = rawDay;
+    return { rawDay: rawDay, afterCycle: afterCycle, maxUnlockedDay: maxUnlockedDay, todayDay: todayDay };
+  }
+  function dateForDay(day) {
+    var dt = new Date(Date.UTC(START_Y, START_M, START_D + (day - 1)));
+    return {
+      y: dt.getUTCFullYear(),
+      m: dt.getUTCMonth() + 1,
+      d: dt.getUTCDate(),
+      wd: '일월화수목금토'.charAt(dt.getUTCDay())
+    };
+  }
+  function fmtShortTime(iso) {
+    try {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return new Intl.DateTimeFormat('ko-KR', {
+        timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      }).format(d);
+    } catch (e) { return ''; }
+  }
+
+  /* ---------- passage lists ---------- */
+  function builtinPassagesForDay(day) {
+    return PASSAGES.filter(function (p) { return p.day === day; }).sort(function (a, b) { return a.slot - b.slot; });
+  }
+  function aiPassagesForDay(day) {
+    return aiPassages.filter(function (p) { return Number(p.day) === day; }).slice().sort(function (a, b) {
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+  }
+  function passagesForDay(day) { return builtinPassagesForDay(day).concat(aiPassagesForDay(day)); }
+  function passageDisplayName(p, dayList) {
+    if (p.aiGenerated) {
+      var idx = dayList.filter(function (x) { return x.aiGenerated; }).map(function (x) { return String(x.id); }).indexOf(String(p.id));
+      return '✨ AI 지문 ' + (idx + 1);
+    }
+    return '지문 ' + p.slot;
+  }
+  function isDone(pid) {
+    var rec = store.answers[String(pid)];
+    return !!(rec && rec.done);
+  }
+
+  /* ---------- global state ---------- */
+  var state = {
+    view: 'student',
+    time: computeTimeState(),
+    lastRawDay: 0,
+    studentDay: 1,
+    parentDay: 1,
+    selectedPassageId: null,
+    draft: {},
+    summaryDraft: {}
+  };
+  state.lastRawDay = state.time.rawDay;
+  state.studentDay = state.time.todayDay;
+  state.parentDay = state.time.todayDay;
+
+  (function initViewFromUrl() {
+    try {
+      var params = new URLSearchParams(location.search);
+      if (params.get('parent') === '1') {
+        try { sessionStorage.setItem(PARENT_SESSION_KEY, '1'); } catch (e) { /* ignore */ }
+        state.view = 'parent';
+        return;
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (sessionStorage.getItem(PARENT_SESSION_KEY) === '1') state.view = 'parent';
+    } catch (e) { /* ignore */ }
+  })();
+
+  /* ---------- theme ---------- */
+  function applyTheme() {
+    var t = store.prefs.theme;
+    if (t === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t);
+    var btn = $('themeBtn');
+    if (btn) btn.textContent = t === 'auto' ? '🌓' : (t === 'dark' ? '🌙' : '☀️');
+    var dark = t === 'dark' || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#11151d' : '#f6f3ec');
+  }
+
+  /* ---------- AI reply formatting ---------- */
+  function formatReply(raw) {
+    var t = String(raw === null || raw === undefined ? '' : raw).replace(/\r\n/g, '\n').trim();
+    t = esc(t);
+    t = t.replace(/```[a-zA-Z]*\n?([\s\S]*?)```/g, '$1');
+    t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+    var lines = t.split('\n');
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var s = lines[i].trim();
+      if (!s) { out.push(''); continue; }
+      if (/^#{1,4}\s+/.test(s)) { out.push('<div class="ai-h">' + s.replace(/^#{1,4}\s+/, '') + '</div>'); continue; }
+      if (/^([•\-*])\s+/.test(s)) { out.push('<div class="ai-li">' + s.replace(/^([•\-*])\s+/, '• ') + '</div>'); continue; }
+      out.push('<div class="ai-p">' + s + '</div>');
+    }
+    return out.join('');
+  }
+
+  /* ---------- API ---------- */
+  function extractReply(data) {
+    if (!data) return '';
+    if (typeof data === 'string') return data;
+    var r = data.reply !== null && data.reply !== undefined ? data.reply : (data.text !== null && data.text !== undefined ? data.text : data.message);
+    return r === null || r === undefined ? '' : String(r);
+  }
+  function friendlyAiError(err) {
+    var name = err && err.name ? String(err.name) : '';
+    var msg = err && err.message ? String(err.message) : '';
+    if (name === 'AbortError' || /abort/i.test(msg)) return '응답이 너무 늦어요. 잠시 후 다시 시도해 주세요.';
+    if (/HTTP 429/.test(msg)) return '지금 AI 선생님이 바빠요. 잠시 후 다시 시도해 주세요.';
+    if (name === 'TypeError' || /Failed to fetch|NetworkError|Load failed|fetch/i.test(msg)) {
+      return 'AI 선생님과 연결이 안 돼요. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.';
+    }
+    return 'AI 선생님이 지금 대답하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
+  function askReading(payload) {
+    return new Promise(function (resolve, reject) {
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } } }, AI_TIMEOUT_MS);
+      fetch(READING_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) {
+          var e = new Error('HTTP ' + res.status);
+          e.status = res.status;
+          throw e;
+        }
+        return res.json();
+      }).then(function (data) {
+        if (data && data.ok === false) throw new Error(data.error || 'api error');
+        resolve(data || {});
+      }).catch(function (err) {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+
+  /* ---------- AI bottom sheet ---------- */
+  var aiCache = new Map();
+  var sheetRetry = null;
+
+  function openSheet(title, bodyHtml) {
+    $('sheetTitle').textContent = title;
+    var body = $('sheetBody');
+    body.innerHTML = bodyHtml;
+    body.scrollTop = 0;
+    $('sheetOverlay').classList.remove('hidden');
+    document.body.classList.add('no-scroll');
+  }
+  function closeSheet() {
+    $('sheetOverlay').classList.add('hidden');
+    document.body.classList.remove('no-scroll');
+    sheetRetry = null;
+  }
+  function showSheetLoading(title, text) {
+    openSheet(title, '<div class="ai-loading"><span class="spinner"></span><span>' + esc(text || 'AI 선생님이 생각하고 있어요…') + '</span></div>');
+  }
+  function showSheetError(msg, retry) {
+    sheetRetry = retry || null;
+    $('sheetBody').innerHTML = '<div class="ai-error"><div class="ai-error-ic">😥</div><div>' + esc(msg) + '</div>' +
+      '<button type="button" class="btn btn-ghost" id="sheetRetryBtn" style="margin-top:12px">🔄 다시 시도</button></div>';
+  }
+  function runAi(opts) {
+    var title = opts.title;
+    if (opts.cacheKey && aiCache.has(opts.cacheKey)) {
+      openSheet(title, '<div class="ai-reply">' + formatReply(aiCache.get(opts.cacheKey)) + '</div>');
+      return;
+    }
+    showSheetLoading(title, opts.loadingText);
+    askReading(opts.payload).then(function (data) {
+      var reply = extractReply(data).trim();
+      if (!reply) throw new Error('empty reply');
+      if (opts.cacheKey) aiCache.set(opts.cacheKey, reply);
+      openSheet(title, '<div class="ai-reply">' + formatReply(reply) + '</div>');
+    }).catch(function (err) {
+      showSheetError(friendlyAiError(err), function () { runAi(opts); });
+    });
+  }
+
+  function explainSentence(p, idx) {
+    var sent = currentSentences[idx];
+    if (!sent) return;
+    runAi({
+      title: '💡 AI 문장 해설',
+      payload: { mode: 'explain_sentence', sentence: sent, passageText: stripMarkup(p.text) },
+      loadingText: '문장을 끊어 읽고 문법을 정리하고 있어요…',
+      cacheKey: 'sent:' + p.id + ':' + idx
+    });
+  }
+  function explainWrong(p, qi) {
+    var rec = store.answers[String(p.id)];
+    var q = (p.questions || [])[qi];
+    if (!rec || !rec.done || !q) return;
+    var userChoice = rec.answers ? rec.answers[qi] : null;
+    if (userChoice === null || userChoice === undefined) return;
+    runAi({
+      title: '🤖 AI 오답 코칭',
+      payload: {
+        mode: 'explain_wrong',
+        passageText: stripMarkup(p.text),
+        question: q.prompt,
+        options: q.options,
+        userChoice: userChoice,
+        correctIndex: q.answer
+      },
+      loadingText: '왜 틀렸는지 차근차근 짚어 주고 있어요…',
+      cacheKey: 'wrong:' + p.id + ':' + qi + ':' + userChoice
+    });
+  }
+
+  /* ---------- speech synthesis ---------- */
+  var speechState = { speaking: false, passageId: null };
+
+  function updateSpeechButtons() {
+    var b = $('speakBtn');
+    if (!b) return;
+    var cur = getCurrentStudentPassage();
+    var speaking = !!(speechState.speaking && cur && sameId(speechState.passageId, cur.id));
+    b.textContent = speaking ? '⏹ 듣기 멈추기' : '🔊 지문 듣기';
+    b.classList.toggle('speaking', speaking);
+  }
+  function stopSpeech() {
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    }
+    speechState.speaking = false;
+    speechState.passageId = null;
+    updateSpeechButtons();
+  }
+  function speakPassage(p) {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      toast('이 브라우저에서는 지문 듣기를 지원하지 않아요.');
+      return;
+    }
+    var synth = window.speechSynthesis;
+    if (speechState.speaking && sameId(speechState.passageId, p.id)) { stopSpeech(); return; }
+    try { synth.cancel(); } catch (e) { /* ignore */ }
+    var u = new SpeechSynthesisUtterance(speechText(p.text));
+    u.lang = 'en-US';
+    u.rate = store.prefs.rate === 0.85 ? 0.85 : 1.0;
+    try {
+      var voices = synth.getVoices() || [];
+      var enUS = voices.filter(function (x) { return x.lang === 'en-US' || x.lang === 'en_US'; });
+      var v = null;
+      for (var i = 0; i < enUS.length; i++) {
+        if (/Samantha|Ava|Allison|Alex|Google US English|Aria|Jenny/i.test(enUS[i].name || '')) { v = enUS[i]; break; }
+      }
+      if (!v && enUS.length) v = enUS[0];
+      if (!v) {
+        for (var j = 0; j < voices.length; j++) {
+          if (voices[j].lang && voices[j].lang.indexOf('en') === 0) { v = voices[j]; break; }
+        }
+      }
+      if (v) u.voice = v;
+    } catch (e) { /* ignore */ }
+    var pid = p.id;
+    u.onend = function () {
+      if (sameId(speechState.passageId, pid)) { speechState.speaking = false; speechState.passageId = null; updateSpeechButtons(); }
+    };
+    u.onerror = function () {
+      if (sameId(speechState.passageId, pid)) { speechState.speaking = false; speechState.passageId = null; updateSpeechButtons(); }
+    };
+    speechState.speaking = true;
+    speechState.passageId = pid;
+    try { synth.speak(u); } catch (e) {
+      speechState.speaking = false;
+      speechState.passageId = null;
+      toast('지문 듣기를 시작하지 못했어요.');
+    }
+    updateSpeechButtons();
+  }
+  function toggleRate() {
+    store.prefs.rate = store.prefs.rate === 0.85 ? 1 : 0.85;
+    saveStore();
+    var p = getCurrentStudentPassage();
+    var wasSpeaking = !!(speechState.speaking && p && sameId(speechState.passageId, p.id));
+    if (wasSpeaking) stopSpeech();
+    var rb = $('rateBtn');
+    if (rb) rb.textContent = '속도 ' + (store.prefs.rate === 0.85 ? '0.85x' : '1.0x');
+    if (wasSpeaking && p) speakPassage(p);
+    toast('듣기 속도: ' + (store.prefs.rate === 0.85 ? '0.85x (천천히)' : '1.0x (보통)'), 1400);
+  }
+  function toggleFont() {
+    store.prefs.fontSize = store.prefs.fontSize === 'large' ? 'normal' : 'large';
+    saveStore();
+    renderStudent();
+  }
+
+  /* ---------- student render ---------- */
+  function getCurrentStudentPassage() {
+    var dayList = passagesForDay(state.studentDay);
+    var cur = null;
+    for (var i = 0; i < dayList.length; i++) {
+      if (sameId(dayList[i].id, state.selectedPassageId)) { cur = dayList[i]; break; }
+    }
+    if (!cur && dayList.length) cur = dayList[0];
+    return cur || null;
+  }
+
+  function studentPassageHtml(p, dayList) {
+    var wc = countWords(p.text);
+    var rec = store.answers[String(p.id)];
+    var graded = !!(rec && rec.done);
+    var answers = graded ? (rec.answers || []) : (state.draft[String(p.id)] || [null, null, null]);
+    var name = passageDisplayName(p, dayList);
+    var fsClass = store.prefs.fontSize === 'large' ? ' fs-large' : '';
+    var qs = p.questions || [];
+    var textHtml = renderPassageTextHtml(p.text, true);
+    var rate = store.prefs.rate === 0.85 ? '0.85x' : '1.0x';
+    var html = '';
+
+    html += '<section class="card reading-card">';
+    html += '<div class="meta-row"><span class="pill">' + esc(name) + '</span><span class="pill">' + esc(p.topic || '') + '</span><span class="pill">' + esc(p.level || '') + '</span><span class="pill">' + wc + '단어</span>' + (p.aiGenerated ? '<span class="pill ai-pill">✨ AI 생성</span>' : '') + '</div>';
+    html += '<h1 class="p-title">' + esc(p.title || '') + '</h1>';
+    if (p.titleKo) html += '<div class="p-title-ko">' + esc(p.titleKo) + '</div>';
+    html += '<div class="ctl-row">';
+    html += '<button type="button" class="ctl-btn" id="speakBtn">🔊 지문 듣기</button>';
+    html += '<button type="button" class="ctl-btn" id="rateBtn">속도 ' + rate + '</button>';
+    html += '<button type="button" class="ctl-btn" id="fontToggleBtn">' + (store.prefs.fontSize === 'large' ? '🔤 글자 크게 ✓' : '🔤 글자 크게') + '</button>';
+    html += '</div>';
+    html += '<div class="p-text' + fsClass + '" id="passageText" lang="en">' + textHtml + '</div>';
+    html += '</section>';
+
+    /* quiz */
+    html += '<section class="card quiz-card" style="margin-top:10px">';
+    html += '<div class="card-title">확인 문제 <span style="color:var(--muted);font-weight:700;font-size:12.5px">3문항 · 3점 만점</span></div>';
+    var answered = 0;
+    qs.forEach(function (q, i) { if (answers[i] !== null && answers[i] !== undefined) answered++; });
+    qs.forEach(function (q, qi) {
+      var sel = answers[qi];
+      var ok = graded && sel === q.answer;
+      html += '<div class="q-block" data-q="' + qi + '">';
+      html += '<div class="q-head"><span class="q-no">Q' + (qi + 1) + '</span><span class="q-type">' + esc(typeLabel(q.type)) + '</span></div>';
+      html += '<div class="q-prompt">' + esc(q.prompt || '') + '</div>';
+      html += '<div class="q-opts">';
+      (q.options || []).forEach(function (opt, oi) {
+        var cls = 'q-opt';
+        if (graded) {
+          if (oi === q.answer) cls += ' is-correct';
+          if (sel === oi && sel !== q.answer) cls += ' is-wrong';
+        } else if (sel === oi) {
+          cls += ' is-selected';
+        }
+        var mark = '';
+        if (graded && oi === q.answer) mark = '<span class="opt-mark ok">✓</span>';
+        else if (graded && sel === oi && sel !== q.answer) mark = '<span class="opt-mark bad">✗</span>';
+        html += '<button type="button" class="' + cls + '" data-q="' + qi + '" data-o="' + oi + '"' + (graded ? ' disabled' : '') + '>' +
+          '<span class="opt-letter">' + 'ABCD'.charAt(oi) + '</span>' +
+          '<span class="opt-text">' + esc(opt) + '</span>' + mark + '</button>';
+      });
+      html += '</div>';
+      if (graded) {
+        html += '<div class="q-feedback ' + (ok ? 'ok' : 'bad') + '">';
+        html += '<div class="fb-head">' + (ok ? '✅ 정답이에요!' : '❌ 아쉬워요. 정답은 ' + 'ABCD'.charAt(q.answer) + '번이에요.') + '</div>';
+        if (q.explanation) html += '<div class="fb-explain">' + esc(q.explanation) + '</div>';
+        if (!ok) html += '<button type="button" class="ai-coach-btn" data-q="' + qi + '">🤖 왜 틀렸는지 AI에게 물어보기</button>';
+        html += '</div>';
+      }
+      html += '</div>';
+    });
+    html += '<div class="grade-bar">';
+    if (graded) {
+      var score = rec.score !== null && rec.score !== undefined ? rec.score : 0;
+      var total = qs.length;
+      var msg = score === total ? '모두 맞혔어요! 완벽해요 🎉'
+        : (score === total - 1 ? '거의 다 맞혔어요! 틀린 문항은 AI에게 물어보세요 💪' : '틀린 문항을 AI 선생님과 함께 짚어 봐요 📖');
+      html += '<div class="score-box' + (score === total ? ' allok' : '') + '"><div class="score-big">' + score + ' / ' + total + '점</div><div class="score-msg">' + msg + '</div><button type="button" class="btn btn-ghost" id="retryBtn">🔄 다시 풀기</button></div>';
+    } else {
+      var allSel = answered === qs.length && qs.length > 0;
+      html += '<button type="button" class="btn btn-primary" id="gradeBtn"' + (allSel ? '' : ' disabled') + '>채점하기</button>';
+      html += '<div class="grade-hint" id="gradeHint">' + answered + ' / ' + qs.length + ' 문항 선택됨' + (allSel ? ' · 채점 버튼을 눌러요!' : '') + '</div>';
+    }
+    html += '</div>';
+    html += '</section>';
+
+    /* one-line summary practice */
+    var sumRec = store.summaries[String(p.id)];
+    var draftKey = String(p.id);
+    var sumText = Object.prototype.hasOwnProperty.call(state.summaryDraft, draftKey)
+      ? state.summaryDraft[draftKey]
+      : (sumRec && sumRec.text ? sumRec.text : '');
+    html += '<section class="card summary-card" style="margin-top:10px">';
+    html += '<div class="card-title">✍️ 한 줄 요약 연습</div>';
+    html += '<div class="hint">이 글을 한 문장으로 요약해 보세요(한국어 또는 영어). AI 선생님이 첨삭해 줘요.</div>';
+    html += '<textarea id="summaryInput" class="textarea" rows="2" placeholder="예: Bees pollinate flowers, so they help us grow much of our food.">' + esc(sumText) + '</textarea>';
+    html += '<button type="button" class="btn btn-ai" id="summaryBtn">✨ AI 첨삭 받기</button>';
+    html += '<div id="summaryFeedback" class="sum-feedback' + (sumRec && sumRec.feedback ? '' : ' hidden') + '">' +
+      (sumRec && sumRec.feedback ? '<div class="ai-reply">' + formatReply(sumRec.feedback) + '</div>' : '') + '</div>';
+    html += '</section>';
+    return html;
+  }
+
+  function renderStudent() {
+    var t = state.time;
+    if (state.studentDay > t.maxUnlockedDay) state.studentDay = t.maxUnlockedDay;
+    if (state.studentDay < 1) state.studentDay = 1;
+
+    /* day select */
+    var sel = $('daySelect');
+    var opts = '';
+    for (var d = 1; d <= TOTAL_DAYS; d++) {
+      var dt = dateForDay(d);
+      var locked = (d > t.maxUnlockedDay) && !t.afterCycle;
+      var label = d + '일차 · ' + dt.m + '/' + dt.d + ' (' + dt.wd + ')';
+      if (d === t.todayDay) label += (t.afterCycle ? ' · 오늘의 순환 지문' : ' · 오늘');
+      if (locked) label += ' 🔒 잠김';
+      opts += '<option value="' + d + '"' + (d === state.studentDay ? ' selected' : '') + (locked ? ' disabled' : '') + '>' + label + '</option>';
+    }
+    sel.innerHTML = opts;
+
+    $('prevDayBtn').disabled = state.studentDay <= 1;
+    var maxD = t.afterCycle ? TOTAL_DAYS : t.maxUnlockedDay;
+    $('nextDayBtn').disabled = state.studentDay >= maxD;
+
+    /* day subtitle */
+    var dts = dateForDay(state.studentDay);
+    var dayList = passagesForDay(state.studentDay);
+    var doneCount = 0;
+    dayList.forEach(function (p) { if (isDone(p.id)) doneCount++; });
+    var badge = '<span class="badge-now' + (state.studentDay === t.todayDay ? '' : ' badge-review') + '">' +
+      (state.studentDay === t.todayDay ? (t.afterCycle ? '오늘의 순환 지문' : '오늘의 지문') : (t.afterCycle ? '전체 복습' : '지난 지문 복습')) + '</span>';
+    $('daySub').innerHTML = '<span>' + dts.y + '년 ' + dts.m + '월 ' + dts.d + '일 (' + dts.wd + ')</span> ' + badge +
+      ' <span>· ' + dayList.length + '지문 중 ' + doneCount + '개 완료</span>';
+    $('todayJumpRow').classList.toggle('hidden', state.studentDay === t.todayDay);
+
+    $('fontBtn').textContent = store.prefs.fontSize === 'large' ? '🔤 글자 크게 ✓' : '🔤 글자 보통';
+
+    if (!dayList.length) {
+      $('passageTabs').innerHTML = '';
+      $('passageArea').innerHTML = '<div class="card parent-empty">이 날짜에는 지문이 없어요.</div>';
+      return;
+    }
+    var cur = getCurrentStudentPassage();
+    state.selectedPassageId = cur.id;
+
+    $('passageTabs').innerHTML = dayList.map(function (p) {
+      var active = sameId(p.id, cur.id);
+      var done = isDone(p.id);
+      var name = passageDisplayName(p, dayList);
+      return '<button type="button" class="ptab' + (active ? ' active' : '') + (p.aiGenerated ? ' ai-tab' : '') + '" data-pid="' + esc(String(p.id)) + '">' +
+        '<span class="ptab-name">' + esc(name) + (done ? ' <span aria-label="풀이 완료">✅</span>' : '') + '</span>' +
+        '<span class="ptab-title">' + esc(p.title || '') + '</span></button>';
+    }).join('');
+
+    $('passageArea').innerHTML = studentPassageHtml(cur, dayList);
+    updateSpeechButtons();
+  }
+
+  /* ---------- quiz handlers ---------- */
+  function onOptionClick(qi, oi) {
+    var p = getCurrentStudentPassage();
+    if (!p || isDone(p.id)) return;
+    var key = String(p.id);
+    var draft = (state.draft[key] || [null, null, null]).slice();
+    draft[qi] = oi;
+    state.draft[key] = draft;
+    renderStudent();
+  }
+  function onGradeClick() {
+    var p = getCurrentStudentPassage();
+    if (!p) return;
+    var key = String(p.id);
+    var draft = state.draft[key] || [];
+    var qs = p.questions || [];
+    var answers = [];
+    for (var i = 0; i < qs.length; i++) {
+      if (draft[i] === null || draft[i] === undefined) {
+        toast(qs.length + '문항 모두 선택하면 채점할 수 있어요.');
+        return;
+      }
+      answers.push(draft[i]);
+    }
+    var score = 0;
+    qs.forEach(function (q, i) { if (answers[i] === q.answer) score++; });
+    store.answers[key] = { answers: answers, score: score, done: true, at: new Date().toISOString() };
+    saveStore();
+    state.draft[key] = answers.slice();
+    renderStudent();
+    var sb = document.querySelector('.score-box');
+    if (sb && sb.scrollIntoView) { try { sb.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ } }
+  }
+  function onRetryClick() {
+    var p = getCurrentStudentPassage();
+    if (!p) return;
+    var key = String(p.id);
+    delete store.answers[key];
+    delete state.draft[key];
+    saveStore();
+    renderStudent();
+  }
+  function onSummaryClick() {
+    var p = getCurrentStudentPassage();
+    if (!p) return;
+    var ta = $('summaryInput');
+    var btn = $('summaryBtn');
+    var box = $('summaryFeedback');
+    var text = ta ? ta.value.trim() : '';
+    if (text.length < 2) {
+      toast('한 줄 요약을 먼저 적어 주세요.');
+      if (ta) ta.focus();
+      return;
+    }
+    state.summaryDraft[String(p.id)] = ta.value;
+    if (btn) { btn.disabled = true; btn.textContent = 'AI 선생님이 첨삭하고 있어요…'; }
+    if (box) {
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="sum-loading"><span class="spinner"></span><span>AI가 요약을 읽고 첨삭을 쓰고 있어요…</span></div>';
+    }
+    askReading({ mode: 'summary_feedback', passageText: stripMarkup(p.text), userSummary: text }).then(function (data) {
+      var reply = extractReply(data).trim();
+      if (!reply) throw new Error('empty reply');
+      store.summaries[String(p.id)] = { text: text, feedback: reply, at: new Date().toISOString() };
+      saveStore();
+      if (box) box.innerHTML = '<div class="ai-reply">' + formatReply(reply) + '</div>';
+    }).catch(function (err) {
+      var msg = friendlyAiError(err);
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="ai-error" style="padding:6px 2px"><div>😥 ' + esc(msg) + '</div>' +
+          '<div style="margin-top:8px"><button type="button" class="chip-btn" id="summaryRetryBtn">🔄 다시 시도</button></div></div>';
+      }
+    }).then(function () {
+      var b2 = $('summaryBtn');
+      if (b2) { b2.disabled = false; b2.textContent = '✨ AI 첨삭 받기'; }
+    });
+  }
+
+  /* ---------- AI generate (new passage) ---------- */
+  var GEN_TOPICS = [
+    { value: '__custom__', label: '✏️ 직접 입력' },
+    { value: '과학·우주', label: '과학·우주' },
+    { value: '환경·자연', label: '환경·자연' },
+    { value: '동물', label: '동물' },
+    { value: '역사·인물', label: '역사·인물' },
+    { value: '세계 문화', label: '세계 문화' },
+    { value: '기술·AI', label: '기술·AI' },
+    { value: '스포츠', label: '스포츠' },
+    { value: '음식·요리', label: '음식·요리' },
+    { value: '일상·학교생활', label: '일상·학교생활' },
+    { value: '재미있는 짧은 이야기', label: '재미있는 짧은 이야기' }
+  ];
+  var genLevel = 'A2';
+  var genBusy = false;
+
+  function initGenModal() {
+    var sel = $('genTopicSelect');
+    sel.innerHTML = GEN_TOPICS.map(function (t) {
+      return '<option value="' + esc(t.value) + '">' + esc(t.label) + '</option>';
+    }).join('');
+    sel.value = '__custom__';
+    sel.addEventListener('change', function () {
+      $('genTopicInput').classList.toggle('hidden', sel.value !== '__custom__');
+    });
+    var chips = document.querySelectorAll('#genLevelSeg .chip');
+    for (var i = 0; i < chips.length; i++) {
+      (function (c) {
+        c.addEventListener('click', function () {
+          genLevel = c.getAttribute('data-level') || 'A2';
+          for (var j = 0; j < chips.length; j++) chips[j].classList.toggle('active', chips[j] === c);
+        });
+      })(chips[i]);
+    }
+  }
+  function openGenModal() {
+    if (genBusy) return;
+    $('genError').classList.add('hidden');
+    $('genTopicSelect').value = '__custom__';
+    $('genTopicInput').classList.remove('hidden');
+    $('genTopicInput').value = '';
+    $('genOverlay').classList.remove('hidden');
+    setTimeout(function () { try { $('genTopicInput').focus(); } catch (e) { /* ignore */ } }, 60);
+  }
+  function closeGenModal() {
+    if (genBusy) return;
+    $('genOverlay').classList.add('hidden');
+  }
+  function setGenBusy(b) {
+    genBusy = b;
+    $('genOkBtn').disabled = b;
+    $('genCancelBtn').disabled = b;
+    $('genLoading').classList.toggle('hidden', !b);
+    $('genOkBtn').textContent = b ? 'AI가 지문을 쓰는 중…' : '지문 만들기';
+  }
+  function parsePassageMaybeString(raw) {
+    var p = raw;
+    if (typeof p === 'string') {
+      var s = p.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      p = JSON.parse(s);
+    }
+    return p;
+  }
+  function normalizeAiPassage(raw, topic, level) {
+    var p = parsePassageMaybeString(raw);
+    if (!p || typeof p !== 'object') throw new Error('no passage');
+    var arr = function (v) { return Array.isArray(v) ? v : []; };
+    var qs = arr(p.questions).map(function (q) {
+      q = q && typeof q === 'object' ? q : {};
+      var ans = q.answer;
+      if (typeof ans === 'string') {
+        var s = ans.trim();
+        if (/^[A-Da-d]$/.test(s)) ans = s.toUpperCase().charCodeAt(0) - 65;
+        else ans = parseInt(s, 10);
+      }
+      if (typeof ans !== 'number' || !isFinite(ans)) ans = 0;
+      ans = Math.max(0, Math.min(3, Math.round(ans)));
+      var opts = arr(q.options).map(function (x) { return String(x); });
+      while (opts.length < 4) opts.push('—');
+      opts = opts.slice(0, 4);
+      return {
+        type: String(q.type || 'detail'),
+        prompt: String(q.prompt || '다음 중 가장 적절한 것은?'),
+        options: opts,
+        answer: ans,
+        explanation: String(q.explanation || ''),
+        evidence: String(q.evidence || ''),
+        tip: String(q.tip || '')
+      };
+    });
+    if (qs.length < 3) throw new Error('bad passage');
+    var text = String(p.text || p.passage || '');
+    if (!text.trim()) throw new Error('bad passage');
+    return {
+      id: 'ai-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      aiGenerated: true,
+      createdAt: new Date().toISOString(),
+      topic: String(p.topic || topic || 'AI 지문'),
+      level: String(p.level || level || 'A2'),
+      title: String(p.title || 'AI Passage'),
+      titleKo: String(p.titleKo || ''),
+      text: text,
+      translation: String(p.translation || ''),
+      vocab: arr(p.vocab).map(function (v) {
+        v = v && typeof v === 'object' ? v : {};
+        return { word: String(v.word || ''), pos: String(v.pos || ''), meaning: String(v.meaning || ''), tip: String(v.tip || '') };
+      }).filter(function (v) { return v.word; }),
+      grammar: arr(p.grammar).map(function (g) {
+        g = g && typeof g === 'object' ? g : {};
+        return { point: String(g.point || ''), quote: String(g.quote || ''), explain: String(g.explain || ''), tip: String(g.tip || '') };
+      }).filter(function (g) { return g.point || g.quote; }),
+      questions: qs.slice(0, 5)
+    };
+  }
+  function submitGen() {
+    if (genBusy) return;
+    var sel = $('genTopicSelect');
+    var topic = sel.value === '__custom__' ? $('genTopicInput').value.trim() : sel.value;
+    var errEl = $('genError');
+    if (!topic) {
+      errEl.textContent = '주제를 입력하거나 목록에서 골라 주세요.';
+      errEl.classList.remove('hidden');
+      try { $('genTopicInput').focus(); } catch (e) { /* ignore */ }
+      return;
+    }
+    errEl.classList.add('hidden');
+    setGenBusy(true);
+    askReading({ mode: 'generate_passage', topic: topic, level: genLevel }).then(function (data) {
+      var rawPassage = data ? data.passage : null;
+      if (rawPassage === null || rawPassage === undefined) throw new Error('no passage');
+      var p = normalizeAiPassage(rawPassage, topic, genLevel);
+      var targetDay = state.time.todayDay;
+      p.day = targetDay;
+      p.slot = 0;
+      aiPassages.push(p);
+      saveAiPassages();
+      state.studentDay = targetDay;
+      state.selectedPassageId = p.id;
+      state.draft[String(p.id)] = [null, null, null];
+      setGenBusy(false);
+      closeGenModal();
+      if (state.view !== 'student') state.view = 'student';
+      renderAll();
+      toast('✨ AI 새 지문이 도착했어요! 지문 탭에서 확인하세요.', 2800);
+      try { $('passageTabs').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { /* ignore */ }
+    }).catch(function (err) {
+      setGenBusy(false);
+      var msg = friendlyAiError(err);
+      if (err && /empty|no passage|bad passage|JSON/i.test(String(err.message || ''))) {
+        msg = 'AI가 지문 형식을 맞추지 못했어요. 다시 한 번 만들어 볼까요?';
+      }
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    });
+  }
+
+  /* ---------- parent render ---------- */
+  function passageParentDetailHtml(p, name) {
+    var wc = countWords(p.text);
+    var rec = store.answers[String(p.id)];
+    var qs = p.questions || [];
+    var h = '<article class="p-detail">';
+
+    h += '<div class="pd-head"><div class="meta-row"><span class="pill">' + esc(name) + '</span><span class="pill">' + esc(p.topic || '') + '</span><span class="pill">' + esc(p.level || '') + '</span><span class="pill">' + wc + '단어</span>' + (p.aiGenerated ? '<span class="pill ai-pill">✨ AI 생성</span>' : '') + '</div>';
+    h += '<div class="pd-title">' + esc(p.title || '') + '</div>';
+    if (p.titleKo) h += '<div class="pd-title-ko">' + esc(p.titleKo) + '</div>';
+    h += '</div>';
+
+    /* student status */
+    h += '<div class="pd-sec"><div class="pd-sec-title">📊 학생 풀이 현황</div>';
+    if (rec && rec.done) {
+      var total = qs.length;
+      var score = rec.score !== null && rec.score !== undefined ? rec.score : 0;
+      h += '<div class="pstatus' + (score === total ? ' allok' : '') + '">';
+      h += '<div class="pstatus-score">' + score + ' / ' + total + '점 <span class="pstatus-when">' + esc(fmtShortTime(rec.at)) + ' 풀이</span></div>';
+      qs.forEach(function (q, i) {
+        var ua = rec.answers ? rec.answers[i] : null;
+        var ok = ua === q.answer;
+        var uTxt = (ua !== null && ua !== undefined && q.options && q.options[ua] !== null && q.options[ua] !== undefined) ? q.options[ua] : '—';
+        var aTxt = (q.options && q.options[q.answer] !== null && q.options[q.answer] !== undefined) ? q.options[q.answer] : '';
+        h += '<div class="pst-row"><span class="pst-no">' + (i + 1) + '번</span> <span class="' + (ok ? 'ok-t' : 'bad-t') + '">' + (ok ? '✅ 정답' : '❌ 오답') + '</span>' +
+          '<span class="pst-detail">학생 선택: ' + esc(uTxt) + ' ｜ 정답: ' + esc(aTxt) + '</span></div>';
+      });
+      h += '</div>';
+    } else {
+      h += '<div class="pstatus empty">아직 이 지문을 풀지 않았어요.</div>';
+    }
+    var sumRec = store.summaries[String(p.id)];
+    if (sumRec && sumRec.text) {
+      h += '<div class="psum-box"><b>✍️ 학생 한 줄 요약' + (sumRec.feedback ? ' · AI 첨삭 있음' : '') + '</b>' + esc(sumRec.text) + '</div>';
+    }
+    h += '</div>';
+
+    /* translation */
+    h += '<div class="pd-sec"><div class="pd-sec-title">📝 전체 한국어 해석</div>';
+    if (p.translation) {
+      String(p.translation).split(/\n\n/).forEach(function (t) {
+        h += '<p class="trans-p">' + esc(t).replace(/\n/g, '<br>') + '</p>';
+      });
+    } else {
+      h += '<div class="pstatus empty">해석이 제공되지 않았어요.</div>';
+    }
+    h += '</div>';
+
+    /* vocab */
+    h += '<div class="pd-sec"><div class="pd-sec-title">📚 핵심 단어 · 숙어</div>';
+    if (p.vocab && p.vocab.length) {
+      p.vocab.forEach(function (v) {
+        h += '<div class="voc-item"><div class="voc-head"><span class="voc-word">' + esc(v.word || '') + '</span>' +
+          '<span class="voc-pos">' + esc(v.pos || '') + '</span><span class="voc-mean">' + esc(v.meaning || '') + '</span></div>';
+        if (v.tip) h += '<div class="voc-tip">💬 ' + esc(v.tip) + '</div>';
+        h += '</div>';
+      });
+    } else {
+      h += '<div class="pstatus empty">단어 목록이 없어요.</div>';
+    }
+    h += '</div>';
+
+    /* grammar */
+    h += '<div class="pd-sec"><div class="pd-sec-title">🧩 꼭 짚어 줄 문법 포인트</div>';
+    if (p.grammar && p.grammar.length) {
+      p.grammar.forEach(function (g) {
+        h += '<div class="gra-card"><div class="gra-point">' + esc(g.point || '') + '</div>';
+        if (g.quote) h += '<div class="gra-quote">“' + esc(g.quote) + '”</div>';
+        if (g.explain) h += '<div class="gra-explain">' + esc(g.explain) + '</div>';
+        if (g.tip) h += '<div class="gra-tip"><b>🗣️ 아이가 헷갈릴 때 이렇게 설명해 주세요</b>' + esc(g.tip) + '</div>';
+        h += '</div>';
+      });
+    } else {
+      h += '<div class="pstatus empty">문법 포인트가 없어요.</div>';
+    }
+    h += '</div>';
+
+    /* questions */
+    h += '<div class="pd-sec"><div class="pd-sec-title">✏️ 문항별 정답 · 단서 · 지도 팁</div>';
+    if (qs.length) {
+      var ua2 = rec && rec.done && rec.answers ? rec.answers : null;
+      qs.forEach(function (q, i) {
+        h += '<div class="pq"><div class="pq-head"><span>Q' + (i + 1) + '</span><span class="q-type">' + esc(typeLabel(q.type)) + '</span></div>';
+        h += '<div class="pq-prompt">' + esc(q.prompt || '') + '</div>';
+        (q.options || []).forEach(function (opt, oi) {
+          var cls = 'pq-opt';
+          var mark = '';
+          var note = '';
+          if (oi === q.answer) { cls += ' correct'; mark = '✓ '; }
+          if (ua2 && ua2[i] === oi) {
+            note = oi === q.answer ? ' (학생 정답)' : ' (학생 선택)';
+            if (oi !== q.answer) { cls += ' student-wrong'; mark = '✗ '; }
+          }
+          h += '<div class="' + cls + '">' + mark + 'ABCD'.charAt(oi) + '. ' + esc(opt) + note + '</div>';
+        });
+        h += '<div class="pq-meta"><span class="pq-meta-label">정답</span>' + 'ABCD'.charAt(q.answer) + '. ' + esc((q.options && q.options[q.answer]) || '') + '</div>';
+        if (q.evidence) h += '<div class="pq-meta"><span class="pq-meta-label">단서 문장</span><div class="pq-evidence">“' + esc(q.evidence) + '”</div></div>';
+        if (q.explanation) h += '<div class="pq-meta"><span class="pq-meta-label">해설</span>' + esc(q.explanation) + '</div>';
+        if (q.tip) h += '<div class="pq-meta"><span class="pq-meta-label">오답 지도 팁</span><div class="pq-tip">' + esc(q.tip) + '</div></div>';
+        h += '</div>';
+      });
+    } else {
+      h += '<div class="pstatus empty">문항이 없어요.</div>';
+    }
+    h += '</div>';
+
+    h += '</article>';
+    return h;
+  }
+
+  function dayParentBodyHtml(day) {
+    var dt = dateForDay(day);
+    var list = passagesForDay(day);
+    var html = '<div class="pday-heading"><span>📅 ' + day + '일차</span><span class="pday-date">' + dt.y + '.' + dt.m + '.' + dt.d + ' (' + dt.wd + ')</span>' +
+      '<span class="pday-count">' + list.length + '지문</span></div>';
+    if (!list.length) return html + '<div class="card parent-empty">이 일차에는 지문이 없어요.</div>';
+    list.filter(function (p) { return !p.aiGenerated; }).forEach(function (p) {
+      html += passageParentDetailHtml(p, '지문 ' + p.slot);
+    });
+    var ais = list.filter(function (p) { return p.aiGenerated; });
+    if (ais.length) {
+      html += '<div class="p-ai-heading">✨ AI가 만든 지문</div>';
+      ais.forEach(function (p, i) { html += passageParentDetailHtml(p, '✨ AI 지문 ' + (i + 1)); });
+    }
+    return html;
+  }
+
+  function renderParentAll(container) {
+    var html = '';
+    for (var d = 1; d <= TOTAL_DAYS; d++) {
+      var dt = dateForDay(d);
+      var list = passagesForDay(d);
+      var titles = list.map(function (x) { return x.title; }).join(' / ');
+      var isToday = d === state.time.todayDay;
+      html += '<details class="pday" data-day="' + d + '"' + (isToday ? ' open' : '') + '>' +
+        '<summary><span class="pday-no">' + d + '일차</span> <span class="pday-date">' + dt.m + '/' + dt.d + ' (' + dt.wd + ')' + (isToday ? ' · 오늘' : '') + '</span>' +
+        '<span class="pday-titles">' + esc(titles) + '</span></summary>' +
+        '<div class="pday-body" data-filled="0"></div></details>';
+    }
+    container.innerHTML = html;
+    var dets = container.querySelectorAll('details.pday');
+    for (var i = 0; i < dets.length; i++) {
+      (function (det) {
+        var fill = function () {
+          var body = det.querySelector('.pday-body');
+          if (!body || body.getAttribute('data-filled') === '1') return;
+          body.innerHTML = dayParentBodyHtml(Number(det.getAttribute('data-day')));
+          body.setAttribute('data-filled', '1');
+        };
+        if (det.open) fill();
+        det.addEventListener('toggle', function () { if (det.open) fill(); });
+      })(dets[i]);
+    }
+  }
+
+  function renderParent() {
+    var psel = $('pDaySelect');
+    var html = '<option value="all">📚 전체 일차 보기 (1~30일차)</option>';
+    for (var d = 1; d <= TOTAL_DAYS; d++) {
+      var dt = dateForDay(d);
+      var aiCount = aiPassagesForDay(d).length;
+      html += '<option value="' + d + '"' + (String(state.parentDay) === String(d) ? ' selected' : '') + '>' +
+        d + '일차 · ' + dt.m + '/' + dt.d + ' (' + dt.wd + ')' + (d === state.time.todayDay ? ' · 오늘' : '') + (aiCount ? ' · AI ' + aiCount : '') + '</option>';
+    }
+    psel.innerHTML = html;
+    psel.value = String(state.parentDay);
+    var isAll = state.parentDay === 'all';
+    $('pPrevDayBtn').disabled = isAll || state.parentDay <= 1;
+    $('pNextDayBtn').disabled = isAll || state.parentDay >= TOTAL_DAYS;
+    var area = $('parentArea');
+    if (isAll) {
+      renderParentAll(area);
+    } else {
+      area.innerHTML = dayParentBodyHtml(Number(state.parentDay));
+    }
+  }
+
+  /* ---------- views ---------- */
+  function renderAll() {
+    applyTheme();
+    $('studentView').classList.toggle('hidden', state.view !== 'student');
+    $('parentView').classList.toggle('hidden', state.view !== 'parent');
+    var vt = $('viewToggleBtn');
+    if (state.view === 'student') {
+      vt.textContent = '👩‍🏫 보호자용';
+      vt.classList.remove('parent-on');
+    } else {
+      vt.textContent = '📖 학생용';
+      vt.classList.add('parent-on');
+    }
+    if (state.view === 'student') renderStudent();
+    else renderParent();
+  }
+
+  function enterParentView() {
+    stopSpeech();
+    state.view = 'parent';
+    if (state.parentDay !== 'all') state.parentDay = state.studentDay;
+    renderAll();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+  function exitParentView() {
+    state.view = 'student';
+    renderAll();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+
+  /* ---------- parent gate ---------- */
+  var gateState = { a: 0, b: 0 };
+  function isParentAuthed() {
+    try { return sessionStorage.getItem(PARENT_SESSION_KEY) === '1'; } catch (e) { return false; }
+  }
+  function openGate() {
+    gateState.a = 12 + Math.floor(Math.random() * 8);
+    gateState.b = 3 + Math.floor(Math.random() * 7);
+    $('gateQuestion').textContent = gateState.a + ' × ' + gateState.b + ' = ?';
+    var ans = $('gateAnswer');
+    ans.value = '';
+    $('gateError').classList.add('hidden');
+    $('gateOverlay').classList.remove('hidden');
+    setTimeout(function () { try { ans.focus(); } catch (e) { /* ignore */ } }, 60);
+  }
+  function closeGate() { $('gateOverlay').classList.add('hidden'); }
+  function checkGate() {
+    var ans = $('gateAnswer');
+    var v = parseInt(String(ans.value).trim(), 10);
+    if (v === gateState.a * gateState.b) {
+      try { sessionStorage.setItem(PARENT_SESSION_KEY, '1'); } catch (e) { /* ignore */ }
+      closeGate();
+      enterParentView();
+    } else {
+      var err = $('gateError');
+      err.textContent = '정답이 아니에요. 다시 계산해서 입력해 주세요.';
+      err.classList.remove('hidden');
+      ans.classList.remove('shake');
+      void ans.offsetWidth;
+      ans.classList.add('shake');
+      try { ans.select(); } catch (e) { /* ignore */ }
+    }
+  }
+  function onViewToggle() {
+    if (state.view === 'student') {
+      if (isParentAuthed()) enterParentView(); else openGate();
+    } else {
+      exitParentView();
+    }
+  }
+
+  /* ---------- day navigation ---------- */
+  function setStudentDay(d) {
+    if (isNaN(d)) return;
+    var t = state.time;
+    var maxD = t.afterCycle ? TOTAL_DAYS : t.maxUnlockedDay;
+    if (d < 1) d = 1;
+    if (d > maxD) {
+      toast('아직 열리지 않은 날짜예요. 매일 자정(00:00 KST)에 새 지문이 열려요.');
+      d = maxD;
+    }
+    if (d !== state.studentDay) stopSpeech();
+    state.studentDay = d;
+    state.selectedPassageId = null;
+    renderStudent();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+  }
+  function changeStudentDay(delta) {
+    var t = state.time;
+    var maxD = t.afterCycle ? TOTAL_DAYS : t.maxUnlockedDay;
+    var d = state.studentDay + delta;
+    if (d < 1) d = 1;
+    if (d > maxD) d = maxD;
+    setStudentDay(d);
+  }
+  function checkMidnight() {
+    var t = computeTimeState();
+    if (t.rawDay !== state.lastRawDay) {
+      var prevToday = state.time.todayDay;
+      state.time = t;
+      state.lastRawDay = t.rawDay;
+      if (t.rawDay > 0 && t.todayDay !== prevToday) {
+        toast('🌙 자정이 지나 새 지문이 열렸어요!', 2600);
+        if (state.view === 'student') {
+          state.studentDay = t.todayDay;
+          state.selectedPassageId = null;
+          stopSpeech();
+          renderStudent();
+        } else {
+          renderParent();
+        }
+      } else {
+        renderAll();
+      }
+    }
+  }
+
+  /* ---------- delegated events ---------- */
+  function closestEl(target, sel) {
+    if (!target || !target.closest) return null;
+    return target.closest(sel);
+  }
+  function onDocClick(e) {
+    var t = e.target;
+
+    var sentEl = closestEl(t, '.sent');
+    if (sentEl) {
+      var idx = parseInt(sentEl.getAttribute('data-sent'), 10);
+      var p0 = getCurrentStudentPassage();
+      if (p0 && state.view === 'student' && !isNaN(idx)) explainSentence(p0, idx);
+      return;
+    }
+    var optEl = closestEl(t, '.q-opt');
+    if (optEl && !optEl.disabled) {
+      onOptionClick(parseInt(optEl.getAttribute('data-q'), 10), parseInt(optEl.getAttribute('data-o'), 10));
+      return;
+    }
+    var coach = closestEl(t, '.ai-coach-btn');
+    if (coach) {
+      var p1 = getCurrentStudentPassage();
+      if (p1) explainWrong(p1, parseInt(coach.getAttribute('data-q'), 10));
+      return;
+    }
+    var tab = closestEl(t, '.ptab');
+    if (tab) {
+      var pid = tab.getAttribute('data-pid');
+      var dayList = passagesForDay(state.studentDay);
+      var found = null;
+      for (var i = 0; i < dayList.length; i++) {
+        if (String(dayList[i].id) === String(pid)) { found = dayList[i]; break; }
+      }
+      if (found) {
+        stopSpeech();
+        state.selectedPassageId = found.id;
+        renderStudent();
+      }
+      return;
+    }
+    if (closestEl(t, '#gradeBtn')) { onGradeClick(); return; }
+    if (closestEl(t, '#retryBtn')) { onRetryClick(); return; }
+    if (closestEl(t, '#summaryBtn')) { onSummaryClick(); return; }
+    if (t && t.id === 'summaryRetryBtn') { onSummaryClick(); return; }
+    if (closestEl(t, '#speakBtn')) { var p2 = getCurrentStudentPassage(); if (p2) speakPassage(p2); return; }
+    if (closestEl(t, '#rateBtn')) { toggleRate(); return; }
+    if (closestEl(t, '#fontToggleBtn')) { toggleFont(); return; }
+    if (t && t.id === 'sheetRetryBtn') { if (sheetRetry) { var fn = sheetRetry; sheetRetry = null; fn(); } return; }
+  }
+  function onDocKeydown(e) {
+    if (e.key === 'Escape') {
+      if (!$('sheetOverlay').classList.contains('hidden')) { closeSheet(); return; }
+      if (!$('gateOverlay').classList.contains('hidden')) { closeGate(); return; }
+      if (!$('genOverlay').classList.contains('hidden')) { closeGenModal(); return; }
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('sent')) {
+      e.preventDefault();
+      var idx = parseInt(e.target.getAttribute('data-sent'), 10);
+      var p = getCurrentStudentPassage();
+      if (p && !isNaN(idx)) explainSentence(p, idx);
+      return;
+    }
+    if (e.key === 'Enter' && e.target && e.target.id === 'gateAnswer') {
+      e.preventDefault();
+      checkGate();
+    }
+  }
+
+  /* ---------- init ---------- */
+  function init() {
+    initGenModal();
+    applyTheme();
+
+    $('themeBtn').addEventListener('click', function () {
+      var order = ['auto', 'light', 'dark'];
+      var next = order[(order.indexOf(store.prefs.theme) + 1) % order.length];
+      store.prefs.theme = next;
+      saveStore();
+      applyTheme();
+      toast(next === 'auto' ? '화면 모드: 기기 설정 따름' : (next === 'light' ? '화면 모드: 라이트' : '화면 모드: 다크'), 1400);
+    });
+    $('viewToggleBtn').addEventListener('click', onViewToggle);
+    $('backToStudentBtn').addEventListener('click', exitParentView);
+
+    $('prevDayBtn').addEventListener('click', function () { changeStudentDay(-1); });
+    $('nextDayBtn').addEventListener('click', function () { changeStudentDay(1); });
+    $('todayBtn').addEventListener('click', function () { setStudentDay(state.time.todayDay); });
+    $('daySelect').addEventListener('change', function (e) { setStudentDay(parseInt(e.target.value, 10)); });
+
+    $('fontBtn').addEventListener('click', toggleFont);
+    $('aiGenBtn').addEventListener('click', openGenModal);
+    $('genCancelBtn').addEventListener('click', closeGenModal);
+    $('genOkBtn').addEventListener('click', submitGen);
+    $('genOverlay').addEventListener('click', function (e) { if (e.target === this) closeGenModal(); });
+    $('genTopicInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitGen(); }
+    });
+    $('genTopicSelect').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submitGen(); }
+    });
+
+    $('sheetCloseBtn').addEventListener('click', closeSheet);
+    $('sheetOverlay').addEventListener('click', function (e) { if (e.target === this) closeSheet(); });
+
+    $('gateCancelBtn').addEventListener('click', closeGate);
+    $('gateOkBtn').addEventListener('click', checkGate);
+    $('gateOverlay').addEventListener('click', function (e) { if (e.target === this) closeGate(); });
+
+    $('pDaySelect').addEventListener('change', function (e) {
+      var v = e.target.value;
+      state.parentDay = v === 'all' ? 'all' : parseInt(v, 10);
+      renderParent();
+    });
+    $('pPrevDayBtn').addEventListener('click', function () {
+      if (typeof state.parentDay === 'number' && state.parentDay > 1) { state.parentDay -= 1; renderParent(); }
+    });
+    $('pNextDayBtn').addEventListener('click', function () {
+      if (typeof state.parentDay === 'number' && state.parentDay < TOTAL_DAYS) { state.parentDay += 1; renderParent(); }
+    });
+
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('keydown', onDocKeydown);
+    document.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'summaryInput') {
+        var p = getCurrentStudentPassage();
+        if (p) state.summaryDraft[String(p.id)] = e.target.value;
+      }
+    });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkMidnight(); });
+    setInterval(checkMidnight, 60000);
+
+    renderAll();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+</script>
+</body>
+</html>
