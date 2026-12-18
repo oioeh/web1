@@ -58,6 +58,7 @@
     }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { overflow-x: hidden; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
@@ -1123,3 +1124,48 @@
     box-shadow: 0 0 0 2px var(--accent-soft);
     outline: none;
   }
+
+  /* ===== iPhone / mobile optimization (<=520px, iPhone 15 Pro 393px) ===== */
+  @media (max-width: 520px) {
+    .wrap {
+      width: 100%;
+      padding: 10px 12px calc(32px + env(safe-area-inset-bottom));
+      gap: 8px;
+    }
+    .topbar { gap: 6px; }
+    .brand {
+      font-size: 17px;
+      gap: 6px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .brand-badge {
+      font-size: 10px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+    .top-actions { gap: 5px; flex-shrink: 0; }
+    .icon-btn { height: 34px; min-width: 34px; font-size: 15px; }
+    .ghost-btn, .chip-btn, .ai-btn { padding: 7px 11px; font-size: 12.5px; }
+    .card, .reading-card {
+      padding: 13px 13px 15px;
+      border-radius: 16px;
+      max-width: 100%;
+    }
+    .ptab { flex: 1 1 calc(50% - 4px); padding: 8px 8px; }
+    .ptab-name { font-size: 13.5px; }
+    .p-title { font-size: 19px; }
+    .p-text { font-size: 16.5px; line-height: 1.78; }
+    .q-opt { padding: 8px 10px; min-height: 40px; }
+    .q-prompt { font-size: 14px; }
+    .sheet {
+      max-height: 86dvh;
+      border-radius: 18px 18px 0 0;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+    .sheet-body { -webkit-overflow-scrolling: touch; }
+    input, select, textarea, .tutor-ask-input { font-size: 16px !important; }
+    .vocab-row { flex-wrap: wrap; gap: 6px; }
+    .vtest-prompt { font-size: 22px; }
+  }
+
