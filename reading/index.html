@@ -760,6 +760,43 @@
   .pday-body { padding: 0 10px 10px; }
   .pday-body .pday-heading { display: none; }
   .parent-empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 24px 10px; }
+  .news-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--warn-soft);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    color: var(--warn);
+    border-radius: 12px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.45;
+  }
+  .news-banner button {
+    border: 1px solid var(--warn);
+    background: var(--card);
+    color: var(--warn);
+    border-radius: 999px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .loading-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+    padding: 36px 16px;
+  }
+  .loading-card .spinner { width: 26px; height: 26px; border-width: 3px; }
+  .loading-title { font-size: 15.5px; font-weight: 800; line-height: 1.5; }
+  .loading-sub { font-size: 12.5px; color: var(--muted); font-weight: 600; line-height: 1.5; }
   @media (max-width: 380px) {
     .brand { font-size: 18px; }
     .p-title { font-size: 19px; }
@@ -770,7 +807,7 @@
 <body>
 <div class="wrap">
   <header class="topbar">
-    <div class="brand">📖 중학 영어 독해 <span class="brand-badge" id="brandBadge">하루 2지문 · 30일</span></div>
+    <div class="brand">📖 중학 영어 독해 <span class="brand-badge" id="brandBadge">매일 뉴스 지문 2개 · AI</span></div>
     <div class="top-actions">
       <button id="themeBtn" class="icon-btn" type="button" title="화면 모드 (자동/라이트/다크)" aria-label="화면 모드 전환">🌓</button>
       <button id="viewToggleBtn" class="ghost-btn" type="button">👩‍🏫 보호자용</button>
@@ -790,6 +827,7 @@
     <div id="todayJumpRow" class="today-row hidden">
       <button id="todayBtn" class="chip-btn" type="button">📅 오늘의 지문으로 돌아가기</button>
     </div>
+    <div id="newsBanner" class="news-banner hidden"></div>
 
     <section class="toolbar">
       <button id="aiGenBtn" class="ai-btn" type="button">✨ AI 새 지문 만들기</button>
@@ -875,28 +913,45 @@
   'use strict';
 
   /* ============================================================
-   *  oioeh.com/reading/  ·  중학 영어 독해 (하루 2지문 자동 공개)
-   *  - passages.js: 60개 내장 지문 (30일치)
-   *  - AI 기능: https://auth.oioeh.com/reading/ask (Gemini)
-   *      explain_sentence / explain_wrong / summary_feedback / generate_passage
+   *  oioeh.com/reading/  ·  중학 영어 독해 (매일 뉴스 지문 2개)
+   *  - 오늘의 지문: GET https://auth.oioeh.com/reading/today
+   *        -> { ok, date: "YYYY-MM-DD", passages: [p1, p2], source: "generated"|"cache" }
+   *  - 지난 지문:   GET https://auth.oioeh.com/reading/history
+   *        -> { ok, days: [{ date, passages: [p1, p2] }] }
+   *  - AI 기능:     POST https://auth.oioeh.com/reading/ask
+   *        explain_sentence / explain_wrong / summary_feedback / generate_passage
+   *  - passages.js: 미리 준비된 예비 지문 30일치 (API 오류 시 대체 · 복습용)
    * ============================================================ */
 
   var STORAGE_KEY = 'oioeh_reading_v1';
   var AI_STORAGE_KEY = 'oioeh_reading_ai_v1';
+  var NEWS_CACHE_KEY = 'oioeh_reading_news_v1';
   var PARENT_SESSION_KEY = 'oioeh_reading_parent_auth';
-  var START_Y = 2026, START_M = 11, START_D = 18; // 2026-12-18 (KST) = 1일차
+  var START_Y = 2026, START_M = 11, START_D = 18; // 예비 지문 1일차 = 2026-12-18 (KST)
   var TOTAL_DAYS = 30;
-  var READING_API = 'https://auth.oioeh.com/reading/ask';
+  var API_BASE = 'https://auth.oioeh.com/reading';
+  var READING_API = API_BASE + '/ask';
+  var TODAY_API = API_BASE + '/today';
+  var HISTORY_API = API_BASE + '/history';
   var KST_OFFSET_MS = 9 * 60 * 60 * 1000;
   var AI_TIMEOUT_MS = 120000;
+  var TODAY_TIMEOUT_MS = 120000;
+  var HISTORY_TIMEOUT_MS = 30000;
 
   var PASSAGES = (window.READING_PASSAGES || []).slice().sort(function (a, b) { return a.id - b.id; });
   var TYPE_LABELS = {
     main: '주제·제목·목적',
+    title: '제목',
+    purpose: '목적',
     detail: '내용 파악',
+    detail2: '내용 파악 ②',
+    reference: '지칭',
+    flow: '흐름·순서',
     vocab: '어휘',
+    vocabulary: '어휘',
     blank: '빈칸 추론',
-    inference: '추론'
+    inference: '추론',
+    summary: '요약'
   };
 
   /* ---------- tiny helpers ---------- */
@@ -928,6 +983,7 @@
     return h;
   }
   function typeLabel(t) { return TYPE_LABELS[t] || '문항'; }
+  function makeDraft(n) { var a = []; for (var i = 0; i < n; i++) a.push(null); return a; }
 
   function splitSentences(raw) {
     var t = String(raw === null || raw === undefined ? '' : raw);
@@ -1001,16 +1057,27 @@
       var raw = localStorage.getItem(AI_STORAGE_KEY);
       var arr = raw ? JSON.parse(raw) : [];
       if (!Array.isArray(arr)) return [];
-      return arr.filter(function (p) { return p && typeof p === 'object' && p.id && Array.isArray(p.questions) && p.text; });
+      return arr.filter(function (p) { return p && typeof p === 'object' && p.id && Array.isArray(p.questions) && p.text && p.date; });
     } catch (e) { return []; }
   }
   var aiPassages = loadAiPassages();
   function saveAiPassages() { try { localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(aiPassages)); } catch (e) { /* ignore */ } }
 
-  /* ---------- KST day math ---------- */
+  /* ---------- date helpers (KST) ---------- */
   function kstDateParts(now) {
     var t = new Date((now ? now.getTime() : Date.now()) + KST_OFFSET_MS);
     return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate() };
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function kstTodayStr(now) {
+    var p = kstDateParts(now);
+    return p.y + '-' + pad2(p.m) + '-' + pad2(p.d);
+  }
+  function dateStrInfo(str) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || ''));
+    if (!m) return { y: 0, m: 0, d: 0, wd: '' };
+    var dt = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate(), wd: '일월화수목금토'.charAt(dt.getUTCDay()) };
   }
   function kstRawDayNumber(now) {
     var p = kstDateParts(now);
@@ -1047,26 +1114,51 @@
     } catch (e) { return ''; }
   }
 
-  /* ---------- passage lists ---------- */
+  /* ---------- built-in (예비) passage lists ---------- */
   function builtinPassagesForDay(day) {
     return PASSAGES.filter(function (p) { return p.day === day; }).sort(function (a, b) { return a.slot - b.slot; });
   }
-  function aiPassagesForDay(day) {
-    return aiPassages.filter(function (p) { return Number(p.day) === day; }).slice().sort(function (a, b) {
+
+  /* ---------- news (Gemini daily) data ---------- */
+  var news = {
+    todayDate: null,
+    todaySource: null,
+    todayLoading: false,
+    todayError: null,
+    history: [],          // [{date, passages}]
+    historyLoading: false,
+    historyError: null,
+    byDate: {}            // date -> [passages]  (fromNews + manual AI for today)
+  };
+
+  function aiPassagesForDate(date) {
+    return aiPassages.filter(function (p) { return p && p.date === date; }).slice().sort(function (a, b) {
       return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
     });
   }
-  function passagesForDay(day) { return builtinPassagesForDay(day).concat(aiPassagesForDay(day)); }
-  function passageDisplayName(p, dayList) {
-    if (p.aiGenerated) {
-      var idx = dayList.filter(function (x) { return x.aiGenerated; }).map(function (x) { return String(x.id); }).indexOf(String(p.id));
-      return '✨ AI 지문 ' + (idx + 1);
-    }
-    return '지문 ' + p.slot;
+  function newsPassagesForDate(date) {
+    var base = (news.byDate[date] || []).slice();
+    var extra = aiPassagesForDate(date).filter(function (p) { return !base.some(function (b) { return String(b.id) === String(p.id); }); });
+    return base.concat(extra);
   }
-  function isDone(pid) {
-    var rec = store.answers[String(pid)];
-    return !!(rec && rec.done);
+  function newsDatesDesc() {
+    var set = {};
+    Object.keys(news.byDate).forEach(function (d) { if (news.byDate[d] && news.byDate[d].length) set[d] = 1; });
+    aiPassages.forEach(function (p) { if (p && p.date) set[p.date] = 1; });
+    return Object.keys(set).sort(function (a, b) { return b.localeCompare(a); });
+  }
+  function newsDatesAsc() { return newsDatesDesc().slice().reverse(); }
+  function effectiveTodayDate() { return news.todayDate || kstTodayStr(); }
+
+  var KEY_NEWS = 'news:';
+  var KEY_BUILTIN = 'builtin:';
+  function newsKey(date) { return KEY_NEWS + date; }
+  function builtinKey(day) { return KEY_BUILTIN + day; }
+  function parseKey(key) {
+    if (!key || typeof key !== 'string') return null;
+    if (key.indexOf(KEY_NEWS) === 0) return { kind: 'news', date: key.slice(KEY_NEWS.length) };
+    if (key.indexOf(KEY_BUILTIN) === 0) return { kind: 'builtin', day: parseInt(key.slice(KEY_BUILTIN.length), 10) };
+    return null;
   }
 
   /* ---------- global state ---------- */
@@ -1074,15 +1166,15 @@
     view: 'student',
     time: computeTimeState(),
     lastRawDay: 0,
-    studentDay: 1,
-    parentDay: 1,
+    lastKstDate: kstTodayStr(),
+    selectedKey: null,      // 'news:YYYY-MM-DD' | 'builtin:N' | null(로딩 중)
+    fallbackBuiltin: false, // 뉴스 API 오류로 예비 지문으로 대체한 상태인지
+    parentKey: null,        // 'news:...' | 'builtin:N' | 'all'
     selectedPassageId: null,
     draft: {},
     summaryDraft: {}
   };
   state.lastRawDay = state.time.rawDay;
-  state.studentDay = state.time.todayDay;
-  state.parentDay = state.time.todayDay;
 
   (function initViewFromUrl() {
     try {
@@ -1129,7 +1221,42 @@
     return out.join('');
   }
 
-  /* ---------- API ---------- */
+  /* ---------- HTTP ---------- */
+  function requestJson(url, options, timeoutMs) {
+    options = options || {};
+    return new Promise(function (resolve, reject) {
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } } }, timeoutMs || AI_TIMEOUT_MS);
+      var opts = { method: options.method || 'GET', headers: options.headers || {} };
+      if (options.body !== undefined) opts.body = options.body;
+      if (ctrl) opts.signal = ctrl.signal;
+      fetch(url, opts).then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) {
+          var e = new Error('HTTP ' + res.status);
+          e.status = res.status;
+          throw e;
+        }
+        return res.json();
+      }).then(function (data) {
+        if (data && data.ok === false) throw new Error(data.error || 'api error');
+        resolve(data || {});
+      }).catch(function (err) {
+        clearTimeout(timer);
+        reject(err);
+      });
+    });
+  }
+  function askReading(payload) {
+    return requestJson(READING_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }, AI_TIMEOUT_MS);
+  }
+  function getTodayApi() { return requestJson(TODAY_API, { method: 'GET' }, TODAY_TIMEOUT_MS); }
+  function getHistoryApi() { return requestJson(HISTORY_API, { method: 'GET' }, HISTORY_TIMEOUT_MS); }
+
   function extractReply(data) {
     if (!data) return '';
     if (typeof data === 'string') return data;
@@ -1146,31 +1273,240 @@
     }
     return 'AI 선생님이 지금 대답하지 못했어요. 잠시 후 다시 시도해 주세요.';
   }
-  function askReading(payload) {
-    return new Promise(function (resolve, reject) {
-      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      var timer = setTimeout(function () { if (ctrl) { try { ctrl.abort(); } catch (e) { /* ignore */ } } }, AI_TIMEOUT_MS);
-      fetch(READING_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: ctrl ? ctrl.signal : undefined
-      }).then(function (res) {
-        clearTimeout(timer);
-        if (!res.ok) {
-          var e = new Error('HTTP ' + res.status);
-          e.status = res.status;
-          throw e;
-        }
-        return res.json();
-      }).then(function (data) {
-        if (data && data.ok === false) throw new Error(data.error || 'api error');
-        resolve(data || {});
-      }).catch(function (err) {
-        clearTimeout(timer);
-        reject(err);
+  function friendlyNewsError() {
+    return '뉴스 지문 서버에 연결하지 못했어요.';
+  }
+
+  /* ---------- passage normalization (news / AI generated) ---------- */
+  function parsePassageMaybeString(raw) {
+    var p = raw;
+    if (typeof p === 'string') {
+      var s = p.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+      p = JSON.parse(s);
+    }
+    return p;
+  }
+  function normalizeAiPassage(raw, topic, level) {
+    var p = parsePassageMaybeString(raw);
+    if (!p || typeof p !== 'object') throw new Error('no passage');
+    var arr = function (v) { return Array.isArray(v) ? v : []; };
+    var qs = arr(p.questions).map(function (q) {
+      q = q && typeof q === 'object' ? q : {};
+      var ans = q.answer;
+      if (typeof ans === 'string') {
+        var s = ans.trim();
+        if (/^[A-Da-d]$/.test(s)) ans = s.toUpperCase().charCodeAt(0) - 65;
+        else ans = parseInt(s, 10);
+      }
+      if (typeof ans !== 'number' || !isFinite(ans)) ans = 0;
+      ans = Math.max(0, Math.min(3, Math.round(ans)));
+      var opts = arr(q.options).map(function (x) { return String(x); });
+      while (opts.length < 4) opts.push('—');
+      opts = opts.slice(0, 4);
+      return {
+        type: String(q.type || 'detail'),
+        prompt: String(q.prompt || '다음 중 가장 적절한 것은?'),
+        options: opts,
+        answer: ans,
+        explanation: String(q.explanation || ''),
+        evidence: String(q.evidence || ''),
+        tip: String(q.tip || '')
+      };
+    }).filter(function (q) { return q.prompt && q.options.length === 4; });
+    if (qs.length < 1) throw new Error('bad passage');
+    var text = String(p.text || p.passage || '');
+    if (!text.trim()) throw new Error('bad passage');
+    return {
+      id: 'ai-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+      aiGenerated: true,
+      fromNews: false,
+      createdAt: new Date().toISOString(),
+      topic: String(p.topic || topic || 'AI 지문'),
+      level: String(p.level || level || 'A2'),
+      title: String(p.title || 'AI Passage'),
+      titleKo: String(p.titleKo || ''),
+      text: text,
+      translation: String(p.translation || ''),
+      vocab: arr(p.vocab).map(function (v) {
+        v = v && typeof v === 'object' ? v : {};
+        return { word: String(v.word || ''), pos: String(v.pos || ''), meaning: String(v.meaning || ''), tip: String(v.tip || '') };
+      }).filter(function (v) { return v.word; }),
+      grammar: arr(p.grammar).map(function (g) {
+        g = g && typeof g === 'object' ? g : {};
+        return { point: String(g.point || ''), quote: String(g.quote || ''), explain: String(g.explain || ''), tip: String(g.tip || '') };
+      }).filter(function (g) { return g.point || g.quote; }),
+      questions: qs.slice(0, 8)
+    };
+  }
+  function normalizeNewsPassage(raw, date, idx) {
+    var p = normalizeAiPassage(raw, '오늘의 뉴스', 'A2');
+    p.id = 'news-' + date + '-' + (idx + 1);
+    p.fromNews = true;
+    p.aiGenerated = false;
+    p.date = date;
+    if (!p.topic || p.topic === '오늘의 뉴스') p.topic = '뉴스';
+    return p;
+  }
+
+  /* ---------- news cache ---------- */
+  function slimPassage(p) {
+    return {
+      topic: p.topic, level: p.level, title: p.title, titleKo: p.titleKo, text: p.text, translation: p.translation,
+      vocab: p.vocab, grammar: p.grammar, questions: p.questions
+    };
+  }
+  function saveNewsCache() {
+    try {
+      var cache = {
+        savedFor: kstTodayStr(),
+        today: news.todayDate && news.byDate[news.todayDate] && news.byDate[news.todayDate].length
+          ? { date: news.todayDate, source: news.todaySource || '', passages: news.byDate[news.todayDate].filter(function (p) { return p.fromNews; }).map(slimPassage) }
+          : null,
+        history: news.history.slice(0, 7).map(function (h) {
+          return { date: h.date, passages: (news.byDate[h.date] || []).filter(function (p) { return p.fromNews; }).map(slimPassage) };
+        })
+      };
+      localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(cache));
+    } catch (e) { /* quota or private mode: ignore */ }
+  }
+  function restoreNewsFromCache() {
+    var cache = null;
+    try {
+      var raw = localStorage.getItem(NEWS_CACHE_KEY);
+      cache = raw ? JSON.parse(raw) : null;
+    } catch (e) { cache = null; }
+    if (!cache || typeof cache !== 'object') return;
+    if (cache.today && cache.today.date === kstTodayStr() && Array.isArray(cache.today.passages)) {
+      var list = [];
+      cache.today.passages.forEach(function (rawP, i) {
+        try { list.push(normalizeNewsPassage(rawP, cache.today.date, i)); } catch (e) { /* skip */ }
       });
+      if (list.length) {
+        news.todayDate = cache.today.date;
+        news.todaySource = cache.today.source || 'cache';
+        news.byDate[news.todayDate] = list;
+      }
+    }
+    if (Array.isArray(cache.history)) {
+      var hist = [];
+      cache.history.forEach(function (h) {
+        if (!h || typeof h.date !== 'string' || !Array.isArray(h.passages)) return;
+        var l = [];
+        h.passages.forEach(function (rawP, i) {
+          try { l.push(normalizeNewsPassage(rawP, h.date, i)); } catch (e) { /* skip */ }
+        });
+        if (!l.length) return;
+        if (!news.byDate[h.date] || h.date !== news.todayDate) {
+          if (!news.byDate[h.date]) news.byDate[h.date] = l;
+        }
+        hist.push({ date: h.date, passages: news.byDate[h.date] });
+      });
+      hist.sort(function (a, b) { return b.date.localeCompare(a.date); });
+      news.history = hist;
+    }
+  }
+
+  /* ---------- fetch today / history ---------- */
+  function fetchToday() {
+    news.todayLoading = true;
+    return getTodayApi().then(function (data) {
+      if (!data || data.ok === false || !Array.isArray(data.passages) || !data.passages.length) throw new Error('bad today response');
+      var date = (typeof data.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.date)) ? data.date : kstTodayStr();
+      var list = [];
+      data.passages.forEach(function (rawP, i) {
+        try { list.push(normalizeNewsPassage(rawP, date, i)); } catch (e) { /* skip invalid */ }
+      });
+      if (!list.length) throw new Error('no valid passages');
+      news.todayDate = date;
+      news.todaySource = data.source || 'cache';
+      news.byDate[date] = list;
+      news.history = news.history.filter(function (h) { return h.date !== date; });
+      news.todayLoading = false;
+      news.todayError = null;
+      if (state.view === 'student') {
+        var curIsNews = state.selectedKey && state.selectedKey.indexOf(KEY_NEWS) === 0;
+        var curNewsDate = curIsNews ? state.selectedKey.slice(KEY_NEWS.length) : null;
+        if (!state.selectedKey || state.fallbackBuiltin || (curIsNews && (!curNewsDate || curNewsDate === date || !news.byDate[curNewsDate]))) {
+          state.selectedKey = newsKey(date);
+          state.selectedPassageId = null;
+          state.fallbackBuiltin = false;
+        }
+      }
+      if (state.view === 'parent' && state.parentKey && state.parentKey.indexOf(KEY_NEWS) === 0) {
+        var pDate = state.parentKey.slice(KEY_NEWS.length);
+        if (!news.byDate[pDate] || !news.byDate[pDate].length) state.parentKey = newsKey(date);
+      }
+      saveNewsCache();
+      renderAll();
+    }).catch(function (err) {
+      news.todayLoading = false;
+      var todayKeyNow = news.todayDate ? news.byDate[news.todayDate] : null;
+      var haveToday = !!(todayKeyNow && todayKeyNow.length);
+      if (!haveToday) {
+        news.todayError = friendlyNewsError(err);
+        /* fall back to built-in archive so the page still works */
+        if (state.view === 'student') {
+          if ((!state.selectedKey || state.selectedKey.indexOf(KEY_NEWS) === 0) && builtinPassagesForDay(state.time.todayDay).length) {
+            state.selectedKey = builtinKey(state.time.todayDay);
+            state.selectedPassageId = null;
+            state.fallbackBuiltin = true;
+          }
+        }
+        if (state.view === 'parent' && !state.parentKey) state.parentKey = builtinKey(state.time.todayDay);
+      }
+      renderAll();
     });
+  }
+
+  function fetchHistory() {
+    news.historyLoading = true;
+    return getHistoryApi().then(function (data) {
+      if (!data || data.ok === false || !Array.isArray(data.days)) throw new Error('bad history response');
+      var days = [];
+      data.days.forEach(function (d) {
+        if (!d || typeof d.date !== 'string' || !Array.isArray(d.passages)) return;
+        var l = [];
+        d.passages.forEach(function (rawP, i) {
+          try { l.push(normalizeNewsPassage(rawP, d.date, i)); } catch (e) { /* skip */ }
+        });
+        if (l.length) days.push({ date: d.date, passages: l });
+      });
+      days.sort(function (a, b) { return b.date.localeCompare(a.date); });
+      var history = [];
+      days.forEach(function (d) {
+        if (days.length && news.todayDate && d.date === news.todayDate && news.byDate[news.todayDate] && news.byDate[news.todayDate].length) {
+          return; // today's passages come from /today
+        }
+        if (!news.byDate[d.date] || !news.byDate[d.date].length) news.byDate[d.date] = d.passages;
+        history.push({ date: d.date, passages: news.byDate[d.date] });
+      });
+      news.history = history;
+      news.historyLoading = false;
+      news.historyError = null;
+      saveNewsCache();
+      renderAll();
+    }).catch(function (err) {
+      news.historyLoading = false;
+      news.historyError = friendlyNewsError(err);
+      renderAll();
+    });
+  }
+
+  function loadNews(force) {
+    var localToday = kstTodayStr();
+    if (!force) {
+      restoreNewsFromCache();
+    }
+    if (!state.selectedKey) {
+      if (news.todayDate && news.byDate[news.todayDate] && news.byDate[news.todayDate].length) state.selectedKey = newsKey(news.todayDate);
+      else if (news.byDate[localToday] && news.byDate[localToday].length) { news.todayDate = localToday; state.selectedKey = newsKey(localToday); }
+    }
+    if (!state.parentKey) state.parentKey = newsKey(news.todayDate || localToday);
+    news.todayLoading = true;
+    if (force) news.todayError = null;
+    renderAll();
+    fetchToday();
+    fetchHistory();
   }
 
   /* ---------- AI bottom sheet ---------- */
@@ -1324,33 +1660,149 @@
     renderStudent();
   }
 
-  /* ---------- student render ---------- */
+  /* ---------- current selection helpers ---------- */
+  function currentSelection() {
+    var k = parseKey(state.selectedKey);
+    if (!k) return null;
+    if (k.kind === 'news') return { kind: 'news', date: k.date, key: state.selectedKey, passages: newsPassagesForDate(k.date) };
+    if (k.kind === 'builtin' && !isNaN(k.day)) return { kind: 'builtin', day: k.day, key: state.selectedKey, passages: builtinPassagesForDay(k.day) };
+    return null;
+  }
   function getCurrentStudentPassage() {
-    var dayList = passagesForDay(state.studentDay);
-    var cur = null;
-    for (var i = 0; i < dayList.length; i++) {
-      if (sameId(dayList[i].id, state.selectedPassageId)) { cur = dayList[i]; break; }
+    var ctx = currentSelection();
+    if (!ctx || !ctx.passages.length) return null;
+    for (var i = 0; i < ctx.passages.length; i++) {
+      if (sameId(ctx.passages[i].id, state.selectedPassageId)) return ctx.passages[i];
     }
-    if (!cur && dayList.length) cur = dayList[0];
-    return cur || null;
+    return ctx.passages[0];
+  }
+  function navListForSelection() {
+    var k = parseKey(state.selectedKey);
+    if (!k) return [];
+    if (k.kind === 'news') return newsDatesAsc().map(newsKey);
+    if (k.kind === 'builtin') {
+      var maxD = state.time.afterCycle ? TOTAL_DAYS : state.time.maxUnlockedDay;
+      var arr = [];
+      for (var d = 1; d <= maxD; d++) arr.push(builtinKey(d));
+      return arr;
+    }
+    return [];
+  }
+  function passageDisplayName(p, dayList) {
+    if (p.fromNews) {
+      var i = dayList.filter(function (x) { return x.fromNews; }).map(function (x) { return String(x.id); }).indexOf(String(p.id));
+      return '지문 ' + (i + 1);
+    }
+    if (p.aiGenerated) {
+      var j = dayList.filter(function (x) { return x.aiGenerated; }).map(function (x) { return String(x.id); }).indexOf(String(p.id));
+      return '✨ AI 지문 ' + (j + 1);
+    }
+    return '지문 ' + p.slot;
+  }
+  function isDone(pid) {
+    var rec = store.answers[String(pid)];
+    return !!(rec && rec.done);
+  }
+  function passagePillHtml(p) {
+    if (p.fromNews) return '<span class="pill ai-pill">📰 뉴스 지문</span>';
+    if (p.aiGenerated) return '<span class="pill ai-pill">✨ AI 생성</span>';
+    return '';
+  }
+
+  /* ---------- student render ---------- */
+  function buildDayOptions(selectedKey, forParent) {
+    var localToday = effectiveTodayDate();
+    var html = '';
+    var dates = newsDatesDesc();
+    html += '<optgroup label="📰 매일 뉴스 지문 (Gemini)">';
+    if (!dates.length) {
+      html += '<option value="" disabled>불러오는 중…</option>';
+    }
+    dates.forEach(function (d) {
+      var info = dateStrInfo(d);
+      var isToday = d === localToday;
+      var count = newsPassagesForDate(d).length;
+      var label = (isToday ? '오늘 · ' : '') + info.m + '/' + info.d + ' (' + info.wd + ')' + (isToday ? '' : ' · 지난 뉴스') + ' · ' + count + '지문';
+      html += '<option value="' + esc(newsKey(d)) + '"' + (selectedKey === newsKey(d) ? ' selected' : '') + '>' + label + '</option>';
+    });
+    html += '</optgroup>';
+    html += '<optgroup label="📚 예비 지문 (미리 준비된 30일치)">';
+    var maxD = state.time.afterCycle ? TOTAL_DAYS : state.time.maxUnlockedDay;
+    for (var d = 1; d <= TOTAL_DAYS; d++) {
+      var dt = dateForDay(d);
+      var locked = !forParent && d > maxD;
+      var label2 = d + '일차 · ' + dt.m + '/' + dt.d + ' (' + dt.wd + ')';
+      if (d === state.time.todayDay) label2 += ' · 오늘';
+      if (locked) label2 += ' 🔒 잠김';
+      html += '<option value="' + esc(builtinKey(d)) + '"' + (selectedKey === builtinKey(d) ? ' selected' : '') + (locked ? ' disabled' : '') + '>' + label2 + '</option>';
+    }
+    html += '</optgroup>';
+    return html;
+  }
+
+  function buildStudentDaySub(ctx) {
+    if (!ctx) {
+      return '<span>📰 오늘의 최신 뉴스 지문을 불러오는 중…</span>';
+    }
+    if (ctx.kind === 'news') {
+      var info = dateStrInfo(ctx.date);
+      var isToday = ctx.date === effectiveTodayDate();
+      var doneCount = 0;
+      ctx.passages.forEach(function (p) { if (isDone(p.id)) doneCount++; });
+      var badgeTxt = isToday ? '오늘의 뉴스 지문' : '지난 뉴스 지문 복습';
+      return '<span>' + info.y + '년 ' + info.m + '월 ' + info.d + '일 (' + info.wd + ')</span> ' +
+        '<span class="badge-now' + (isToday ? '' : ' badge-review') + '">📰 ' + badgeTxt + '</span> ' +
+        '<span>· ' + ctx.passages.length + '지문 중 ' + doneCount + '개 완료</span>';
+    }
+    var dts = dateForDay(ctx.day);
+    var done2 = 0;
+    ctx.passages.forEach(function (p) { if (isDone(p.id)) done2++; });
+    var isTodayBuiltin = ctx.day === state.time.todayDay;
+    var badge = '<span class="badge-now' + (isTodayBuiltin ? '' : ' badge-review') + '">' +
+      (isTodayBuiltin ? '예비 지문 · 오늘' : '예비 지문 · 지난 지문') + '</span>';
+    return '<span>' + dts.y + '년 ' + dts.m + '월 ' + dts.d + '일 (' + dts.wd + ')</span> ' + badge +
+      ' <span>· ' + ctx.passages.length + '지문 중 ' + done2 + '개 완료</span>';
+  }
+
+  function buildNewsBanner() {
+    var el = $('newsBanner');
+    if (!el) return;
+    var html = '';
+    if (news.todayError) {
+      var haveFallback = state.selectedKey && state.selectedKey.indexOf(KEY_BUILTIN) === 0;
+      html = '<div><b>📰 오늘의 뉴스 지문을 불러오지 못했어요.</b> ' +
+        (haveFallback ? '지금은 예비 지문을 보여 주고 있어요.' : '잠시 후 다시 시도해 주세요.') + '</div>' +
+        '<button type="button" id="newsRetryBtn">🔄 다시 시도</button>';
+    } else if (news.historyError && !news.history.length && news.todayDate) {
+      html = '<div>지난 뉴스 지문 목록을 불러오지 못했어요.</div><button type="button" id="newsRetryBtn">🔄 다시 시도</button>';
+    }
+    if (html) {
+      el.innerHTML = html;
+      el.classList.remove('hidden');
+    } else {
+      el.innerHTML = '';
+      el.classList.add('hidden');
+    }
   }
 
   function studentPassageHtml(p, dayList) {
     var wc = countWords(p.text);
     var rec = store.answers[String(p.id)];
     var graded = !!(rec && rec.done);
-    var answers = graded ? (rec.answers || []) : (state.draft[String(p.id)] || [null, null, null]);
+    var qs = p.questions || [];
+    var answers = graded ? (rec.answers || []) : (state.draft[String(p.id)] || makeDraft(qs.length));
     var name = passageDisplayName(p, dayList);
     var fsClass = store.prefs.fontSize === 'large' ? ' fs-large' : '';
-    var qs = p.questions || [];
     var textHtml = renderPassageTextHtml(p.text, true);
     var rate = store.prefs.rate === 0.85 ? '0.85x' : '1.0x';
+    var total = qs.length;
     var html = '';
 
     html += '<section class="card reading-card">';
-    html += '<div class="meta-row"><span class="pill">' + esc(name) + '</span><span class="pill">' + esc(p.topic || '') + '</span><span class="pill">' + esc(p.level || '') + '</span><span class="pill">' + wc + '단어</span>' + (p.aiGenerated ? '<span class="pill ai-pill">✨ AI 생성</span>' : '') + '</div>';
+    html += '<div class="meta-row"><span class="pill">' + esc(name) + '</span><span class="pill">' + esc(p.topic || '') + '</span><span class="pill">' + esc(p.level || '') + '</span><span class="pill">' + wc + '단어</span>' + passagePillHtml(p) + '</div>';
     html += '<h1 class="p-title">' + esc(p.title || '') + '</h1>';
     if (p.titleKo) html += '<div class="p-title-ko">' + esc(p.titleKo) + '</div>';
+    if (p.publishedDate || p.newsDate) html += '<div class="p-title-ko">📅 ' + esc(p.publishedDate || p.newsDate) + '</div>';
     html += '<div class="ctl-row">';
     html += '<button type="button" class="ctl-btn" id="speakBtn">🔊 지문 듣기</button>';
     html += '<button type="button" class="ctl-btn" id="rateBtn">속도 ' + rate + '</button>';
@@ -1361,7 +1813,7 @@
 
     /* quiz */
     html += '<section class="card quiz-card" style="margin-top:10px">';
-    html += '<div class="card-title">확인 문제 <span style="color:var(--muted);font-weight:700;font-size:12.5px">3문항 · 3점 만점</span></div>';
+    html += '<div class="card-title">확인 문제 <span style="color:var(--muted);font-weight:700;font-size:12.5px">' + total + '문항 · ' + total + '점 만점</span></div>';
     var answered = 0;
     qs.forEach(function (q, i) { if (answers[i] !== null && answers[i] !== undefined) answered++; });
     qs.forEach(function (q, qi) {
@@ -1399,14 +1851,16 @@
     html += '<div class="grade-bar">';
     if (graded) {
       var score = rec.score !== null && rec.score !== undefined ? rec.score : 0;
-      var total = qs.length;
-      var msg = score === total ? '모두 맞혔어요! 완벽해요 🎉'
-        : (score === total - 1 ? '거의 다 맞혔어요! 틀린 문항은 AI에게 물어보세요 💪' : '틀린 문항을 AI 선생님과 함께 짚어 봐요 📖');
+      var msg;
+      if (score === total) msg = '모두 맞혔어요! 완벽해요 🎉';
+      else if (score >= total - 1) msg = '거의 다 맞혔어요! 틀린 문항은 AI에게 물어보세요 💪';
+      else if (score >= Math.ceil(total / 2)) msg = '절반 이상 맞혔어요! 틀린 문항을 AI 선생님과 함께 짚어 봐요 📖';
+      else msg = '틀린 문항을 AI 선생님과 함께 하나씩 짚어 봐요 📖';
       html += '<div class="score-box' + (score === total ? ' allok' : '') + '"><div class="score-big">' + score + ' / ' + total + '점</div><div class="score-msg">' + msg + '</div><button type="button" class="btn btn-ghost" id="retryBtn">🔄 다시 풀기</button></div>';
     } else {
-      var allSel = answered === qs.length && qs.length > 0;
+      var allSel = total > 0 && answered === total;
       html += '<button type="button" class="btn btn-primary" id="gradeBtn"' + (allSel ? '' : ' disabled') + '>채점하기</button>';
-      html += '<div class="grade-hint" id="gradeHint">' + answered + ' / ' + qs.length + ' 문항 선택됨' + (allSel ? ' · 채점 버튼을 눌러요!' : '') + '</div>';
+      html += '<div class="grade-hint" id="gradeHint">' + answered + ' / ' + total + ' 문항 선택됨' + (allSel ? ' · 채점 버튼을 눌러요!' : '') + '</div>';
     }
     html += '</div>';
     html += '</section>';
@@ -1429,77 +1883,93 @@
   }
 
   function renderStudent() {
-    var t = state.time;
-    if (state.studentDay > t.maxUnlockedDay) state.studentDay = t.maxUnlockedDay;
-    if (state.studentDay < 1) state.studentDay = 1;
-
     /* day select */
     var sel = $('daySelect');
-    var opts = '';
-    for (var d = 1; d <= TOTAL_DAYS; d++) {
-      var dt = dateForDay(d);
-      var locked = (d > t.maxUnlockedDay) && !t.afterCycle;
-      var label = d + '일차 · ' + dt.m + '/' + dt.d + ' (' + dt.wd + ')';
-      if (d === t.todayDay) label += (t.afterCycle ? ' · 오늘의 순환 지문' : ' · 오늘');
-      if (locked) label += ' 🔒 잠김';
-      opts += '<option value="' + d + '"' + (d === state.studentDay ? ' selected' : '') + (locked ? ' disabled' : '') + '>' + label + '</option>';
-    }
-    sel.innerHTML = opts;
+    var placeholder = '';
+    if (!state.selectedKey) placeholder = '<option value="" disabled selected>오늘의 뉴스 지문 불러오는 중…</option>';
+    sel.innerHTML = placeholder + buildDayOptions(state.selectedKey, false);
+    if (state.selectedKey) sel.value = state.selectedKey;
 
-    $('prevDayBtn').disabled = state.studentDay <= 1;
-    var maxD = t.afterCycle ? TOTAL_DAYS : t.maxUnlockedDay;
-    $('nextDayBtn').disabled = state.studentDay >= maxD;
+    var list = navListForSelection();
+    var idx = list.indexOf(state.selectedKey);
+    $('prevDayBtn').disabled = idx <= 0;
+    $('nextDayBtn').disabled = idx < 0 || idx >= list.length - 1;
 
-    /* day subtitle */
-    var dts = dateForDay(state.studentDay);
-    var dayList = passagesForDay(state.studentDay);
-    var doneCount = 0;
-    dayList.forEach(function (p) { if (isDone(p.id)) doneCount++; });
-    var badge = '<span class="badge-now' + (state.studentDay === t.todayDay ? '' : ' badge-review') + '">' +
-      (state.studentDay === t.todayDay ? (t.afterCycle ? '오늘의 순환 지문' : '오늘의 지문') : (t.afterCycle ? '전체 복습' : '지난 지문 복습')) + '</span>';
-    $('daySub').innerHTML = '<span>' + dts.y + '년 ' + dts.m + '월 ' + dts.d + '일 (' + dts.wd + ')</span> ' + badge +
-      ' <span>· ' + dayList.length + '지문 중 ' + doneCount + '개 완료</span>';
-    $('todayJumpRow').classList.toggle('hidden', state.studentDay === t.todayDay);
+    var todayKey = newsKey(effectiveTodayDate());
+    var hasTodayNews = newsPassagesForDate(effectiveTodayDate()).length > 0;
+    var onTodayNews = state.selectedKey === todayKey && hasTodayNews;
+    $('todayJumpRow').classList.toggle('hidden', !hasTodayNews || onTodayNews || !state.selectedKey);
+    $('todayBtn').textContent = '📰 오늘의 뉴스 지문으로 돌아가기';
 
+    var ctx = currentSelection();
+    $('daySub').innerHTML = buildStudentDaySub(ctx);
     $('fontBtn').textContent = store.prefs.fontSize === 'large' ? '🔤 글자 크게 ✓' : '🔤 글자 보통';
 
-    if (!dayList.length) {
-      $('passageTabs').innerHTML = '';
-      $('passageArea').innerHTML = '<div class="card parent-empty">이 날짜에는 지문이 없어요.</div>';
+    buildNewsBanner();
+
+    var tabsEl = $('passageTabs');
+    var areaEl = $('passageArea');
+
+    if (!state.selectedKey) {
+      tabsEl.innerHTML = '';
+      areaEl.innerHTML = '<section class="card loading-card">' +
+        '<span class="spinner"></span>' +
+        '<div class="loading-title">📰 오늘의 최신 뉴스로 새 영어 지문을 만들고 있어요...</div>' +
+        '<div class="loading-sub">처음 한 번은 5~10초 정도 걸릴 수 있어요. 잠시만 기다려 주세요.</div>' +
+        '</section>';
+      return;
+    }
+
+    var passages = ctx ? ctx.passages : [];
+    if (!passages.length) {
+      tabsEl.innerHTML = '';
+      areaEl.innerHTML = '<div class="card parent-empty">이 날짜에는 지문이 없어요.</div>';
       return;
     }
     var cur = getCurrentStudentPassage();
     state.selectedPassageId = cur.id;
 
-    $('passageTabs').innerHTML = dayList.map(function (p) {
+    tabsEl.innerHTML = passages.map(function (p) {
       var active = sameId(p.id, cur.id);
       var done = isDone(p.id);
-      var name = passageDisplayName(p, dayList);
+      var name = passageDisplayName(p, passages);
       return '<button type="button" class="ptab' + (active ? ' active' : '') + (p.aiGenerated ? ' ai-tab' : '') + '" data-pid="' + esc(String(p.id)) + '">' +
         '<span class="ptab-name">' + esc(name) + (done ? ' <span aria-label="풀이 완료">✅</span>' : '') + '</span>' +
         '<span class="ptab-title">' + esc(p.title || '') + '</span></button>';
     }).join('');
 
-    $('passageArea').innerHTML = studentPassageHtml(cur, dayList);
+    areaEl.innerHTML = studentPassageHtml(cur, passages);
     updateSpeechButtons();
   }
 
   /* ---------- quiz handlers ---------- */
+  function ensureDraft(key, n) {
+    var d = state.draft[key];
+    if (!d || !Array.isArray(d) || d.length !== n) {
+      var fresh = makeDraft(n);
+      if (d && Array.isArray(d)) {
+        for (var i = 0; i < Math.min(n, d.length); i++) fresh[i] = d[i];
+      }
+      state.draft[key] = fresh;
+      return fresh;
+    }
+    return d;
+  }
   function onOptionClick(qi, oi) {
     var p = getCurrentStudentPassage();
     if (!p || isDone(p.id)) return;
     var key = String(p.id);
-    var draft = (state.draft[key] || [null, null, null]).slice();
+    var qs = p.questions || [];
+    var draft = ensureDraft(key, qs.length);
     draft[qi] = oi;
-    state.draft[key] = draft;
     renderStudent();
   }
   function onGradeClick() {
     var p = getCurrentStudentPassage();
     if (!p) return;
     var key = String(p.id);
-    var draft = state.draft[key] || [];
     var qs = p.questions || [];
+    var draft = state.draft[key] || makeDraft(qs.length);
     var answers = [];
     for (var i = 0; i < qs.length; i++) {
       if (draft[i] === null || draft[i] === undefined) {
@@ -1619,65 +2089,6 @@
     $('genLoading').classList.toggle('hidden', !b);
     $('genOkBtn').textContent = b ? 'AI가 지문을 쓰는 중…' : '지문 만들기';
   }
-  function parsePassageMaybeString(raw) {
-    var p = raw;
-    if (typeof p === 'string') {
-      var s = p.trim().replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
-      p = JSON.parse(s);
-    }
-    return p;
-  }
-  function normalizeAiPassage(raw, topic, level) {
-    var p = parsePassageMaybeString(raw);
-    if (!p || typeof p !== 'object') throw new Error('no passage');
-    var arr = function (v) { return Array.isArray(v) ? v : []; };
-    var qs = arr(p.questions).map(function (q) {
-      q = q && typeof q === 'object' ? q : {};
-      var ans = q.answer;
-      if (typeof ans === 'string') {
-        var s = ans.trim();
-        if (/^[A-Da-d]$/.test(s)) ans = s.toUpperCase().charCodeAt(0) - 65;
-        else ans = parseInt(s, 10);
-      }
-      if (typeof ans !== 'number' || !isFinite(ans)) ans = 0;
-      ans = Math.max(0, Math.min(3, Math.round(ans)));
-      var opts = arr(q.options).map(function (x) { return String(x); });
-      while (opts.length < 4) opts.push('—');
-      opts = opts.slice(0, 4);
-      return {
-        type: String(q.type || 'detail'),
-        prompt: String(q.prompt || '다음 중 가장 적절한 것은?'),
-        options: opts,
-        answer: ans,
-        explanation: String(q.explanation || ''),
-        evidence: String(q.evidence || ''),
-        tip: String(q.tip || '')
-      };
-    });
-    if (qs.length < 3) throw new Error('bad passage');
-    var text = String(p.text || p.passage || '');
-    if (!text.trim()) throw new Error('bad passage');
-    return {
-      id: 'ai-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-      aiGenerated: true,
-      createdAt: new Date().toISOString(),
-      topic: String(p.topic || topic || 'AI 지문'),
-      level: String(p.level || level || 'A2'),
-      title: String(p.title || 'AI Passage'),
-      titleKo: String(p.titleKo || ''),
-      text: text,
-      translation: String(p.translation || ''),
-      vocab: arr(p.vocab).map(function (v) {
-        v = v && typeof v === 'object' ? v : {};
-        return { word: String(v.word || ''), pos: String(v.pos || ''), meaning: String(v.meaning || ''), tip: String(v.tip || '') };
-      }).filter(function (v) { return v.word; }),
-      grammar: arr(p.grammar).map(function (g) {
-        g = g && typeof g === 'object' ? g : {};
-        return { point: String(g.point || ''), quote: String(g.quote || ''), explain: String(g.explain || ''), tip: String(g.tip || '') };
-      }).filter(function (g) { return g.point || g.quote; }),
-      questions: qs.slice(0, 5)
-    };
-  }
   function submitGen() {
     if (genBusy) return;
     var sel = $('genTopicSelect');
@@ -1695,14 +2106,14 @@
       var rawPassage = data ? data.passage : null;
       if (rawPassage === null || rawPassage === undefined) throw new Error('no passage');
       var p = normalizeAiPassage(rawPassage, topic, genLevel);
-      var targetDay = state.time.todayDay;
-      p.day = targetDay;
-      p.slot = 0;
+      var targetDate = effectiveTodayDate();
+      p.date = targetDate;
+      p.day = state.time.todayDay;
       aiPassages.push(p);
       saveAiPassages();
-      state.studentDay = targetDay;
+      state.selectedKey = newsKey(targetDate);
       state.selectedPassageId = p.id;
-      state.draft[String(p.id)] = [null, null, null];
+      state.draft[String(p.id)] = makeDraft(p.questions.length);
       setGenBusy(false);
       closeGenModal();
       if (state.view !== 'student') state.view = 'student';
@@ -1727,7 +2138,7 @@
     var qs = p.questions || [];
     var h = '<article class="p-detail">';
 
-    h += '<div class="pd-head"><div class="meta-row"><span class="pill">' + esc(name) + '</span><span class="pill">' + esc(p.topic || '') + '</span><span class="pill">' + esc(p.level || '') + '</span><span class="pill">' + wc + '단어</span>' + (p.aiGenerated ? '<span class="pill ai-pill">✨ AI 생성</span>' : '') + '</div>';
+    h += '<div class="pd-head"><div class="meta-row"><span class="pill">' + esc(name) + '</span><span class="pill">' + esc(p.topic || '') + '</span><span class="pill">' + esc(p.level || '') + '</span><span class="pill">' + wc + '단어</span>' + passagePillHtml(p) + '</div>';
     h += '<div class="pd-title">' + esc(p.title || '') + '</div>';
     if (p.titleKo) h += '<div class="pd-title-ko">' + esc(p.titleKo) + '</div>';
     h += '</div>';
@@ -1798,7 +2209,7 @@
     h += '</div>';
 
     /* questions */
-    h += '<div class="pd-sec"><div class="pd-sec-title">✏️ 문항별 정답 · 단서 · 지도 팁</div>';
+    h += '<div class="pd-sec"><div class="pd-sec-title">✏️ 문항별 정답 · 단서 · 지도 팁 (' + qs.length + '문항)</div>';
     if (qs.length) {
       var ua2 = rec && rec.done && rec.answers ? rec.answers : null;
       qs.forEach(function (q, i) {
@@ -1830,33 +2241,64 @@
     return h;
   }
 
-  function dayParentBodyHtml(day) {
+  function builtinDayParentBodyHtml(day) {
     var dt = dateForDay(day);
-    var list = passagesForDay(day);
-    var html = '<div class="pday-heading"><span>📅 ' + day + '일차</span><span class="pday-date">' + dt.y + '.' + dt.m + '.' + dt.d + ' (' + dt.wd + ')</span>' +
+    var list = builtinPassagesForDay(day);
+    var html = '<div class="pday-heading"><span>📅 예비 지문 ' + day + '일차</span><span class="pday-date">' + dt.y + '.' + dt.m + '.' + dt.d + ' (' + dt.wd + ')</span>' +
       '<span class="pday-count">' + list.length + '지문</span></div>';
     if (!list.length) return html + '<div class="card parent-empty">이 일차에는 지문이 없어요.</div>';
-    list.filter(function (p) { return !p.aiGenerated; }).forEach(function (p) {
-      html += passageParentDetailHtml(p, '지문 ' + p.slot);
-    });
-    var ais = list.filter(function (p) { return p.aiGenerated; });
-    if (ais.length) {
+    list.forEach(function (p) { html += passageParentDetailHtml(p, '지문 ' + p.slot); });
+    return html;
+  }
+
+  function newsParentBodyHtml(date) {
+    var list = newsPassagesForDate(date);
+    var info = dateStrInfo(date);
+    var isToday = date === effectiveTodayDate();
+    var html = '<div class="pday-heading"><span>📰 뉴스 지문 · ' + info.y + '.' + info.m + '.' + info.d + ' (' + info.wd + ')</span>' +
+      '<span class="pday-date">' + (isToday ? '오늘의 뉴스 지문' : '지난 뉴스 지문') + '</span>' +
+      '<span class="pday-count">' + list.length + '지문</span></div>';
+    if (!list.length) return html + '<div class="card parent-empty">이 날짜에는 지문이 없어요.</div>';
+    var newsOnly = list.filter(function (p) { return p.fromNews; });
+    var aiOnly = list.filter(function (p) { return !p.fromNews; });
+    newsOnly.forEach(function (p, i) { html += passageParentDetailHtml(p, '지문 ' + (i + 1)); });
+    if (aiOnly.length) {
       html += '<div class="p-ai-heading">✨ AI가 만든 지문</div>';
-      ais.forEach(function (p, i) { html += passageParentDetailHtml(p, '✨ AI 지문 ' + (i + 1)); });
+      aiOnly.forEach(function (p, i) { html += passageParentDetailHtml(p, '✨ AI 지문 ' + (i + 1)); });
     }
     return html;
   }
 
+  function parentBodyForKey(key) {
+    var k = parseKey(key);
+    if (!k) return '';
+    if (k.kind === 'news') return newsParentBodyHtml(k.date);
+    if (k.kind === 'builtin') return builtinDayParentBodyHtml(k.day);
+    return '';
+  }
+
   function renderParentAll(container) {
     var html = '';
-    for (var d = 1; d <= TOTAL_DAYS; d++) {
-      var dt = dateForDay(d);
-      var list = passagesForDay(d);
+    var today = effectiveTodayDate();
+    var dates = newsDatesDesc();
+    dates.forEach(function (d) {
+      var info = dateStrInfo(d);
+      var list = newsPassagesForDate(d);
       var titles = list.map(function (x) { return x.title; }).join(' / ');
-      var isToday = d === state.time.todayDay;
-      html += '<details class="pday" data-day="' + d + '"' + (isToday ? ' open' : '') + '>' +
-        '<summary><span class="pday-no">' + d + '일차</span> <span class="pday-date">' + dt.m + '/' + dt.d + ' (' + dt.wd + ')' + (isToday ? ' · 오늘' : '') + '</span>' +
+      var isToday = d === today;
+      html += '<details class="pday" data-key="' + esc(newsKey(d)) + '"' + (isToday ? ' open' : '') + '>' +
+        '<summary><span class="pday-no">📰 ' + info.m + '/' + info.d + ' (' + info.wd + ')' + (isToday ? ' · 오늘' : '') + '</span>' +
         '<span class="pday-titles">' + esc(titles) + '</span></summary>' +
+        '<div class="pday-body" data-filled="0"></div></details>';
+    });
+    html += '<div class="p-ai-heading">📚 예비 지문 (미리 준비된 30일치)</div>';
+    for (var d2 = 1; d2 <= TOTAL_DAYS; d2++) {
+      var dt = dateForDay(d2);
+      var list2 = builtinPassagesForDay(d2);
+      var titles2 = list2.map(function (x) { return x.title; }).join(' / ');
+      html += '<details class="pday" data-key="' + esc(builtinKey(d2)) + '">' +
+        '<summary><span class="pday-no">📅 ' + d2 + '일차</span> <span class="pday-date">' + dt.m + '/' + dt.d + ' (' + dt.wd + ')</span>' +
+        '<span class="pday-titles">' + esc(titles2) + '</span></summary>' +
         '<div class="pday-body" data-filled="0"></div></details>';
     }
     container.innerHTML = html;
@@ -1866,7 +2308,7 @@
         var fill = function () {
           var body = det.querySelector('.pday-body');
           if (!body || body.getAttribute('data-filled') === '1') return;
-          body.innerHTML = dayParentBodyHtml(Number(det.getAttribute('data-day')));
+          body.innerHTML = parentBodyForKey(det.getAttribute('data-key'));
           body.setAttribute('data-filled', '1');
         };
         if (det.open) fill();
@@ -1875,25 +2317,37 @@
     }
   }
 
-  function renderParent() {
-    var psel = $('pDaySelect');
-    var html = '<option value="all">📚 전체 일차 보기 (1~30일차)</option>';
-    for (var d = 1; d <= TOTAL_DAYS; d++) {
-      var dt = dateForDay(d);
-      var aiCount = aiPassagesForDay(d).length;
-      html += '<option value="' + d + '"' + (String(state.parentDay) === String(d) ? ' selected' : '') + '>' +
-        d + '일차 · ' + dt.m + '/' + dt.d + ' (' + dt.wd + ')' + (d === state.time.todayDay ? ' · 오늘' : '') + (aiCount ? ' · AI ' + aiCount : '') + '</option>';
+  function parentNavList() {
+    if (state.parentKey === 'all') return [];
+    var k = parseKey(state.parentKey);
+    if (!k) return [];
+    if (k.kind === 'news') return newsDatesAsc().map(newsKey);
+    if (k.kind === 'builtin') {
+      var arr = [];
+      for (var d = 1; d <= TOTAL_DAYS; d++) arr.push(builtinKey(d));
+      return arr;
     }
-    psel.innerHTML = html;
-    psel.value = String(state.parentDay);
-    var isAll = state.parentDay === 'all';
-    $('pPrevDayBtn').disabled = isAll || state.parentDay <= 1;
-    $('pNextDayBtn').disabled = isAll || state.parentDay >= TOTAL_DAYS;
+    return [];
+  }
+
+  function renderParent() {
+    if (!state.parentKey) {
+      state.parentKey = newsKey(effectiveTodayDate());
+    }
+    var psel = $('pDaySelect');
+    psel.innerHTML = '<option value="all"' + (state.parentKey === 'all' ? ' selected' : '') + '>📚 전체 보기 (뉴스 + 예비 지문)</option>' + buildDayOptions(state.parentKey, true);
+    psel.value = state.parentKey;
+
+    var list = parentNavList();
+    var idx = list.indexOf(state.parentKey);
+    $('pPrevDayBtn').disabled = idx <= 0;
+    $('pNextDayBtn').disabled = idx < 0 || idx >= list.length - 1;
+
     var area = $('parentArea');
-    if (isAll) {
+    if (state.parentKey === 'all') {
       renderParentAll(area);
     } else {
-      area.innerHTML = dayParentBodyHtml(Number(state.parentDay));
+      area.innerHTML = parentBodyForKey(state.parentKey);
     }
   }
 
@@ -1917,7 +2371,10 @@
   function enterParentView() {
     stopSpeech();
     state.view = 'parent';
-    if (state.parentDay !== 'all') state.parentDay = state.studentDay;
+    if (state.parentKey !== 'all') {
+      if (state.selectedKey) state.parentKey = state.selectedKey;
+      else if (!state.parentKey) state.parentKey = newsKey(effectiveTodayDate());
+    }
     renderAll();
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   }
@@ -1968,46 +2425,59 @@
     }
   }
 
-  /* ---------- day navigation ---------- */
-  function setStudentDay(d) {
-    if (isNaN(d)) return;
-    var t = state.time;
-    var maxD = t.afterCycle ? TOTAL_DAYS : t.maxUnlockedDay;
-    if (d < 1) d = 1;
-    if (d > maxD) {
-      toast('아직 열리지 않은 날짜예요. 매일 자정(00:00 KST)에 새 지문이 열려요.');
-      d = maxD;
+  /* ---------- navigation ---------- */
+  function selectKey(key) {
+    if (!key) return;
+    var k = parseKey(key);
+    if (!k) return;
+    if (k.kind === 'builtin') {
+      var maxD = state.time.afterCycle ? TOTAL_DAYS : state.time.maxUnlockedDay;
+      if (k.day > maxD) {
+        toast('아직 열리지 않은 날짜예요. 매일 자정(00:00 KST)에 새 뉴스 지문이 열려요.');
+        return;
+      }
     }
-    if (d !== state.studentDay) stopSpeech();
-    state.studentDay = d;
+    if (key === state.selectedKey) return;
+    stopSpeech();
+    state.selectedKey = key;
+    state.fallbackBuiltin = false;
     state.selectedPassageId = null;
     renderStudent();
     try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   }
   function changeStudentDay(delta) {
-    var t = state.time;
-    var maxD = t.afterCycle ? TOTAL_DAYS : t.maxUnlockedDay;
-    var d = state.studentDay + delta;
-    if (d < 1) d = 1;
-    if (d > maxD) d = maxD;
-    setStudentDay(d);
+    var list = navListForSelection();
+    var idx = list.indexOf(state.selectedKey);
+    if (idx < 0) return;
+    var ni = idx + delta;
+    if (ni < 0) ni = 0;
+    if (ni > list.length - 1) {
+      toast('오늘 이후의 지문은 아직 없어요. 매일 자정(00:00 KST)에 새 뉴스 지문이 열려요.');
+      ni = list.length - 1;
+    }
+    if (ni === idx) return;
+    selectKey(list[ni]);
   }
-  function checkMidnight() {
+  function checkDateRollover() {
+    var localToday = kstTodayStr();
     var t = computeTimeState();
-    if (t.rawDay !== state.lastRawDay) {
-      var prevToday = state.time.todayDay;
-      state.time = t;
+    if (localToday !== state.lastKstDate || t.rawDay !== state.lastRawDay) {
+      var prevDate = state.lastKstDate;
+      state.lastKstDate = localToday;
       state.lastRawDay = t.rawDay;
-      if (t.rawDay > 0 && t.todayDay !== prevToday) {
-        toast('🌙 자정이 지나 새 지문이 열렸어요!', 2600);
-        if (state.view === 'student') {
-          state.studentDay = t.todayDay;
+      state.time = t;
+      if (localToday !== prevDate) {
+        news.todayDate = null;
+        news.todayError = null;
+        if (state.selectedKey && state.selectedKey.indexOf(KEY_NEWS) === 0) {
+          state.selectedKey = null;
           state.selectedPassageId = null;
-          stopSpeech();
-          renderStudent();
-        } else {
-          renderParent();
         }
+        stopSpeech();
+        toast('🌙 날짜가 바뀌었어요! 오늘의 뉴스 지문을 불러올게요.', 2600);
+        renderAll();
+        fetchToday();
+        fetchHistory();
       } else {
         renderAll();
       }
@@ -2021,6 +2491,21 @@
   }
   function onDocClick(e) {
     var t = e.target;
+
+    if (t && t.id === 'newsRetryBtn') {
+      news.todayError = null;
+      news.historyError = null;
+      news.todayLoading = true;
+      renderAll();
+      fetchToday();
+      fetchHistory();
+      return;
+    }
+    if (t && t.id === 'sheetRetryBtn') {
+      if (sheetRetry) { var fn = sheetRetry; sheetRetry = null; fn(); }
+      return;
+    }
+    if (t && t.id === 'summaryRetryBtn') { onSummaryClick(); return; }
 
     var sentEl = closestEl(t, '.sent');
     if (sentEl) {
@@ -2043,10 +2528,12 @@
     var tab = closestEl(t, '.ptab');
     if (tab) {
       var pid = tab.getAttribute('data-pid');
-      var dayList = passagesForDay(state.studentDay);
+      var ctx = currentSelection();
       var found = null;
-      for (var i = 0; i < dayList.length; i++) {
-        if (String(dayList[i].id) === String(pid)) { found = dayList[i]; break; }
+      if (ctx) {
+        for (var i = 0; i < ctx.passages.length; i++) {
+          if (String(ctx.passages[i].id) === String(pid)) { found = ctx.passages[i]; break; }
+        }
       }
       if (found) {
         stopSpeech();
@@ -2058,11 +2545,9 @@
     if (closestEl(t, '#gradeBtn')) { onGradeClick(); return; }
     if (closestEl(t, '#retryBtn')) { onRetryClick(); return; }
     if (closestEl(t, '#summaryBtn')) { onSummaryClick(); return; }
-    if (t && t.id === 'summaryRetryBtn') { onSummaryClick(); return; }
     if (closestEl(t, '#speakBtn')) { var p2 = getCurrentStudentPassage(); if (p2) speakPassage(p2); return; }
     if (closestEl(t, '#rateBtn')) { toggleRate(); return; }
     if (closestEl(t, '#fontToggleBtn')) { toggleFont(); return; }
-    if (t && t.id === 'sheetRetryBtn') { if (sheetRetry) { var fn = sheetRetry; sheetRetry = null; fn(); } return; }
   }
   function onDocKeydown(e) {
     if (e.key === 'Escape') {
@@ -2102,8 +2587,8 @@
 
     $('prevDayBtn').addEventListener('click', function () { changeStudentDay(-1); });
     $('nextDayBtn').addEventListener('click', function () { changeStudentDay(1); });
-    $('todayBtn').addEventListener('click', function () { setStudentDay(state.time.todayDay); });
-    $('daySelect').addEventListener('change', function (e) { setStudentDay(parseInt(e.target.value, 10)); });
+    $('todayBtn').addEventListener('click', function () { selectKey(newsKey(effectiveTodayDate())); });
+    $('daySelect').addEventListener('change', function (e) { selectKey(e.target.value); });
 
     $('fontBtn').addEventListener('click', toggleFont);
     $('aiGenBtn').addEventListener('click', openGenModal);
@@ -2125,15 +2610,18 @@
     $('gateOverlay').addEventListener('click', function (e) { if (e.target === this) closeGate(); });
 
     $('pDaySelect').addEventListener('change', function (e) {
-      var v = e.target.value;
-      state.parentDay = v === 'all' ? 'all' : parseInt(v, 10);
+      state.parentKey = e.target.value;
       renderParent();
     });
     $('pPrevDayBtn').addEventListener('click', function () {
-      if (typeof state.parentDay === 'number' && state.parentDay > 1) { state.parentDay -= 1; renderParent(); }
+      var list = parentNavList();
+      var idx = list.indexOf(state.parentKey);
+      if (idx > 0) { state.parentKey = list[idx - 1]; renderParent(); try { window.scrollTo(0, 0); } catch (e2) { /* ignore */ } }
     });
     $('pNextDayBtn').addEventListener('click', function () {
-      if (typeof state.parentDay === 'number' && state.parentDay < TOTAL_DAYS) { state.parentDay += 1; renderParent(); }
+      var list = parentNavList();
+      var idx = list.indexOf(state.parentKey);
+      if (idx >= 0 && idx < list.length - 1) { state.parentKey = list[idx + 1]; renderParent(); try { window.scrollTo(0, 0); } catch (e2) { /* ignore */ } }
     });
 
     document.addEventListener('click', onDocClick);
@@ -2144,16 +2632,15 @@
         if (p) state.summaryDraft[String(p.id)] = e.target.value;
       }
     });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkMidnight(); });
-    setInterval(checkMidnight, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDateRollover(); });
+    setInterval(checkDateRollover, 60000);
 
-    renderAll();
+    loadNews(false);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
-
 </script>
 </body>
 </html>
