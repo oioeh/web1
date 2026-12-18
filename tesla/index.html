@@ -3246,6 +3246,17 @@ function telegramFromHtml(html, channel) {
   return out;
 }
 
+const MIRROR_SITE_NAMES = {
+  fmkorea: "에펨", theqoo: "더쿠", ppomppu: "뽐뿌", mlbpark: "엠팍",
+  slrclub: "SLR", clien: "끌량", humor: "웃대", bobae: "보배",
+  ruli: "루리", inven: "인벤", "82cook": "82쿡", ou: "오유",
+  etoland: "이토", damoang: "다뫙"
+};
+function mirrorSiteLabel(id) {
+  const k = String(id || "").split("_")[0].toLowerCase();
+  return MIRROR_SITE_NAMES[k] || "";
+}
+
 function issueFromHtml(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const out = [];
@@ -3270,7 +3281,7 @@ function issueFromHtml(html) {
     const dateUs = a.querySelectorAll(".date u");
     const time = dateUs.length ? (dateUs[dateUs.length - 1].textContent || "").replace(/[\[\]]/g, "").trim() : "";
     const url = "https://aagag.com/mirror/re?ss=" + encodeURIComponent(id);
-    out.push({ idx: id, title, views, comments, time, url });
+    out.push({ idx: id, site: mirrorSiteLabel(id), title, views, comments, time, url });
   });
   return out;
 }
@@ -3294,7 +3305,7 @@ function issueFromMarkdown(md) {
     }
     if (!label) continue;
     seen.add(ss);
-    out.push({ idx: ss, title: label, views, comments, time, url: "https://aagag.com/mirror/re?ss=" + encodeURIComponent(ss) });
+    out.push({ idx: ss, site: mirrorSiteLabel(ss), title: label, views, comments, time, url: "https://aagag.com/mirror/re?ss=" + encodeURIComponent(ss) });
   }
   return out;
 }
@@ -3462,6 +3473,7 @@ function renderIssues() {
   }
   list.slice(0, issueCap()).forEach((it) => {
     const meta = [];
+    if (it.site) meta.push(it.site);
     if (it.viewsText) meta.push("조회 " + it.viewsText);
     else if (isFinite(it.views)) meta.push("조회 " + fmtInt(it.views));
     if (isFinite(it.comments)) meta.push("💬 " + fmtInt(it.comments));
