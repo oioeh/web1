@@ -16,7 +16,8 @@
   var STORAGE_KEY = 'oioeh_reading_v1';
   var AI_STORAGE_KEY = 'oioeh_reading_ai_v1';
   var NEWS_CACHE_KEY = 'oioeh_reading_news_v1';
-  var RESET_FLAG_KEY = 'oioeh_reading_reset_20261218_1';
+  var VOCAB_STORAGE_KEY = 'oioeh_reading_vocab_v1';
+  var RESET_FLAG_KEY = 'oioeh_reading_reset_20261218_2';
   try {
     var shouldReset = false;
     try {
@@ -167,6 +168,43 @@
   var aiPassages = loadAiPassages();
   function saveAiPassages() { try { localStorage.setItem(AI_STORAGE_KEY, JSON.stringify(aiPassages)); } catch (e) { /* ignore */ } }
 
+  function loadVocab() {
+    try {
+      var raw = localStorage.getItem(VOCAB_STORAGE_KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(function (x) { return x && x.word; }) : [];
+    } catch (e) { return []; }
+  }
+  var vocabList = loadVocab();
+  function saveVocab() { try { localStorage.setItem(VOCAB_STORAGE_KEY, JSON.stringify(vocabList)); } catch (e) { /* ignore */ } }
+  function hasVocabWord(word) {
+    var key = String(word || '').trim().toLowerCase();
+    return vocabList.some(function (x) { return String(x.word || '').trim().toLowerCase() === key; });
+  }
+  function addVocabWord(item) {
+    if (!item || !item.word) return false;
+    if (hasVocabWord(item.word)) return false;
+    vocabList.unshift({
+      word: String(item.word).trim(),
+      pos: String(item.pos || '').trim(),
+      meaning: String(item.meaning || '').trim(),
+      passageTitle: String(item.passageTitle || '').trim(),
+      savedAt: kstTodayStr()
+    });
+    saveVocab();
+    return true;
+  }
+  function speakWord(word) {
+    if (!word || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(word));
+      u.lang = 'en-US';
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* ignore */ }
+  }
+
   /* ---------- date helpers (KST) ---------- */
   function kstDateParts(now) {
     var t = new Date((now ? now.getTime() : Date.now()) + KST_OFFSET_MS);
@@ -256,6 +294,7 @@
     draft: {},
     summaryDraft: {},
     calOpen: false,
+    vocabOpen: false,
     calY: 0,
     calM: 0
   };
@@ -559,14 +598,61 @@
     });
   }
 
+  var lastSentenceWords = [];
+  var lastSentencePassageTitle = '';
+  function renderSentenceWordsSheet(sent, data, passageTitle) {
+    var meaning = (data && data.meaning) ? String(data.meaning) : '';
+    var words = (data && Array.isArray(data.words)) ? data.words : [];
+    lastSentenceWords = words;
+    lastSentencePassageTitle = passageTitle || '';
+    var html = '<div class="sent-box"><div class="sent-en">' + esc(sent) + '</div>' +
+      (meaning ? '<div class="sent-ko">👉 ' + esc(meaning) + '</div>' : '') + '</div>';
+    if (!words.length) {
+      html += '<div class="vocab-empty">이 문장에는 특별히 어려운 단어가 없어요!</div>';
+    } else {
+      html += '<div class="word-list">';
+      words.forEach(function (w, i) {
+        var saved = hasVocabWord(w.word);
+        html += '<div class="word-item">' +
+          '<div class="word-main">' +
+            '<div class="word-top"><span class="word-en">' + esc(w.word) + '</span>' +
+            (w.pos ? '<span class="word-pos">' + esc(w.pos) + '</span>' : '') + '</div>' +
+            '<div class="word-ko">' + esc(w.meaning || '') + '</div>' +
+          '</div>' +
+          '<div class="word-acts">' +
+            '<button type="button" class="word-tts-btn" data-speak-word="' + esc(w.word) + '" aria-label="발음 듣기">🔊</button>' +
+            '<button type="button" class="word-save-btn' + (saved ? ' is-saved' : '') + '" data-save-word="' + i + '">' +
+              (saved ? '✓ 저장됨' : '+ 단어장') + '</button>' +
+          '</div>' +
+        '</div>';
+      });
+      html += '</div>';
+    }
+    html += '<div style="margin-top:12px;display:flex;justify-content:flex-end">' +
+      '<button type="button" class="chip-btn" id="openVocabFromSheetBtn">📖 내 단어장 보기 (' + vocabList.length + ')</button>' +
+      '</div>';
+    openSheet('📝 문장 속 어려운 단어', html);
+  }
   function explainSentence(p, idx) {
     var sent = currentSentences[idx];
     if (!sent) return;
-    runAi({
-      title: '💡 AI 문장 해설',
-      payload: { mode: 'explain_sentence', sentence: sent, passageText: stripMarkup(p.text) },
-      loadingText: '문장을 끊어 읽고 문법을 정리하고 있어요…',
-      cacheKey: 'sent:' + p.id + ':' + idx
+    var cacheKey = 'sent2:' + p.id + ':' + idx;
+    if (aiCache.has(cacheKey)) {
+      renderSentenceWordsSheet(sent, aiCache.get(cacheKey), p.title);
+      return;
+    }
+    showSheetLoading('📝 문장 속 어려운 단어', '어려운 단어 뜻을 찾고 있어요…');
+    askReading({ mode: 'explain_sentence', sentence: sent, passageText: stripMarkup(p.text) }).then(function (resp) {
+      if (resp && resp.data && typeof resp.data === 'object') {
+        aiCache.set(cacheKey, resp.data);
+        renderSentenceWordsSheet(sent, resp.data, p.title);
+      } else {
+        var reply = extractReply(resp).trim();
+        if (!reply) throw new Error('empty reply');
+        openSheet('📝 문장 속 어려운 단어', '<div class="ai-reply">' + formatReply(reply) + '</div>');
+      }
+    }).catch(function (err) {
+      showSheetError(friendlyAiError(err), function () { explainSentence(p, idx); });
     });
   }
   function explainWrong(p, qi) {
@@ -945,11 +1031,48 @@
     return html;
   }
 
+  function renderVocab() {
+    var panel = $('vocabPanel');
+    var btn = $('vocabToggleBtn');
+    if (btn) btn.textContent = (state.vocabOpen ? '📖 단어장 닫기' : '📖 단어장') + (vocabList.length ? ' (' + vocabList.length + ')' : '');
+    if (!panel) return;
+    panel.classList.toggle('hidden', !state.vocabOpen);
+    if (!state.vocabOpen) { panel.innerHTML = ''; return; }
+
+    var html = '<div class="vocab-head"><div class="card-title" style="margin:0">📖 내 단어장 (' + vocabList.length + '개)</div>';
+    if (vocabList.length) {
+      html += '<button type="button" class="chip-btn" id="vocabClearBtn">🗑️ 전체 비우기</button>';
+    }
+    html += '</div>';
+    if (!vocabList.length) {
+      html += '<div class="vocab-empty">아직 저장된 단어가 없어요.<br>지문에서 모르는 문장을 누르고 <b>+ 단어장</b>을 눌러 모아 보세요!</div>';
+    } else {
+      html += '<div class="word-list">';
+      vocabList.forEach(function (w, i) {
+        html += '<div class="word-item">' +
+          '<div class="word-main">' +
+            '<div class="word-top"><span class="word-en">' + esc(w.word) + '</span>' +
+            (w.pos ? '<span class="word-pos">' + esc(w.pos) + '</span>' : '') + '</div>' +
+            '<div class="word-ko">' + esc(w.meaning || '') + '</div>' +
+            (w.passageTitle ? '<div class="vocab-meta">' + esc(w.passageTitle) + (w.savedAt ? ' · ' + esc(w.savedAt) : '') + '</div>' : '') +
+          '</div>' +
+          '<div class="word-acts">' +
+            '<button type="button" class="word-tts-btn" data-speak-word="' + esc(w.word) + '" aria-label="발음 듣기">🔊</button>' +
+            '<button type="button" class="word-del-btn" data-del-vocab="' + i + '" aria-label="삭제">✕</button>' +
+          '</div>' +
+        '</div>';
+      });
+      html += '</div>';
+    }
+    panel.innerHTML = html;
+  }
+
   function renderStudent() {
     var el;
     if ((el = $('fontBtn'))) el.textContent = store.prefs.fontSize === 'large' ? '🔤 글자 크게 ✓' : '🔤 글자 보통';
     buildTodayLine();
     renderCalendar();
+    renderVocab();
 
     var list = todayList();
     var tabsEl = $('passageTabs');
@@ -1381,7 +1504,70 @@
     }
     if (closestEl(t, '#calToggleBtn')) {
       state.calOpen = !state.calOpen;
+      if (state.calOpen) state.vocabOpen = false;
       renderCalendar();
+      renderVocab();
+      return;
+    }
+    if (closestEl(t, '#vocabToggleBtn')) {
+      state.vocabOpen = !state.vocabOpen;
+      if (state.vocabOpen) state.calOpen = false;
+      renderCalendar();
+      renderVocab();
+      return;
+    }
+    if (closestEl(t, '#openVocabFromSheetBtn')) {
+      closeSheet();
+      state.vocabOpen = true;
+      state.calOpen = false;
+      renderCalendar();
+      renderVocab();
+      var vp = $('vocabPanel');
+      if (vp && vp.scrollIntoView) vp.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+    var spk = closestEl(t, '[data-speak-word]');
+    if (spk) {
+      speakWord(spk.getAttribute('data-speak-word'));
+      return;
+    }
+    var sv = closestEl(t, '[data-save-word]');
+    if (sv) {
+      var idx = Number(sv.getAttribute('data-save-word'));
+      var item = lastSentenceWords[idx];
+      if (item) {
+        var added = addVocabWord({
+          word: item.word,
+          pos: item.pos,
+          meaning: item.meaning,
+          passageTitle: lastSentencePassageTitle
+        });
+        sv.classList.add('is-saved');
+        sv.textContent = '✓ 저장됨';
+        var ovBtn = $('openVocabFromSheetBtn');
+        if (ovBtn) ovBtn.textContent = '📖 내 단어장 보기 (' + vocabList.length + ')';
+        renderVocab();
+        showToast(added ? '단어장에 저장했어요!' : '이미 단어장에 있는 단어예요');
+      }
+      return;
+    }
+    var dv = closestEl(t, '[data-del-vocab]');
+    if (dv) {
+      var di = Number(dv.getAttribute('data-del-vocab'));
+      if (!isNaN(di) && di >= 0 && di < vocabList.length) {
+        vocabList.splice(di, 1);
+        saveVocab();
+        renderVocab();
+      }
+      return;
+    }
+    if (closestEl(t, '#vocabClearBtn')) {
+      if (confirm('단어장의 모든 단어를 비울까요?')) {
+        vocabList = [];
+        saveVocab();
+        renderVocab();
+        showToast('단어장을 비웠어요');
+      }
       return;
     }
     if (closestEl(t, '#calPrevBtn')) {
