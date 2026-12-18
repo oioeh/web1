@@ -1954,13 +1954,9 @@
         ? { mode: 'explain_word', word: q, sentence: passageText }
         : { mode: 'ask_tutor_followup', topic: '사전 뜻과 예문: ' + q, sentence: passageText };
 
-      callAi(payload, function (err, res) {
+      askReading(payload).then(function (res) {
         var box = $('dictResult');
         if (!box) return;
-        if (err) {
-          box.innerHTML = '<p class="ai-err">' + esc(err) + '</p>';
-          return;
-        }
         if (isSingleEng && res && res.data) {
           var d = res.data;
           var baseWord = String(d.word || q);
@@ -1976,9 +1972,12 @@
             '</div>';
           if ($('dictSpeakBtn')) $('dictSpeakBtn').addEventListener('click', function () { speakWord(baseWord); });
         } else {
-          var replyText = (res && res.reply) ? res.reply : '';
-          box.innerHTML = '<div class="ai-box" style="margin-top:0">' + formatReply(replyText) + '</div>';
+          var replyText = (res && res.reply) ? res.reply : extractReply(res);
+          box.innerHTML = '<div class="ai-box" style="margin-top:0">' + formatReply(replyText || '') + '</div>';
         }
+      }).catch(function (err) {
+        var box = $('dictResult');
+        if (box) box.innerHTML = '<p class="ai-err">사전을 불러오지 못했어요. (' + esc((err && err.message) || err) + ')</p>';
       });
     }
 
