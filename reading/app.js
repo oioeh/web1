@@ -1404,13 +1404,28 @@
     });
     return out.slice(0, 6);
   }
+  function linkifyTutorGrammar(html) {
+    var marker = '핵심 문법';
+    var idx = html.indexOf(marker);
+    if (idx === -1) return html;
+    var before = html.slice(0, idx + marker.length);
+    var after = html.slice(idx + marker.length);
+    after = after.replace(/<strong>([^<]+)<\/strong>/g, function (_, inner) {
+      var clean = inner.replace(/[:：]\s*$/, '').trim();
+      if (!clean) return '<strong>' + inner + '</strong>';
+      return '<button type="button" class="tutor-inline-link" data-tutor-term="' + clean + '">' + clean + ' ↗</button>';
+    });
+    return before + after;
+  }
   function renderTutorSheet(title, reply, isFollowup) {
     var terms = extractTutorTerms(reply);
     var html = '';
     if (isFollowup && tutorCtx.reply) {
       html += '<div style="margin-bottom:10px"><button type="button" class="chip-btn" id="tutorBackBtn">← 원래 문장 해설로</button></div>';
     }
-    html += '<div class="ai-reply">' + formatReply(reply) + '</div>';
+    var formatted = formatReply(reply);
+    if (!isFollowup) formatted = linkifyTutorGrammar(formatted);
+    html += '<div class="ai-reply">' + formatted + '</div>';
     html += '<div class="tutor-follow">' +
       '<div class="tutor-follow-title">🔍 더 궁금한 문법이나 표현이 있나요?</div>';
     if (terms.length) {

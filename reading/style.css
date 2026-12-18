@@ -970,6 +970,24 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .tutor-inline-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: rgba(37, 99, 235, 0.1);
+    color: var(--accent);
+    border: 1px solid rgba(37, 99, 235, 0.3);
+    border-radius: 6px;
+    padding: 1px 7px;
+    font-size: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    vertical-align: baseline;
+    line-height: 1.4;
+  }
+  .tutor-inline-link:hover {
+    background: rgba(37, 99, 235, 0.18);
+  }
   .tutor-ask-row {
     display: flex;
     gap: 8px;
