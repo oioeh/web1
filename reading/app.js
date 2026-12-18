@@ -1299,6 +1299,36 @@
     });
   }
 
+  var parentSentenceMap = {};
+  function renderParentPassageTextHtml(p) {
+    var paras = String(p.text || '').split(/\n\n/);
+    var flat = [];
+    var html = '';
+    paras.forEach(function (para) {
+      var sents = splitSentences(para);
+      var inner = '';
+      sents.forEach(function (raw) {
+        var idx = flat.length;
+        flat.push(stripMarkup(raw).trim());
+        inner += '<span class="p-sent" role="button" tabindex="0" data-p-id="' + esc(String(p.id)) + '" data-p-sent="' + idx + '">' + markupToHtml(raw) + '</span> ';
+      });
+      html += '<p>' + inner.trim() + '</p>';
+    });
+    parentSentenceMap[String(p.id)] = flat;
+    return html;
+  }
+  function explainParentSentence(p, idx) {
+    var list = parentSentenceMap[String(p.id)] || [];
+    var sent = list[idx];
+    if (!sent) return;
+    runAi({
+      title: '🤖 AI 튜터 · 문장 지도 해설',
+      payload: { mode: 'explain_parent_sentence', sentence: sent, passageText: stripMarkup(p.text) },
+      loadingText: '끊어 읽기·핵심 단어·문법 포인트를 정리하고 있어요…',
+      cacheKey: 'psent:' + p.id + ':' + idx
+    });
+  }
+
   /* ---------- parent render ---------- */
   function passageParentDetailHtml(p, name) {
     var wc = countWords(p.text);
@@ -1309,6 +1339,11 @@
     h += '<div class="pd-head"><div class="meta-row"><span class="pill">' + esc(name) + '</span><span class="pill">' + esc(p.topic || '') + '</span><span class="pill">' + esc(p.level || '') + '</span><span class="pill">' + wc + '단어</span>' + passagePillHtml(p) + '</div>';
     h += '<div class="pd-title">' + esc(p.title || '') + '</div>';
     if (p.titleKo) h += '<div class="pd-title-ko">' + esc(p.titleKo) + '</div>';
+    h += '</div>';
+
+    /* English passage with clickable sentences for AI tutor */
+    h += '<div class="pd-sec"><div class="pd-sec-title">📖 영어 지문 <span style="font-size:12px;font-weight:600;color:var(--muted)">(문장을 누르면 AI 튜터가 떠요)</span></div>';
+    h += '<div class="passage-body">' + renderParentPassageTextHtml(p) + '</div>';
     h += '</div>';
 
     /* student status */
@@ -1588,6 +1623,14 @@
     }
     if (t && t.id === 'summaryRetryBtn') { onSummaryClick(); return; }
 
+    var pSentEl = closestEl(t, '.p-sent');
+    if (pSentEl) {
+      var pid = pSentEl.getAttribute('data-p-id');
+      var psIdx = parseInt(pSentEl.getAttribute('data-p-sent'), 10);
+      var pMatch = todayList().filter(function (x) { return String(x.id) === String(pid); })[0];
+      if (pMatch && !isNaN(psIdx)) explainParentSentence(pMatch, psIdx);
+      return;
+    }
     var wordEl = closestEl(t, '.w-tok');
     if (wordEl) {
       var w = wordEl.getAttribute('data-word');

@@ -943,6 +943,17 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .p-sent {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0 1px;
+    transition: background .12s, color .12s;
+  }
+  .p-sent:hover, .p-sent:focus-visible, .p-sent:active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    outline: none;
+  }
   .w-tok {
     cursor: pointer;
     border-radius: 4px;
