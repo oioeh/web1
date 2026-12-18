@@ -943,3 +943,13 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .w-tok {
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0 1px;
+    transition: background .12s;
+  }
+  .w-tok:hover, .w-tok:active {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
