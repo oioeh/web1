@@ -1949,32 +1949,21 @@
       if (resEl) resEl.innerHTML = '<div class="ai-loading"><span class="spinner"></span><span>사전을 찾고 있어요…</span></div>';
       var curP = typeof getCurrentParentPassage === 'function' ? getCurrentParentPassage() : null;
       var passageText = curP ? speechText(curP.text).slice(0, 800) : '';
-      var isSingleEng = /^[a-zA-Z'-]+$/.test(q);
-      var payload = isSingleEng
-        ? { mode: 'explain_word', word: q, sentence: passageText }
-        : { mode: 'ask_tutor_followup', topic: '사전 뜻과 예문: ' + q, sentence: passageText };
+      var isEng = /^[a-zA-Z0-9\s'-]+$/.test(q);
+      var payload = { mode: 'dict_lookup', query: q, passageText: passageText };
 
       askReading(payload).then(function (res) {
         var box = $('dictResult');
         if (!box) return;
-        if (isSingleEng && res && res.data) {
-          var d = res.data;
-          var baseWord = String(d.word || q);
-          box.innerHTML =
-            '<div class="ai-box" style="margin-top:0">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-                '<div><strong style="font-size:18px">' + esc(baseWord) + '</strong>' +
-                (d.pos ? ' <span class="badge" style="margin-left:6px">' + esc(d.pos) + '</span>' : '') +
-                '</div>' +
-                '<button type="button" class="btn btn-sm" id="dictSpeakBtn" style="width:auto;margin:0">🔊 발음</button>' +
-              '</div>' +
-              '<div style="margin-top:8px;font-size:15px;font-weight:700">' + esc(d.meaning || '') + '</div>' +
-            '</div>';
-          if ($('dictSpeakBtn')) $('dictSpeakBtn').addEventListener('click', function () { speakWord(baseWord); });
-        } else {
-          var replyText = (res && res.reply) ? res.reply : extractReply(res);
-          box.innerHTML = '<div class="ai-box" style="margin-top:0">' + formatReply(replyText || '') + '</div>';
-        }
+        var replyText = (res && res.reply) ? res.reply : extractReply(res);
+        var speakBtn = isEng
+          ? '<div style="margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<strong style="font-size:17px">' + esc(q) + '</strong>' +
+              '<button type="button" class="btn btn-sm" id="dictSpeakBtn" style="width:auto;margin:0">🔊 발음 듣기</button>' +
+            '</div>'
+          : '';
+        box.innerHTML = '<div class="ai-box" style="margin-top:0">' + speakBtn + '<div class="ai-reply">' + formatReply(replyText || '') + '</div></div>';
+        if ($('dictSpeakBtn')) $('dictSpeakBtn').addEventListener('click', function () { speakWord(q); });
       }).catch(function (err) {
         var box = $('dictResult');
         if (box) box.innerHTML = '<p class="ai-err">사전을 불러오지 못했어요. (' + esc((err && err.message) || err) + ')</p>';
