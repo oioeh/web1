@@ -3261,11 +3261,12 @@ function issueFromHtml(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const out = [];
   const seen = new Set();
-  doc.querySelectorAll("a").forEach((a) => {
+  doc.querySelectorAll("a.article.mi, a[href*='re?ss=']").forEach((a) => {
     const href = a.getAttribute("href") || "";
-    const sm = href.match(/ss=([^&]+)/);
+    if (/\/issue\//.test(href)) return;
+    const sm = href.match(/re\?ss=([^&]+)/);
     const ssAttr = a.getAttribute("ss") || "";
-    const id = (sm && sm[1]) || ssAttr || "";
+    const id = (sm && sm[1]) || (ssAttr && !/^issue_/.test(ssAttr) ? ssAttr : "");
     if (!id || seen.has(id)) return;
     const titleEl = a.querySelector(".title") || a;
     const clone = titleEl.cloneNode(true);
