@@ -947,9 +947,14 @@
     cursor: pointer;
     border-radius: 4px;
     padding: 0 1px;
-    transition: background .12s;
+    transition: background .12s, color .12s, box-shadow .12s;
   }
-  .w-tok:hover, .w-tok:active {
+  .w-tok:hover, .w-tok:focus-visible, .w-tok:active {
     background: var(--accent-soft);
     color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    box-shadow: 0 0 0 2px var(--accent-soft);
+    outline: none;
   }
