@@ -202,15 +202,39 @@
     saveVocab();
     return true;
   }
-  function speakWord(word) {
-    if (!word || !('speechSynthesis' in window)) return;
+  function speakText(text, lang) {
+    if (!text || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(String(word));
-      u.lang = 'en-US';
+      var u = new SpeechSynthesisUtterance(String(text));
+      u.lang = lang || 'en-US';
       u.rate = 0.9;
       window.speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
+  }
+  function speakWord(word) { speakText(word, 'en-US'); }
+
+  var vtest = { active: false, items: [], idx: 0, revealed: false, ok: 0, wrong: [], input: '', done: false };
+  function startVocabTest(onlyItems) {
+    var src = (onlyItems && onlyItems.length) ? onlyItems.slice() : vocabList.slice();
+    if (!src.length) return;
+    for (var i = src.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = src[i]; src[i] = src[j]; src[j] = tmp;
+    }
+    var items = src.map(function (w) {
+      return { word: w.word, pos: w.pos || '', meaning: w.meaning || '', dir: Math.random() < 0.5 ? 'en2ko' : 'ko2en' };
+    });
+    vtest = { active: true, items: items, idx: 0, revealed: false, ok: 0, wrong: [], input: '', done: false };
+    renderVocab();
+    speakCurrentVtest();
+  }
+  function speakCurrentVtest() {
+    if (!vtest.active || vtest.done) return;
+    var cur = vtest.items[vtest.idx];
+    if (!cur) return;
+    if (cur.dir === 'en2ko') speakText(cur.word, 'en-US');
+    else speakText(cur.meaning, 'ko-KR');
   }
 
   /* ---------- date helpers (KST) ---------- */
@@ -1038,11 +1062,55 @@
 
     var html = '<div class="vocab-head"><div class="card-title" style="margin:0">📖 내 단어장 (' + vocabList.length + '개)</div>';
     if (vocabList.length) {
-      html += '<button type="button" class="chip-btn" id="vocabClearBtn">🗑️ 전체 비우기</button>';
+      html += '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        (vtest.active
+          ? '<button type="button" class="chip-btn" id="vtestStopBtn">← 단어장 목록</button>'
+          : '<button type="button" class="chip-btn" id="vtestStartBtn" style="border-color:var(--accent);color:var(--accent);font-weight:800">🎯 단어 테스트</button>') +
+        '<button type="button" class="chip-btn" id="vocabClearBtn">🗑️ 전체 비우기</button></div>';
     }
     html += '</div>';
+    if (vtest.active && vocabList.length) {
+      if (vtest.done) {
+        var total = vtest.items.length;
+        html += '<div class="vtest-box">' +
+          '<div class="vtest-prompt">🎉 테스트 완료! ' + vtest.ok + ' / ' + total + '점</div>' +
+          '<div class="vtest-actions">' +
+            (vtest.wrong.length ? '<button type="button" class="btn btn-primary" id="vtestRetryWrongBtn">🔄 틀린 단어만 다시 (' + vtest.wrong.length + '개)</button>' : '') +
+            '<button type="button" class="btn btn-ghost" id="vtestStartBtn">🔁 전체 다시 테스트</button>' +
+          '</div></div>';
+      } else {
+        var cur = vtest.items[vtest.idx];
+        var isEn = cur.dir === 'en2ko';
+        html += '<div class="vtest-box">' +
+          '<div class="vtest-top"><span>' + (isEn ? '🇺🇸 영어 → 한국어' : '🇰🇷 한국어 → 영어') + '</span>' +
+          '<span>' + (vtest.idx + 1) + ' / ' + vtest.items.length + '</span></div>' +
+          '<div class="vtest-prompt">' + esc(isEn ? cur.word : cur.meaning) + '</div>' +
+          '<div class="vtest-sub">' +
+            '<button type="button" class="word-tts-btn" id="vtestSpeakPromptBtn">🔊 문제 다시 듣기</button> ' +
+            '<button type="button" class="word-tts-btn" data-speak-word="' + esc(cur.word) + '">🔊 영어 발음 듣기</button>' +
+          '</div>';
+        if (!vtest.revealed) {
+          html += '<input type="text" id="vtestInput" class="tutor-ask-input" style="width:100%;box-sizing:border-box" placeholder="' + (isEn ? '한국어 뜻을 적어 보세요 (바로 정답 보기 가능)' : '영어 단어를 적어 보세요') + '" value="' + esc(vtest.input) + '">' +
+            '<div class="vtest-actions">' +
+              '<button type="button" class="btn btn-primary" id="vtestRevealBtn">👀 정답 확인</button>' +
+            '</div>';
+        } else {
+          html += '<div class="vtest-ans">' +
+            '<div class="vtest-ans-main">' + esc(isEn ? cur.meaning : cur.word) + '</div>' +
+            '<div class="vtest-ans-sub">' + esc(cur.word) + (cur.pos ? ' · ' + esc(cur.pos) : '') + ' · ' + esc(cur.meaning) + '</div>' +
+          '</div>' +
+          '<div class="vtest-actions">' +
+            '<button type="button" class="btn btn-primary" id="vtestOkBtn">⭕ 맞혔어요</button>' +
+            '<button type="button" class="btn btn-ghost" id="vtestWrongBtn">❌ 헷갈려요</button>' +
+          '</div>';
+        }
+        html += '</div>';
+      }
+      panel.innerHTML = html;
+      return;
+    }
     if (!vocabList.length) {
-      html += '<div class="vocab-empty">아직 저장된 단어가 없어요.<br>지문에서 모르는 문장을 누르고 <b>+ 단어장</b>을 눌러 모아 보세요!</div>';
+      html += '<div class="vocab-empty">아직 저장된 단어가 없어요.<br>지문에서 모르는 단어를 누르고 <b>+ 단어장</b>을 눌러 모아 보세요!</div>';
     } else {
       html += '<div class="word-list">';
       vocabList.forEach(function (w, i) {
@@ -1681,6 +1749,32 @@
         saveVocab();
         renderVocab();
       }
+      return;
+    }
+    if (closestEl(t, '#vtestStartBtn')) { startVocabTest(); return; }
+    if (closestEl(t, '#vtestStopBtn')) { vtest.active = false; renderVocab(); return; }
+    if (closestEl(t, '#vtestSpeakPromptBtn')) { speakCurrentVtest(); return; }
+    if (closestEl(t, '#vtestRetryWrongBtn')) { startVocabTest(vtest.wrong); return; }
+    if (closestEl(t, '#vtestRevealBtn')) {
+      var vinp = $('vtestInput');
+      vtest.input = vinp ? vinp.value.trim() : '';
+      vtest.revealed = true;
+      renderVocab();
+      var curV = vtest.items[vtest.idx];
+      if (curV) speakWord(curV.word);
+      return;
+    }
+    if (closestEl(t, '#vtestOkBtn') || closestEl(t, '#vtestWrongBtn')) {
+      var isOk = !!closestEl(t, '#vtestOkBtn');
+      var curW = vtest.items[vtest.idx];
+      if (isOk) vtest.ok += 1;
+      else if (curW) vtest.wrong.push(curW);
+      vtest.idx += 1;
+      vtest.revealed = false;
+      vtest.input = '';
+      if (vtest.idx >= vtest.items.length) vtest.done = true;
+      renderVocab();
+      speakCurrentVtest();
       return;
     }
     if (closestEl(t, '#vocabClearBtn')) {

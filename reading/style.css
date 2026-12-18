@@ -984,6 +984,51 @@
     padding: 8px 10px;
     font-size: 13px;
   }
+  .vtest-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 6px;
+  }
+  .vtest-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .vtest-prompt {
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+    padding: 12px 8px 6px;
+    color: var(--text);
+    line-height: 1.35;
+  }
+  .vtest-sub {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .vtest-ans {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: center;
+    margin: 10px 0;
+  }
+  .vtest-ans-main { font-size: 18px; font-weight: 800; color: var(--accent); }
+  .vtest-ans-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .vtest-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
   .p-sent {
     cursor: pointer;
     border-radius: 4px;
