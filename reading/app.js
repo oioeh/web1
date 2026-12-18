@@ -1317,15 +1317,91 @@
     parentSentenceMap[String(p.id)] = flat;
     return html;
   }
+  var TUTOR_TERMS = [
+    '간접의문문', '간접 의문문', '현재완료', '과거완료', '수동태', '관계대명사', '관계부사',
+    'to부정사', '동명사', '분사구문', '현재분사', '과거분사', '가정법', '비교급', '최상급',
+    '사역동사', '지각동사', '감각동사', '조동사', '병렬구조', '강조구문', '도치', '5형식', '4형식'
+  ];
+  var tutorCtx = { title: '', reply: '', sentence: '', passageText: '', pId: '' };
+  function extractTutorTerms(text) {
+    var src = String(text || '');
+    var out = [];
+    var seen = {};
+    TUTOR_TERMS.forEach(function (term) {
+      var norm = term.replace(/\s+/g, '');
+      if (src.indexOf(term) !== -1 && !seen[norm]) {
+        seen[norm] = true;
+        out.push(term);
+      }
+    });
+    return out.slice(0, 6);
+  }
+  function renderTutorSheet(title, reply, isFollowup) {
+    var terms = extractTutorTerms(reply);
+    var html = '';
+    if (isFollowup && tutorCtx.reply) {
+      html += '<div style="margin-bottom:10px"><button type="button" class="chip-btn" id="tutorBackBtn">← 원래 문장 해설로</button></div>';
+    }
+    html += '<div class="ai-reply">' + formatReply(reply) + '</div>';
+    html += '<div class="tutor-follow">' +
+      '<div class="tutor-follow-title">🔍 더 궁금한 문법이나 표현이 있나요?</div>';
+    if (terms.length) {
+      html += '<div class="tutor-chips">';
+      terms.forEach(function (term) {
+        html += '<button type="button" class="tutor-chip" data-tutor-term="' + esc(term) + '">' + esc(term) + ' 자세히 →</button>';
+      });
+      html += '</div>';
+    }
+    html += '<div class="tutor-ask-row">' +
+      '<input type="text" id="tutorAskInput" class="tutor-ask-input" placeholder="예: 간접의문문이 뭐예요?" maxlength="120">' +
+      '<button type="button" class="btn btn-primary" id="tutorAskBtn" style="padding:7px 12px;font-size:13px">물어보기</button>' +
+      '</div></div>';
+    openSheet(title, html);
+  }
+  function askTutorFollowup(topic) {
+    var q = String(topic || '').trim();
+    if (!q) return;
+    var cacheKey = 'tfollow:' + tutorCtx.pId + ':' + q;
+    if (aiCache.has(cacheKey)) {
+      renderTutorSheet('🔍 ' + q, aiCache.get(cacheKey), true);
+      return;
+    }
+    showSheetLoading('🔍 ' + q, '"' + q + '" 설명을 정리하고 있어요…');
+    askReading({
+      mode: 'ask_tutor_followup',
+      topic: q,
+      sentence: tutorCtx.sentence,
+      passageText: tutorCtx.passageText
+    }).then(function (data) {
+      var reply = extractReply(data).trim();
+      if (!reply) throw new Error('empty reply');
+      aiCache.set(cacheKey, reply);
+      renderTutorSheet('🔍 ' + q, reply, true);
+    }).catch(function (err) {
+      showSheetError(friendlyAiError(err), function () { askTutorFollowup(q); });
+    });
+  }
   function explainParentSentence(p, idx) {
     var list = parentSentenceMap[String(p.id)] || [];
     var sent = list[idx];
     if (!sent) return;
-    runAi({
-      title: '🤖 AI 튜터 · 문장 지도 해설',
-      payload: { mode: 'explain_parent_sentence', sentence: sent, passageText: stripMarkup(p.text) },
-      loadingText: '끊어 읽기·핵심 단어·문법 포인트를 정리하고 있어요…',
-      cacheKey: 'psent:' + p.id + ':' + idx
+    var cacheKey = 'psent:' + p.id + ':' + idx;
+    var pText = stripMarkup(p.text);
+    tutorCtx = { title: '🤖 AI 튜터 · 문장 지도 해설', reply: '', sentence: sent, passageText: pText, pId: String(p.id) };
+    if (aiCache.has(cacheKey)) {
+      tutorCtx.reply = aiCache.get(cacheKey);
+      renderTutorSheet(tutorCtx.title, tutorCtx.reply, false);
+      return;
+    }
+    showSheetLoading(tutorCtx.title, '끊어 읽기·핵심 단어·문법 포인트를 정리하고 있어요…');
+    askReading({ mode: 'explain_parent_sentence', sentence: sent, passageText: pText }).then(function (data) {
+      var reply = extractReply(data).trim();
+      if (!reply) throw new Error('empty reply');
+      aiCache.set(cacheKey, reply);
+      tutorCtx.reply = reply;
+      renderTutorSheet(tutorCtx.title, reply, false);
+    }).catch(function (err) {
+      showSheetError(friendlyAiError(err), function () { explainParentSentence(p, idx); });
     });
   }
 
@@ -1637,6 +1713,20 @@
     }
     if (t && t.id === 'summaryRetryBtn') { onSummaryClick(); return; }
 
+    var tTerm = closestEl(t, '[data-tutor-term]');
+    if (tTerm) {
+      askTutorFollowup(tTerm.getAttribute('data-tutor-term'));
+      return;
+    }
+    if (closestEl(t, '#tutorAskBtn')) {
+      var inp = $('tutorAskInput');
+      if (inp && inp.value.trim()) askTutorFollowup(inp.value.trim());
+      return;
+    }
+    if (closestEl(t, '#tutorBackBtn')) {
+      if (tutorCtx.reply) renderTutorSheet(tutorCtx.title, tutorCtx.reply, false);
+      return;
+    }
     var pSentEl = closestEl(t, '.p-sent');
     if (pSentEl) {
       var pid = pSentEl.getAttribute('data-p-id');
@@ -1691,6 +1781,12 @@
     if (e.key === 'Escape') {
       if ($('sheetOverlay') && !$('sheetOverlay').classList.contains('hidden')) { closeSheet(); return; }
       if ($('genOverlay') && !$('genOverlay').classList.contains('hidden')) { closeGenModal(); return; }
+      return;
+    }
+    if (e.key === 'Enter' && e.target && e.target.id === 'tutorAskInput') {
+      e.preventDefault();
+      var v = e.target.value.trim();
+      if (v) askTutorFollowup(v);
       return;
     }
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('w-tok')) {
