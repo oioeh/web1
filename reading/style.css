@@ -328,51 +328,51 @@
     user-select: none;
   }
   /* ===== quiz ===== */
-  .card-title { font-size: 16px; font-weight: 800; margin: 0 0 2px; }
-  .q-block { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 13px; }
+  .card-title { font-size: 15px; font-weight: 800; margin: 0 0 2px; }
+  .q-block { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 9px; }
   .q-head { display: flex; align-items: center; gap: 6px; }
-  .q-no { font-size: 13.5px; font-weight: 800; color: var(--accent); }
+  .q-no { font-size: 13px; font-weight: 800; color: var(--accent); }
   .q-type {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 800;
-    padding: 2px 7px;
+    padding: 1px 6px;
     border-radius: 999px;
     background: var(--card-2);
     color: var(--muted);
   }
-  .q-prompt { font-size: 15px; font-weight: 700; margin: 6px 0 10px; line-height: 1.5; }
-  .q-opts { display: flex; flex-direction: column; gap: 7px; }
+  .q-prompt { font-size: 14px; font-weight: 700; margin: 4px 0 7px; line-height: 1.4; }
+  .q-opts { display: flex; flex-direction: column; gap: 4px; }
   .q-opt {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
     text-align: left;
-    padding: 10px 12px;
-    border-radius: 12px;
+    padding: 6px 10px;
+    border-radius: 9px;
     border: 1.5px solid var(--border);
     background: var(--bg);
     color: var(--text);
-    font-size: 14.5px;
+    font-size: 13.5px;
     font-weight: 600;
-    line-height: 1.45;
+    line-height: 1.35;
     cursor: pointer;
   }
   .q-opt:disabled { cursor: default; opacity: 1; }
   .opt-letter {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     flex-shrink: 0;
     border-radius: 999px;
     background: var(--card-2);
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
     display: inline-grid;
     place-items: center;
   }
   .opt-text { flex: 1; min-width: 0; }
-  .opt-mark { font-weight: 800; font-size: 15px; }
+  .opt-mark { font-weight: 800; font-size: 14px; }
   .opt-mark.ok { color: var(--ok); }
   .opt-mark.bad { color: var(--bad); }
   .q-opt.is-selected { border-color: var(--accent); background: var(--accent-soft); }
@@ -382,11 +382,11 @@
   .q-opt.is-wrong { border-color: var(--bad); background: var(--bad-soft); }
   .q-opt.is-wrong .opt-letter { background: var(--bad); color: #fff; }
   .q-feedback {
-    margin-top: 8px;
-    padding: 10px 12px;
-    border-radius: 12px;
-    font-size: 13.5px;
-    line-height: 1.55;
+    margin-top: 6px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.45;
   }
   .q-feedback.ok { background: var(--ok-soft); border: 1px solid rgba(22, 163, 74, 0.32); }
   .q-feedback.bad { background: var(--bad-soft); border: 1px solid rgba(220, 38, 38, 0.32); }
