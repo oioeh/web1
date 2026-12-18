@@ -972,17 +972,27 @@
   }
   .tutor-ask-row {
     display: flex;
-    gap: 6px;
+    gap: 8px;
+    align-items: center;
   }
   .tutor-ask-input {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    width: 100%;
     border: 1px solid var(--border);
     background: var(--bg);
     color: var(--text);
     border-radius: 10px;
-    padding: 8px 10px;
+    padding: 9px 11px;
     font-size: 13px;
+  }
+  .tutor-ask-btn {
+    width: auto !important;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 9px 14px;
+    font-size: 13px;
+    margin-top: 0 !important;
   }
   .vtest-box {
     background: var(--bg);

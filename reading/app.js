@@ -1422,7 +1422,7 @@
     }
     html += '<div class="tutor-ask-row">' +
       '<input type="text" id="tutorAskInput" class="tutor-ask-input" placeholder="예: 간접의문문이 뭐예요?" maxlength="120">' +
-      '<button type="button" class="btn btn-primary" id="tutorAskBtn" style="padding:7px 12px;font-size:13px">물어보기</button>' +
+      '<button type="button" class="btn btn-primary tutor-ask-btn" id="tutorAskBtn">물어보기</button>' +
       '</div></div>';
     openSheet(title, html);
   }
