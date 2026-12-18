@@ -3278,19 +3278,6 @@ function issueFromHtml(html) {
   });
   return out;
 }
-    const goodEls = a.querySelectorAll(".good u");
-    const timeEl = a.querySelector(".time u");
-    out.push({
-      idx: m[1],
-      title,
-      views: hitEl ? num(hitEl.textContent) : NaN,
-      comments: goodEls[1] ? num(goodEls[1].textContent) : NaN,
-      time: timeEl ? (timeEl.textContent || "").trim() : "",
-      url: "https://aagag.com/issue/?idx=" + m[1]
-    });
-  });
-  return out;
-}
 
 function issueFromMarkdown(md) {
   const out = [];
