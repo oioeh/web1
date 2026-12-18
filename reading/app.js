@@ -1093,8 +1093,11 @@
           '<span>' + (vtest.idx + 1) + ' / ' + vtest.items.length + '</span></div>' +
           '<div class="vtest-prompt">' + esc(isEn ? cur.word : cur.meaning) + '</div>' +
           '<div class="vtest-sub">' +
-            '<button type="button" class="word-tts-btn" id="vtestSpeakPromptBtn">🔊 문제 다시 듣기</button> ' +
-            '<button type="button" class="word-tts-btn" data-speak-word="' + esc(cur.word) + '">🔊 영어 발음 듣기</button>' +
+            (isEn
+              ? '<button type="button" class="word-tts-btn" data-speak-word="' + esc(cur.word) + '">🔊 발음 다시 듣기</button>'
+              : '<button type="button" class="word-tts-btn" id="vtestSpeakPromptBtn">🔊 문제 다시 듣기</button>' +
+                (vtest.revealed ? ' <button type="button" class="word-tts-btn" data-speak-word="' + esc(cur.word) + '">🔊 영어 발음 듣기</button>' : '')
+            ) +
           '</div>';
         if (!vtest.revealed) {
           html += '<input type="text" id="vtestInput" class="tutor-ask-input" style="width:100%;box-sizing:border-box" placeholder="' + (isEn ? '한국어 뜻을 적어 보세요 (바로 정답 보기 가능)' : '영어 단어를 적어 보세요') + '" value="' + esc(vtest.input) + '">' +
