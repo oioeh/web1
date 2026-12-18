@@ -16,6 +16,20 @@
   var STORAGE_KEY = 'oioeh_reading_v1';
   var AI_STORAGE_KEY = 'oioeh_reading_ai_v1';
   var NEWS_CACHE_KEY = 'oioeh_reading_news_v1';
+  var RESET_FLAG_KEY = 'oioeh_reading_reset_20261218_1';
+  try {
+    var shouldReset = false;
+    try {
+      if (new URLSearchParams(window.location.search).get('reset') === '1') shouldReset = true;
+    } catch (e) {}
+    if (!localStorage.getItem(RESET_FLAG_KEY)) shouldReset = true;
+    if (shouldReset) {
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(AI_STORAGE_KEY);
+      localStorage.removeItem(NEWS_CACHE_KEY);
+      localStorage.setItem(RESET_FLAG_KEY, '1');
+    }
+  } catch (e) {}
   var START_Y = 2026, START_M = 11, START_D = 18; // 예비 지문 1일차 = 2026-12-18 (KST)
   var TOTAL_DAYS = 30;
   var API_BASE = 'https://auth.oioeh.com/reading';
