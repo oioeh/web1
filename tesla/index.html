@@ -3148,7 +3148,7 @@ async function refreshFx() {
 }
 
 /* ================= 커뮤니티 & 텔레그램 채널 ================= */
-const AAGAG_LIST = "https://aagag.com/issue/";
+const AAGAG_LIST = "https://aagag.com/mirror";
 const TG_CHANNELS = {
   FastStockNewsUSA: "https://t.me/s/FastStockNewsUSA",
   mootda: "https://t.me/s/mootda"
@@ -3252,16 +3252,32 @@ function issueFromHtml(html) {
   const seen = new Set();
   doc.querySelectorAll("a.article").forEach((a) => {
     const href = a.getAttribute("href") || "";
-    const m = href.match(/idx=(\d+)/);
-    if (!m || seen.has(m[1])) return;
+    const sm = href.match(/ss=([^&]+)/);
+    const ssAttr = a.getAttribute("ss") || "";
+    const im = href.match(/idx=(\d+)/);
+    const id = (sm && sm[1]) || ssAttr || (im && im[1]) || "";
+    if (!id || seen.has(id)) return;
     const titleEl = a.querySelector(".title");
     if (!titleEl) return;
     const clone = titleEl.cloneNode(true);
-    clone.querySelectorAll(".btmlayer").forEach((n) => n.remove());
+    clone.querySelectorAll(".btmlayer, .cmt").forEach((n) => n.remove());
     const title = (clone.textContent || "").replace(/\s+/g, " ").trim();
     if (!title) return;
-    seen.add(m[1]);
+    seen.add(id);
+    const cmtEl = titleEl.querySelector(".cmt");
+    const cmtM = cmtEl ? (cmtEl.textContent || "").match(/\d+/) : null;
+    const comments = cmtM ? Number(cmtM[0]) : NaN;
     const hitEl = a.querySelector(".hit u");
+    const views = hitEl ? num(hitEl.textContent) : NaN;
+    const dateUs = a.querySelectorAll(".date u");
+    const time = dateUs.length ? (dateUs[dateUs.length - 1].textContent || "").replace(/[\[\]]/g, "").trim() : "";
+    const url = (sm || ssAttr)
+      ? ("https://aagag.com/mirror/re?ss=" + encodeURIComponent(id))
+      : ("https://aagag.com/issue/?idx=" + id);
+    out.push({ idx: id, title, views, comments, time, url });
+  });
+  return out;
+}
     const goodEls = a.querySelectorAll(".good u");
     const timeEl = a.querySelector(".time u");
     out.push({
@@ -3348,6 +3364,25 @@ async function fetchAagagPost(item) {
   }
   if (key && aagagInflight[key]) return aagagInflight[key];
   const p = (async () => {
+    const isMirror = /\/mirror\/re\?/.test(item.url || "");
+    if (isMirror) {
+      try {
+        const md = await fetchAny(
+          item.url,
+          null,
+          20000,
+          (t) => /Markdown Content:/.test(t) || t.trim().length > 120,
+          "postMd"
+        );
+        const parsedM = parsePost(md);
+        if (parsedM.blocks && parsedM.blocks.length) {
+          item.blocks = parsedM.blocks;
+          if (key) aagagPostCache[key] = parsedM.blocks;
+          return item.blocks;
+        }
+      } catch (_) {}
+      return item.blocks || [];
+    }
     let raw = "";
     try {
       raw = await fetchAny(
@@ -3467,11 +3502,11 @@ async function fetchOneFeed(src) {
       AAGAG_LIST + "?r=" + Date.now(),
       { "X-Return-Format": "html" },
       18000,
-      (t) => /aagag\.com\/issue\/\?idx=\d+/.test(t) || /class="article/.test(t),
+      (t) => /re\?ss=/.test(t) || /aagag\.com\/issue\/\?idx=\d+/.test(t) || /class="article/.test(t),
       "list"
     );
     let list = [];
-    if (raw.indexOf("<a") >= 0 && raw.indexOf("idx=") >= 0) list = issueFromHtml(raw);
+    if (raw.indexOf("<a") >= 0 && (raw.indexOf("ss=") >= 0 || raw.indexOf("idx=") >= 0)) list = issueFromHtml(raw);
     if (!list.length) list = issueFromMarkdown(raw);
     return list;
   }
@@ -3610,6 +3645,7 @@ function blocksFromMarkdown(md) {
       flush();
       const q = img[1].match(/i\.aagag\.com\/o\/([A-Za-z0-9_-]+)/);
       if (q) blocks.push({ type: "img", q: q[1] });
+      else if (/^https?:\/\//.test(img[1])) blocks.push({ type: "img", src: img[1] });
       continue;
     }
     if (/^\[(home|issue beta|mirror|deal beta)\]/.test(s)) continue;
