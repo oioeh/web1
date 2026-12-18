@@ -1423,6 +1423,9 @@
     if (isFollowup && tutorCtx.reply) {
       html += '<div style="margin-bottom:10px"><button type="button" class="chip-btn" id="tutorBackBtn">← 원래 문장 해설로</button></div>';
     }
+    if (!isFollowup && tutorCtx.sentence) {
+      html += '<div class="tutor-sentence-box">' + esc(tutorCtx.sentence) + '</div>';
+    }
     var formatted = formatReply(reply);
     if (!isFollowup) formatted = linkifyTutorGrammar(formatted);
     html += '<div class="ai-reply">' + formatted + '</div>';

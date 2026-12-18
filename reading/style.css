@@ -970,6 +970,19 @@
     font-weight: 700;
     cursor: pointer;
   }
+  .tutor-sentence-box {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: 10px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+    word-break: break-word;
+  }
   .tutor-inline-link {
     display: inline-flex;
     align-items: center;
