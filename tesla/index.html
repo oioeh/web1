@@ -3250,30 +3250,26 @@ function issueFromHtml(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const out = [];
   const seen = new Set();
-  doc.querySelectorAll("a.article").forEach((a) => {
+  doc.querySelectorAll("a").forEach((a) => {
     const href = a.getAttribute("href") || "";
     const sm = href.match(/ss=([^&]+)/);
     const ssAttr = a.getAttribute("ss") || "";
-    const im = href.match(/idx=(\d+)/);
-    const id = (sm && sm[1]) || ssAttr || (im && im[1]) || "";
+    const id = (sm && sm[1]) || ssAttr || "";
     if (!id || seen.has(id)) return;
-    const titleEl = a.querySelector(".title");
-    if (!titleEl) return;
+    const titleEl = a.querySelector(".title") || a;
     const clone = titleEl.cloneNode(true);
-    clone.querySelectorAll(".btmlayer, .cmt").forEach((n) => n.remove());
-    const title = (clone.textContent || "").replace(/\s+/g, " ").trim();
+    clone.querySelectorAll(".btmlayer, .cmt, .rank, .date, .hit, .nick").forEach((n) => n.remove());
+    let title = (clone.textContent || "").replace(/\s+/g, " ").trim().replace(/^\d+\s*/, "");
     if (!title) return;
     seen.add(id);
-    const cmtEl = titleEl.querySelector(".cmt");
+    const cmtEl = a.querySelector(".cmt");
     const cmtM = cmtEl ? (cmtEl.textContent || "").match(/\d+/) : null;
     const comments = cmtM ? Number(cmtM[0]) : NaN;
-    const hitEl = a.querySelector(".hit u");
+    const hitEl = a.querySelector(".hit u") || a.querySelector(".hit");
     const views = hitEl ? num(hitEl.textContent) : NaN;
     const dateUs = a.querySelectorAll(".date u");
     const time = dateUs.length ? (dateUs[dateUs.length - 1].textContent || "").replace(/[\[\]]/g, "").trim() : "";
-    const url = (sm || ssAttr)
-      ? ("https://aagag.com/mirror/re?ss=" + encodeURIComponent(id))
-      : ("https://aagag.com/issue/?idx=" + id);
+    const url = "https://aagag.com/mirror/re?ss=" + encodeURIComponent(id);
     out.push({ idx: id, title, views, comments, time, url });
   });
   return out;
@@ -3282,23 +3278,23 @@ function issueFromHtml(html) {
 function issueFromMarkdown(md) {
   const out = [];
   const seen = new Set();
-  const re = /\[((?:[^\[\]]|\[[^\]]*\])*)\]\((https?:\/\/aagag\.com\/issue\/\?idx=(\d+)[^)]*)\)/g;
+  const re = /\[((?:[^\[\]]|\[[^\]]*\])*)\]\((https?:\/\/aagag\.com\/mirror\/re\?ss=([^)&]+))\)/g;
   let m;
   while ((m = re.exec(md))) {
-    const idx = m[3];
-    if (seen.has(idx)) continue;
-    let label = m[1].replace(/\s+/g, " ").trim();
-    const meta = label.match(/\s+\d+(?:\.\d+)?\s*(?:MB|KB|GB)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\S+)$/i);
+    const ss = m[3];
+    if (!ss || seen.has(ss)) continue;
+    let label = m[1].replace(/\s+/g, " ").trim().replace(/^\d+\s*/, "");
+    const meta = label.match(/(?:\((\d+)\))?\s*\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\[([^\]]+)\]\s*(\d+)\s*.*$/);
     let views = NaN, comments = NaN, time = "";
     if (meta) {
       label = label.slice(0, meta.index).trim();
-      views = num(meta[1]);
-      comments = num(meta[3]);
-      time = meta[4];
+      comments = meta[1] ? num(meta[1]) : NaN;
+      time = meta[2] || "";
+      views = meta[3] ? num(meta[3]) : NaN;
     }
     if (!label) continue;
-    seen.add(idx);
-    out.push({ idx, title: label, views, comments, time, url: "https://aagag.com/issue/?idx=" + idx });
+    seen.add(ss);
+    out.push({ idx: ss, title: label, views, comments, time, url: "https://aagag.com/mirror/re?ss=" + encodeURIComponent(ss) });
   }
   return out;
 }
@@ -3489,11 +3485,11 @@ async function fetchOneFeed(src) {
       AAGAG_LIST + "?r=" + Date.now(),
       { "X-Return-Format": "html" },
       18000,
-      (t) => /re\?ss=/.test(t) || /aagag\.com\/issue\/\?idx=\d+/.test(t) || /class="article/.test(t),
+      (t) => /re\?ss=/.test(t) || /ss=/.test(t),
       "list"
     );
     let list = [];
-    if (raw.indexOf("<a") >= 0 && (raw.indexOf("ss=") >= 0 || raw.indexOf("idx=") >= 0)) list = issueFromHtml(raw);
+    if (raw.indexOf("<a") >= 0 && raw.indexOf("ss=") >= 0) list = issueFromHtml(raw);
     if (!list.length) list = issueFromMarkdown(raw);
     return list;
   }
