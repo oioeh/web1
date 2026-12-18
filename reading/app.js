@@ -294,12 +294,17 @@
       if (ctrl) opts.signal = ctrl.signal;
       fetch(url, opts).then(function (res) {
         clearTimeout(timer);
-        if (!res.ok) {
-          var e = new Error('HTTP ' + res.status);
-          e.status = res.status;
-          throw e;
-        }
-        return res.json();
+        return res.text().then(function (txt) {
+          var data = null;
+          try { data = txt ? JSON.parse(txt) : null; } catch (e) { /* ignore */ }
+          if (!res.ok) {
+            var detail = data && data.error ? (' · ' + data.error) : '';
+            var e = new Error('HTTP ' + res.status + detail);
+            e.status = res.status;
+            throw e;
+          }
+          return data || {};
+        });
       }).then(function (data) {
         if (data && data.ok === false) throw new Error(data.error || 'api error');
         resolve(data || {});
@@ -310,11 +315,20 @@
     });
   }
   function askReading(payload) {
-    return requestJson(READING_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    }, AI_TIMEOUT_MS);
+    function once() {
+      return requestJson(READING_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }, AI_TIMEOUT_MS);
+    }
+    return once().catch(function (err) {
+      var st = err && err.status ? err.status : 0;
+      if (st === 502 || st === 503 || st === 504) {
+        return new Promise(function (resolve) { setTimeout(resolve, 900); }).then(once);
+      }
+      throw err;
+    });
   }
   function getTodayApi() { return requestJson(TODAY_API, { method: 'GET' }, TODAY_TIMEOUT_MS); }
 
@@ -332,7 +346,8 @@
     if (name === 'TypeError' || /Failed to fetch|NetworkError|Load failed|fetch/i.test(msg)) {
       return 'AI 선생님과 연결이 안 돼요. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.';
     }
-    return 'AI 선생님이 지금 대답하지 못했어요. 잠시 후 다시 시도해 주세요.';
+    var code = msg ? ' (' + msg + ')' : '';
+    return 'AI 선생님이 지금 대답하지 못했어요. 잠시 후 다시 시도해 주세요.' + code;
   }
 
   /* ---------- passage normalization (news / AI generated) ---------- */
