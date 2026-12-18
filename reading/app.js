@@ -1446,11 +1446,13 @@
 
   function renderParent() {
     var area = $('parentArea');
+    var tabsEl = $('parentTabs');
     if (!area) return;
     buildTodayLine();
     var list = todayList();
 
     if (!list.length) {
+      if (tabsEl) tabsEl.innerHTML = '';
       if (news.loading || (!news.error && !news.passages.length)) {
         area.innerHTML = '<section class="card loading-card">' +
           '<span class="spinner"></span>' +
@@ -1463,19 +1465,34 @@
       return;
     }
 
-    var info = dateStrInfo(effectiveTodayDate());
-    var newsOnly = list.filter(function (p) { return p.fromNews; });
-    var aiOnly = list.filter(function (p) { return p.aiGenerated; });
-    var html = '<div class="pday-heading"><span>📰 오늘의 뉴스 지문</span><span class="pday-date">' + info.y + '.' + info.m + '.' + info.d + ' (' + info.wd + ')</span>' +
-      '<span class="pday-count">' + list.length + '지문 · 5문항 기준 해설</span></div>';
-    newsOnly.forEach(function (p, i) { html += passageParentDetailHtml(p, '지문 ' + (i + 1)); });
-    var fbOnly = list.filter(function (p) { return !p.fromNews && !p.aiGenerated; });
-    fbOnly.forEach(function (p) { html += passageParentDetailHtml(p, '지문 ' + p.slot); });
-    if (aiOnly.length) {
-      html += '<div class="p-ai-heading">✨ AI가 만든 지문</div>';
-      aiOnly.forEach(function (p, i) { html += passageParentDetailHtml(p, '✨ AI 지문 ' + (i + 1)); });
+    var cur = getCurrentStudentPassage();
+    if (!cur) cur = list[0];
+    state.selectedPassageId = cur.id;
+
+    var labelMap = {};
+    var nIdx = 0, aIdx = 0;
+    list.forEach(function (p) {
+      if (p.aiGenerated) { aIdx += 1; labelMap[String(p.id)] = '✨ AI 지문 ' + aIdx; }
+      else if (p.fromNews) { nIdx += 1; labelMap[String(p.id)] = '지문 ' + nIdx; }
+      else { labelMap[String(p.id)] = '지문 ' + (p.slot || 1); }
+    });
+
+    if (tabsEl) {
+      var th = '';
+      list.forEach(function (p) {
+        var active = sameId(p.id, cur.id);
+        var rec = store.answers[String(p.id)];
+        var done = !!(rec && rec.done);
+        var lbl = labelMap[String(p.id)] || '지문';
+        th += '<button class="ptab' + (active ? ' active' : '') + (done ? ' done' : '') + (p.aiGenerated ? ' ai' : '') + '" type="button" data-pid="' + esc(String(p.id)) + '">' +
+          '<span>' + esc(lbl) + ' · ' + esc(p.topic || '') + '</span>' +
+          (done ? '<span class="ptab-score">' + rec.score + '/' + (p.questions || []).length + '</span>' : '') +
+          '</button>';
+      });
+      tabsEl.innerHTML = th;
     }
-    area.innerHTML = html;
+
+    area.innerHTML = passageParentDetailHtml(cur, labelMap[String(cur.id)] || '지문');
   }
 
   /* ---------- views ---------- */
@@ -1661,7 +1678,8 @@
       if (found) {
         stopSpeech();
         state.selectedPassageId = found.id;
-        renderStudent();
+        if (state.view === 'parent') renderParent();
+        else renderStudent();
       }
       return;
     }
