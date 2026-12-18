@@ -1892,10 +1892,103 @@
     }
   }
 
+  function openDictSheet() {
+    var recent = [];
+    try { recent = JSON.parse(localStorage.getItem('reading_dict_recent') || '[]'); } catch (e) { recent = []; }
+    if (!Array.isArray(recent)) recent = [];
+
+    function renderDictBody(resultHtml) {
+      var chips = recent.length
+        ? '<div class="tutor-chips" style="margin-top:8px">' +
+            recent.map(function (w) {
+              return '<button type="button" class="tutor-chip dict-recent-chip" data-q="' + esc(w) + '">' + esc(w) + '</button>';
+            }).join('') +
+          '</div>'
+        : '';
+      return '' +
+        '<div class="tutor-ask-row">' +
+          '<input type="text" class="tutor-ask-input" id="dictInput" placeholder="영어·한글 단어나 표현 입력 (예: reliable)" maxlength="80">' +
+          '<button type="button" class="btn btn-primary tutor-ask-btn" id="dictSearchBtn">찾기</button>' +
+        '</div>' +
+        chips +
+        '<div id="dictResult" style="margin-top:12px">' +
+          (resultHtml || '<p class="hint" style="margin:0">궁금한 영어 단어나 한글 뜻을 입력해 보세요.</p>') +
+        '</div>';
+    }
+
+    openSheet('📖 영한·한영 사전', renderDictBody(''));
+
+    function saveRecent(q) {
+      recent = [q].concat(recent.filter(function (x) { return x.toLowerCase() !== q.toLowerCase(); })).slice(0, 6);
+      try { localStorage.setItem('reading_dict_recent', JSON.stringify(recent)); } catch (e) {}
+    }
+
+    function runLookup(q) {
+      q = String(q || '').trim();
+      if (!q) return;
+      saveRecent(q);
+      var resEl = $('dictResult');
+      if (resEl) resEl.innerHTML = '<div class="ai-loading"><span class="spinner"></span><span>사전을 찾고 있어요…</span></div>';
+      var curP = typeof getCurrentParentPassage === 'function' ? getCurrentParentPassage() : null;
+      var passageText = curP ? speechText(curP.text).slice(0, 800) : '';
+      var isSingleEng = /^[a-zA-Z'-]+$/.test(q);
+      var payload = isSingleEng
+        ? { mode: 'explain_word', word: q, sentence: passageText }
+        : { mode: 'ask_tutor_followup', topic: '사전 뜻과 예문: ' + q, sentence: passageText };
+
+      callAi(payload, function (err, res) {
+        var box = $('dictResult');
+        if (!box) return;
+        if (err) {
+          box.innerHTML = '<p class="ai-err">' + esc(err) + '</p>';
+          return;
+        }
+        if (isSingleEng && res && res.data) {
+          var d = res.data;
+          var baseWord = String(d.word || q);
+          box.innerHTML =
+            '<div class="ai-box" style="margin-top:0">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                '<div><strong style="font-size:18px">' + esc(baseWord) + '</strong>' +
+                (d.pos ? ' <span class="badge" style="margin-left:6px">' + esc(d.pos) + '</span>' : '') +
+                '</div>' +
+                '<button type="button" class="btn btn-sm" id="dictSpeakBtn" style="width:auto;margin:0">🔊 발음</button>' +
+              '</div>' +
+              '<div style="margin-top:8px;font-size:15px;font-weight:700">' + esc(d.meaning || '') + '</div>' +
+            '</div>';
+          if ($('dictSpeakBtn')) $('dictSpeakBtn').addEventListener('click', function () { speakWord(baseWord); });
+        } else {
+          var replyText = (res && res.reply) ? res.reply : '';
+          box.innerHTML = '<div class="ai-box" style="margin-top:0">' + formatReply(replyText) + '</div>';
+        }
+      });
+    }
+
+    function wireDictEvents() {
+      var inp = $('dictInput');
+      var btn = $('dictSearchBtn');
+      if (btn && inp) {
+        btn.addEventListener('click', function () { runLookup(inp.value); });
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') runLookup(inp.value); });
+      }
+      var chips = document.querySelectorAll('.dict-recent-chip');
+      for (var i = 0; i < chips.length; i++) {
+        chips[i].addEventListener('click', function () {
+          var q = this.getAttribute('data-q') || '';
+          if ($('dictInput')) $('dictInput').value = q;
+          runLookup(q);
+        });
+      }
+      if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    }
+    wireDictEvents();
+  }
+
   /* ---------- init ---------- */
   function init() {
     if ($('genTopicSelect')) initGenModal();
     applyTheme();
+    if ($('dictBtn')) $('dictBtn').addEventListener('click', openDictSheet);
 
     if ($('themeBtn')) {
       $('themeBtn').addEventListener('click', function () {
