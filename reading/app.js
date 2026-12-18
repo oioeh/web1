@@ -360,9 +360,16 @@
     var out = [];
     for (var i = 0; i < lines.length; i++) {
       var s = lines[i].trim();
-      if (!s) { out.push(''); continue; }
-      if (/^#{1,4}\s+/.test(s)) { out.push('<div class="ai-h">' + s.replace(/^#{1,4}\s+/, '') + '</div>'); continue; }
-      if (/^([•\-*])\s+/.test(s)) { out.push('<div class="ai-li">' + s.replace(/^([•\-*])\s+/, '• ') + '</div>'); continue; }
+      if (!s) { continue; }
+      s = s.replace(/^(?:📖|✂️|📝|💡|📌|✏️|🔗|📐|⚠️|🔍)\s*/u, '');
+      if (/^#{1,4}\s+/.test(s)) { out.push('<div class="ai-sec-label">' + s.replace(/^#{1,4}\s+/, '') + '</div>'); continue; }
+      var secMatch = s.match(/^<strong>([^<]+)<\/strong>\s*[:：]\s*(.*)$/);
+      if (secMatch) {
+        out.push('<div class="ai-sec-label">' + secMatch[1].trim() + '</div>');
+        if (secMatch[2].trim()) out.push('<div class="ai-sec-body">' + secMatch[2].trim() + '</div>');
+        continue;
+      }
+      if (/^([•\-*])\s+/.test(s)) { out.push('<div class="ai-li">' + s.replace(/^([•\-*])\s+/, '· ') + '</div>'); continue; }
       out.push('<div class="ai-p">' + s + '</div>');
     }
     return out.join('');
@@ -1430,7 +1437,7 @@
     if (!isFollowup) formatted = linkifyTutorGrammar(formatted);
     html += '<div class="ai-reply">' + formatted + '</div>';
     html += '<div class="tutor-follow">' +
-      '<div class="tutor-follow-title">🔍 더 궁금한 문법이나 표현이 있나요?</div>';
+      '<div class="tutor-follow-title">더 궁금한 문법이나 표현이 있나요?</div>';
     if (terms.length) {
       html += '<div class="tutor-chips">';
       terms.forEach(function (term) {
@@ -1947,7 +1954,7 @@
             '</div>'
           : '';
         var naverUrl = 'https://en.dict.naver.com/#/search?query=' + encodeURIComponent(q);
-        var naverBtn = '<div style="margin-top:10px"><a class="btn btn-sm" href="' + naverUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;width:auto;text-decoration:none">📗 네이버 사전에서 보기 ↗</a></div>';
+        var naverBtn = '<div style="margin-top:12px"><a class="btn btn-sm" href="' + naverUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-flex;width:auto;text-decoration:none">네이버 사전에서 보기 ↗</a></div>';
         box.innerHTML = '<div class="ai-box" style="margin-top:0">' + speakBtn + '<div class="ai-reply">' + formatReply(replyText || '') + '</div>' + naverBtn + '</div>';
         if ($('dictSpeakBtn')) $('dictSpeakBtn').addEventListener('click', function () { speakWord(q); });
       }).catch(function (err) {

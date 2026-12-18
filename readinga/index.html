@@ -9,12 +9,12 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-<link rel="stylesheet" href="../reading/style.css?v=9">
+<link rel="stylesheet" href="../reading/style.css?v=10">
 </head>
 <body>
 <div class="wrap">
   <header class="topbar">
-    <div class="brand">👩‍🏫 보호자용 지도 해설 <span class="brand-badge" id="brandBadge">중학 영어 독해 · 오늘의 뉴스 지문</span></div>
+    <div class="brand">보호자용 지도 해설 <span class="brand-badge" id="brandBadge">중학 영어 독해</span></div>
     <div class="top-actions">
       <button id="dictBtn" class="icon-btn" type="button" title="영한·한영 사전" aria-label="사전 열기" style="width:auto;padding:0 10px;font-size:13px;font-weight:700">📖 사전</button>
       <button id="themeBtn" class="icon-btn" type="button" title="화면 모드 (자동/라이트/다크)" aria-label="화면 모드 전환">🌓</button>
@@ -25,7 +25,7 @@
 
   <main id="parentView">
     <section class="parent-head card">
-      <div class="card-title">👩‍🏫 오늘의 지문 지도 해설</div>
+      <div class="card-title">오늘의 지문 지도 해설</div>
       <p class="hint">지문 탭을 골라 영어 본문을 보고, 문장을 누르면 AI 튜터가 끊어 읽기·핵심 단어·문법 포인트를 바로 알려줘요.</p>
       <div id="todayLine" class="today-line"></div>
     </section>
@@ -38,7 +38,7 @@
 <div id="sheetOverlay" class="overlay hidden" role="presentation">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-head">
-      <div id="sheetTitle" class="sheet-title">🤖 AI 튜터</div>
+      <div id="sheetTitle" class="sheet-title">AI 튜터</div>
       <button id="sheetCloseBtn" class="sheet-close" type="button" aria-label="닫기">✕</button>
     </div>
     <div id="sheetBody" class="sheet-body"></div>
@@ -49,6 +49,6 @@
 
 <script>window.READING_PARENT_PAGE = true;</script>
 <script src="../reading/passages.js"></script>
-<script src="../reading/app.js?v=18"></script>
+<script src="../reading/app.js?v=19"></script>
 </body>
 </html>
