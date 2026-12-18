@@ -298,7 +298,7 @@
           var data = null;
           try { data = txt ? JSON.parse(txt) : null; } catch (e) { /* ignore */ }
           if (!res.ok) {
-            var detail = data && data.error ? (' · ' + data.error) : '';
+            var detail = data && data.error ? (' · ' + data.error + (data.detail ? ' · ' + String(data.detail).slice(0, 180) : '')) : '';
             var e = new Error('HTTP ' + res.status + detail);
             e.status = res.status;
             throw e;
