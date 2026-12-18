@@ -1346,71 +1346,6 @@
     h += '<div class="passage-body">' + renderParentPassageTextHtml(p) + '</div>';
     h += '</div>';
 
-    /* student status */
-    h += '<div class="pd-sec"><div class="pd-sec-title">📊 학생 풀이 현황</div>';
-    if (rec && rec.done) {
-      var total = qs.length;
-      var score = rec.score !== null && rec.score !== undefined ? rec.score : 0;
-      h += '<div class="pstatus' + (score === total ? ' allok' : '') + '">';
-      h += '<div class="pstatus-score">' + score + ' / ' + total + '점 <span class="pstatus-when">' + esc(fmtShortTime(rec.at)) + ' 풀이</span></div>';
-      qs.forEach(function (q, i) {
-        var ua = rec.answers ? rec.answers[i] : null;
-        var ok = ua === q.answer;
-        var uTxt = (ua !== null && ua !== undefined && q.options && q.options[ua] !== null && q.options[ua] !== undefined) ? q.options[ua] : '—';
-        var aTxt = (q.options && q.options[q.answer] !== null && q.options[q.answer] !== undefined) ? q.options[q.answer] : '';
-        h += '<div class="pst-row"><span class="pst-no">' + (i + 1) + '번</span> <span class="' + (ok ? 'ok-t' : 'bad-t') + '">' + (ok ? '✅ 정답' : '❌ 오답') + '</span>' +
-          '<span class="pst-detail">학생 선택: ' + esc(uTxt) + ' ｜ 정답: ' + esc(aTxt) + '</span></div>';
-      });
-      h += '</div>';
-    } else {
-      h += '<div class="pstatus empty">아직 이 지문을 풀지 않았어요.</div>';
-    }
-    var sumRec = store.summaries[String(p.id)];
-    if (sumRec && sumRec.text) {
-      h += '<div class="psum-box"><b>✍️ 학생 한 줄 요약' + (sumRec.feedback ? ' · AI 첨삭 있음' : '') + '</b>' + esc(sumRec.text) + '</div>';
-    }
-    h += '</div>';
-
-    /* translation */
-    h += '<div class="pd-sec"><div class="pd-sec-title">📝 전체 한국어 해석</div>';
-    if (p.translation) {
-      String(p.translation).split(/\n\n/).forEach(function (t) {
-        h += '<p class="trans-p">' + esc(t).replace(/\n/g, '<br>') + '</p>';
-      });
-    } else {
-      h += '<div class="pstatus empty">해석이 제공되지 않았어요.</div>';
-    }
-    h += '</div>';
-
-    /* vocab */
-    h += '<div class="pd-sec"><div class="pd-sec-title">📚 핵심 단어 · 숙어</div>';
-    if (p.vocab && p.vocab.length) {
-      p.vocab.forEach(function (v) {
-        h += '<div class="voc-item"><div class="voc-head"><span class="voc-word">' + esc(v.word || '') + '</span>' +
-          '<span class="voc-pos">' + esc(v.pos || '') + '</span><span class="voc-mean">' + esc(v.meaning || '') + '</span></div>';
-        if (v.tip) h += '<div class="voc-tip">💬 ' + esc(v.tip) + '</div>';
-        h += '</div>';
-      });
-    } else {
-      h += '<div class="pstatus empty">단어 목록이 없어요.</div>';
-    }
-    h += '</div>';
-
-    /* grammar */
-    h += '<div class="pd-sec"><div class="pd-sec-title">🧩 꼭 짚어 줄 문법 포인트</div>';
-    if (p.grammar && p.grammar.length) {
-      p.grammar.forEach(function (g) {
-        h += '<div class="gra-card"><div class="gra-point">' + esc(g.point || '') + '</div>';
-        if (g.quote) h += '<div class="gra-quote">“' + esc(g.quote) + '”</div>';
-        if (g.explain) h += '<div class="gra-explain">' + esc(g.explain) + '</div>';
-        if (g.tip) h += '<div class="gra-tip"><b>🗣️ 아이가 헷갈릴 때 이렇게 설명해 주세요</b>' + esc(g.tip) + '</div>';
-        h += '</div>';
-      });
-    } else {
-      h += '<div class="pstatus empty">문법 포인트가 없어요.</div>';
-    }
-    h += '</div>';
-
     /* questions */
     h += '<div class="pd-sec"><div class="pd-sec-title">✏️ 문항별 정답 · 단서 · 지도 팁 (' + qs.length + '문항)</div>';
     if (qs.length) {
@@ -1439,6 +1374,68 @@
       h += '<div class="pstatus empty">문항이 없어요.</div>';
     }
     h += '</div>';
+
+    /* student status */
+    h += '<div class="pd-sec"><div class="pd-sec-title">📊 학생 풀이 현황</div>';
+    if (rec && rec.done) {
+      var total = qs.length;
+      var score = rec.score !== null && rec.score !== undefined ? rec.score : 0;
+      h += '<div class="pstatus' + (score === total ? ' allok' : '') + '">';
+      h += '<div class="pstatus-score">' + score + ' / ' + total + '점 <span class="pstatus-when">' + esc(fmtShortTime(rec.at)) + ' 풀이</span></div>';
+      qs.forEach(function (q, i) {
+        var ua = rec.answers ? rec.answers[i] : null;
+        var ok = ua === q.answer;
+        var uTxt = (ua !== null && ua !== undefined && q.options && q.options[ua] !== null && q.options[ua] !== undefined) ? q.options[ua] : '—';
+        var aTxt = (q.options && q.options[q.answer] !== null && q.options[q.answer] !== undefined) ? q.options[q.answer] : '';
+        h += '<div class="pst-row"><span class="pst-no">' + (i + 1) + '번</span> <span class="' + (ok ? 'ok-t' : 'bad-t') + '">' + (ok ? '✅ 정답' : '❌ 오답') + '</span>' +
+          '<span class="pst-detail">학생 선택: ' + esc(uTxt) + ' ｜ 정답: ' + esc(aTxt) + '</span></div>';
+      });
+      h += '</div>';
+    } else {
+      h += '<div class="pstatus empty">아직 이 지문을 풀지 않았어요.</div>';
+    }
+    var sumRec = store.summaries[String(p.id)];
+    if (sumRec && sumRec.text) {
+      h += '<div class="psum-box"><b>✍️ 학생 한 줄 요약' + (sumRec.feedback ? ' · AI 첨삭 있음' : '') + '</b>' + esc(sumRec.text) + '</div>';
+    }
+    h += '</div>';
+
+    /* collapsible reference: full translation, vocab, grammar */
+    h += '<div class="pd-sec"><details><summary style="cursor:pointer;font-weight:800;font-size:14px;color:var(--muted)">📂 전체 해석 · 단어 · 문법 모아보기 (필요할 때 펼치기)</summary>';
+    h += '<div style="margin-top:10px"><div class="pd-sec-title">📝 전체 한국어 해석</div>';
+    if (p.translation) {
+      String(p.translation).split(/\n\n/).forEach(function (t) {
+        h += '<p class="trans-p">' + esc(t).replace(/\n/g, '<br>') + '</p>';
+      });
+    } else {
+      h += '<div class="pstatus empty">해석이 제공되지 않았어요.</div>';
+    }
+    h += '</div>';
+    h += '<div style="margin-top:12px"><div class="pd-sec-title">📚 핵심 단어 · 숙어</div>';
+    if (p.vocab && p.vocab.length) {
+      p.vocab.forEach(function (v) {
+        h += '<div class="voc-item"><div class="voc-head"><span class="voc-word">' + esc(v.word || '') + '</span>' +
+          '<span class="voc-pos">' + esc(v.pos || '') + '</span><span class="voc-mean">' + esc(v.meaning || '') + '</span></div>';
+        if (v.tip) h += '<div class="voc-tip">💬 ' + esc(v.tip) + '</div>';
+        h += '</div>';
+      });
+    } else {
+      h += '<div class="pstatus empty">단어 목록이 없어요.</div>';
+    }
+    h += '</div>';
+    h += '<div style="margin-top:12px"><div class="pd-sec-title">🧩 꼭 짚어 줄 문법 포인트</div>';
+    if (p.grammar && p.grammar.length) {
+      p.grammar.forEach(function (g) {
+        h += '<div class="gra-card"><div class="gra-point">' + esc(g.point || '') + '</div>';
+        if (g.quote) h += '<div class="gra-quote">“' + esc(g.quote) + '”</div>';
+        if (g.explain) h += '<div class="gra-explain">' + esc(g.explain) + '</div>';
+        if (g.tip) h += '<div class="gra-tip"><b>🗣️ 아이가 헷갈릴 때 이렇게 설명해 주세요</b>' + esc(g.tip) + '</div>';
+        h += '</div>';
+      });
+    } else {
+      h += '<div class="pstatus empty">문법 포인트가 없어요.</div>';
+    }
+    h += '</div></details></div>';
 
     h += '</article>';
     return h;
