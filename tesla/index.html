@@ -3689,11 +3689,8 @@ function parsePost(raw) {
   return { title, blocks };
 }
 
-const MIRROR_DIRECT_OPEN_RE = /ss=(fmkorea|theqoo|ppomppu|mlbpark)_/i;
-
 async function openPost(item) {
-  const isMirror = /\/mirror\/re\?/.test(item.url || "");
-  if (isMirror && (item.blocked || MIRROR_DIRECT_OPEN_RE.test(item.url || ""))) {
+  if (item && item.url) {
     window.open(item.url, "_blank", "noopener,noreferrer");
     return;
   }
