@@ -3350,9 +3350,15 @@ function appendFeedBlocks(parent, blocks) {
 const aagagPostCache = {};
 const aagagInflight = {};
 
+function isBlockedMirrorPage(raw) {
+  if (!raw) return false;
+  return /보안 시스템|사람인지 확인|requiring CAPTCHA|Just a moment\.\.\.|403 Forbidden|Target URL returned error 403|enable JavaScript and cookies|Access Denied/i.test(raw);
+}
+
 async function fetchAagagPost(item) {
   const key = String(item.idx || item.url || "");
   if (item.blocks && item.blocks.length) return item.blocks;
+  if (item.blocked) return [];
   if (key && aagagPostCache[key]) {
     item.blocks = aagagPostCache[key];
     return item.blocks;
@@ -3365,10 +3371,14 @@ async function fetchAagagPost(item) {
         const md = await fetchAny(
           item.url,
           null,
-          20000,
-          (t) => /Markdown Content:/.test(t) || t.trim().length > 120,
+          9000,
+          (t) => /Markdown Content:/.test(t) || isBlockedMirrorPage(t) || t.trim().length > 120,
           "postMd"
         );
+        if (isBlockedMirrorPage(md)) {
+          item.blocked = true;
+          return [];
+        }
         const parsedM = parsePost(md);
         if (parsedM.blocks && parsedM.blocks.length) {
           item.blocks = parsedM.blocks;
@@ -3696,9 +3706,27 @@ async function openPost(item) {
     renderPostBlocks(bodyEl, item.blocks);
     return;
   }
+  const isMirror = /\/mirror\/re\?/.test(item.url || "");
+  if (item.blocked) {
+    bodyEl.innerHTML = `<div class="empty">이 커뮤니티는 외부 미리보기를 차단해 둬서 바로 볼 수 없어요. 아래 '원글 열기'를 눌러 주세요.</div>`;
+    return;
+  }
   bodyEl.innerHTML = `<div class="empty">본문을 불러오는 중…</div>`;
 
   try {
+    if (isMirror) {
+      const blocks = await fetchAagagPost(item);
+      if (item.blocked) {
+        bodyEl.innerHTML = `<div class="empty">이 커뮤니티는 외부 미리보기를 차단해 둬서 바로 볼 수 없어요. 아래 '원글 열기'를 눌러 주세요.</div>`;
+        return;
+      }
+      if (!blocks || !blocks.length) {
+        bodyEl.innerHTML = `<div class="empty">본문을 열지 못했어요. 아래 '원글 열기'로 바로 볼 수 있어요.</div>`;
+        return;
+      }
+      renderPostBlocks(bodyEl, blocks);
+      return;
+    }
     let raw = "";
     try {
       raw = await fetchAny(
