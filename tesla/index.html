@@ -3721,9 +3721,18 @@ function parsePost(raw) {
   return { title, blocks };
 }
 
+function directMirrorUrl(item) {
+  if (!item) return "";
+  const id = String(item.idx || "");
+  const tm = id.match(/^theqoo_(\d+)$/i);
+  if (tm) return "https://theqoo.net/hot/" + tm[1];
+  return item.url || "";
+}
+
 async function openPost(item) {
-  if (item && item.url) {
-    window.open(item.url, "_blank", "noopener,noreferrer");
+  const targetUrl = directMirrorUrl(item);
+  if (targetUrl) {
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
     return;
   }
   const bd = document.getElementById("postModalBackdrop");
