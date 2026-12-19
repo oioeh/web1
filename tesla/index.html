@@ -3689,7 +3689,14 @@ function parsePost(raw) {
   return { title, blocks };
 }
 
+const MIRROR_DIRECT_OPEN_RE = /ss=(fmkorea|theqoo|ppomppu|mlbpark)_/i;
+
 async function openPost(item) {
+  const isMirror = /\/mirror\/re\?/.test(item.url || "");
+  if (isMirror && (item.blocked || MIRROR_DIRECT_OPEN_RE.test(item.url || ""))) {
+    window.open(item.url, "_blank", "noopener,noreferrer");
+    return;
+  }
   const bd = document.getElementById("postModalBackdrop");
   const titleEl = document.getElementById("postModalTitle");
   const bodyEl = document.getElementById("postModalBody");
@@ -3704,11 +3711,6 @@ async function openPost(item) {
 
   if (item.blocks && item.blocks.length) {
     renderPostBlocks(bodyEl, item.blocks);
-    return;
-  }
-  const isMirror = /\/mirror\/re\?/.test(item.url || "");
-  if (item.blocked) {
-    bodyEl.innerHTML = `<div class="empty">이 커뮤니티는 외부 미리보기를 차단해 둬서 바로 볼 수 없어요. 아래 '원글 열기'를 눌러 주세요.</div>`;
     return;
   }
   bodyEl.innerHTML = `<div class="empty">본문을 불러오는 중…</div>`;
