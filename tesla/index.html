@@ -3451,6 +3451,40 @@ function buildAagagViewList() {
   return (unread.length ? unread : list).slice(0, cap);
 }
 
+const AAGAG_ROTATE_DELAY_MS = 5 * 60 * 1000;
+const AAGAG_ROTATE_AT_KEY = "tesla_aagag_rotate_at_v1";
+let aagagRotateTimer = null;
+let aagagRotateAt = (() => {
+  try { return Number(localStorage.getItem(AAGAG_ROTATE_AT_KEY) || 0) || 0; } catch (_) { return 0; }
+})();
+function setAagagRotateAt(ts) {
+  aagagRotateAt = ts || 0;
+  try {
+    if (aagagRotateAt) localStorage.setItem(AAGAG_ROTATE_AT_KEY, String(aagagRotateAt));
+    else localStorage.removeItem(AAGAG_ROTATE_AT_KEY);
+  } catch (_) {}
+}
+function doAagagRotate() {
+  if (aagagRotateTimer) { clearTimeout(aagagRotateTimer); aagagRotateTimer = null; }
+  setAagagRotateAt(0);
+  aagagViewList = buildAagagViewList();
+  renderIssues();
+  refreshIssues(false);
+}
+function scheduleAagagRotate() {
+  if (!aagagViewList.length) return;
+  const readCount = aagagViewList.filter((x) => isPostRead(x.idx)).length;
+  if (readCount * 3 <= aagagViewList.length) return;
+  const now = Date.now();
+  if (aagagRotateAt && now >= aagagRotateAt) {
+    doAagagRotate();
+    return;
+  }
+  if (!aagagRotateAt) setAagagRotateAt(now + AAGAG_ROTATE_DELAY_MS);
+  if (aagagRotateTimer) clearTimeout(aagagRotateTimer);
+  aagagRotateTimer = setTimeout(doAagagRotate, Math.max(0, aagagRotateAt - now));
+}
+
 function renderIssues() {
   const box = document.getElementById("newsList");
   const list = feedCache[feedSource] || [];
@@ -3491,10 +3525,11 @@ function renderIssues() {
     return;
   }
   if (feedSource === "aagag") {
-    if (!aagagViewList.length) aagagViewList = buildAagagViewList();
-    const readInView = aagagViewList.filter((x) => isPostRead(x.idx)).length;
-    if (aagagViewList.length && readInView * 3 > aagagViewList.length) {
+    if (!aagagViewList.length) {
       aagagViewList = buildAagagViewList();
+      setAagagRotateAt(0);
+    } else {
+      scheduleAagagRotate();
     }
   }
   const viewList = feedSource === "aagag" ? aagagViewList : list.slice(0, issueCap());
@@ -3514,14 +3549,7 @@ function renderIssues() {
       row.classList.add("read");
       openPost(it);
       if (feedSource === "aagag") {
-        setTimeout(() => {
-          const readCount = aagagViewList.filter((x) => isPostRead(x.idx)).length;
-          if (aagagViewList.length && readCount * 3 > aagagViewList.length) {
-            aagagViewList = buildAagagViewList();
-            renderIssues();
-            refreshIssues(false);
-          }
-        }, 150);
+        scheduleAagagRotate();
       }
     });
     box.appendChild(row);
@@ -3559,8 +3587,9 @@ function updateFeedWithList(src, list) {
   if (!list || !list.length) return;
   feedCache[src] = list;
   if (src === "aagag") {
-    const readInView = aagagViewList.filter((x) => isPostRead(x.idx)).length;
-    if (!aagagViewList.length || (aagagViewList.length && readInView * 3 > aagagViewList.length)) {
+    if (!aagagViewList.length || (aagagRotateAt && Date.now() >= aagagRotateAt)) {
+      if (aagagRotateTimer) { clearTimeout(aagagRotateTimer); aagagRotateTimer = null; }
+      setAagagRotateAt(0);
       aagagViewList = buildAagagViewList();
     }
   }
