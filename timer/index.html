@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f3ec">
-<title>뽀모도로 집중 타이머</title>
+<title>현서 · 현균 집중 타임타이머</title>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -18,14 +18,15 @@
     --text: #1f2430;
     --muted: #6b7280;
     --border: #e5dfd2;
-    --focus: #e11d48;
-    --focus-soft: rgba(225, 29, 72, 0.12);
-    --short: #0d9488;
-    --short-soft: rgba(13, 148, 136, 0.12);
-    --long: #2563eb;
-    --long-soft: rgba(37, 99, 235, 0.12);
-    --accent: var(--focus);
-    --accent-soft: var(--focus-soft);
+    --dial-bg: #f8f6f0;
+    --tick: #9ca3af;
+    --hs: #e11d48;
+    --hs-soft: rgba(225, 29, 72, 0.12);
+    --hg: #0d9488;
+    --hg-soft: rgba(13, 148, 136, 0.12);
+    --accent: var(--hs);
+    --accent-soft: var(--hs-soft);
+    --star: #f59e0b;
     --shadow: 0 10px 28px rgba(31, 36, 48, 0.08);
   }
   :root[data-theme="dark"] {
@@ -35,12 +36,13 @@
     --text: #f3f4f6;
     --muted: #9ca3af;
     --border: #2b3546;
-    --focus: #fb7185;
-    --focus-soft: rgba(251, 113, 133, 0.16);
-    --short: #2dd4bf;
-    --short-soft: rgba(45, 212, 191, 0.16);
-    --long: #60a5fa;
-    --long-soft: rgba(96, 165, 250, 0.16);
+    --dial-bg: #11161f;
+    --tick: #64748b;
+    --hs: #fb7185;
+    --hs-soft: rgba(251, 113, 133, 0.16);
+    --hg: #2dd4bf;
+    --hg-soft: rgba(45, 212, 191, 0.16);
+    --star: #fbbf24;
     --shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -58,149 +60,118 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 14px 14px calc(60px + env(safe-area-inset-bottom));
+    padding: 12px 12px calc(58px + env(safe-area-inset-bottom));
   }
   .app {
     width: 100%;
     max-width: 420px;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 24px;
+    border-radius: 26px;
     box-shadow: var(--shadow);
-    padding: 18px 18px 20px;
+    padding: 16px 16px 18px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .title {
-    font-size: 16px;
-    font-weight: 800;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .stats-pill {
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--muted);
-    background: var(--card-2);
-    padding: 5px 10px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .modes {
+
+  .kid-tabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
     background: var(--card-2);
     padding: 4px;
     border-radius: 14px;
   }
-  .mode-btn {
+  .kid-btn {
     border: none;
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 9px 6px;
+    font-size: 15px;
+    font-weight: 800;
+    padding: 10px 8px;
     border-radius: 10px;
     cursor: pointer;
     transition: background 0.15s, color 0.15s;
   }
-  .mode-btn.active {
+  .kid-btn.active {
     background: var(--card);
     color: var(--accent);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
   }
-  .goal-input {
-    width: 100%;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg);
-    color: var(--text);
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    text-align: center;
+
+  .stars-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card-2);
+    padding: 8px 12px;
+    border-radius: 14px;
+    gap: 8px;
   }
-  .goal-input::placeholder { color: var(--muted); font-weight: 500; }
-  .goal-input:focus {
-    outline: 2px solid var(--accent-soft);
-    border-color: var(--accent);
+  .stars-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .star-slots {
+    display: inline-flex;
+    gap: 2px;
+    font-size: 17px;
+    line-height: 1;
+  }
+  .star-slot.off { opacity: 0.22; filter: grayscale(1); }
+  .stars-right {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
   }
 
-  .ring-wrap {
+  .dial-wrap {
     position: relative;
-    width: 248px;
-    height: 248px;
+    width: 268px;
+    height: 268px;
     margin: 2px auto;
     display: flex;
     align-items: center;
     justify-content: center;
   }
-  .ring-wrap svg {
-    position: absolute;
-    inset: 0;
+  .dial-wrap svg {
     width: 100%;
     height: 100%;
-    transform: rotate(-90deg);
+    display: block;
   }
-  .ring-bg {
-    fill: none;
-    stroke: var(--card-2);
-    stroke-width: 12;
+  .time-readout {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    white-space: nowrap;
   }
-  .ring-fg {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 12;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 0.35s linear, stroke 0.2s;
-  }
-  .ring-center {
+  .done-banner {
     text-align: center;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-  }
-  .phase-label {
-    font-size: 12.5px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 800;
     color: var(--accent);
     background: var(--accent-soft);
-    padding: 3px 10px;
-    border-radius: 999px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    display: none;
   }
-  .time {
-    font-size: 56px;
-    font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-  }
-  .cycle-dots {
-    display: flex;
-    gap: 6px;
-    margin-top: 2px;
-  }
-  .cycle-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--border);
-  }
-  .cycle-dot.done { background: var(--accent); }
+  .done-banner.show { display: block; }
 
   .presets {
     display: flex;
@@ -208,6 +179,22 @@
     justify-content: center;
     gap: 6px;
     flex-wrap: wrap;
+  }
+  .preset-btn {
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
   }
   .custom-row {
     display: flex;
@@ -219,14 +206,14 @@
   }
   .custom-min-input {
     width: 72px;
-    height: 34px;
+    height: 36px;
     padding: 0 8px;
     border: 1px solid var(--border);
     border-radius: 10px;
     background: var(--bg);
     color: var(--text);
     font: inherit;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -236,8 +223,8 @@
     border-color: var(--accent);
   }
   .custom-apply-btn {
-    height: 34px;
-    padding: 0 12px;
+    height: 36px;
+    padding: 0 13px;
     border-radius: 10px;
     border: 1px solid var(--border);
     background: var(--card-2);
@@ -247,37 +234,21 @@
     font-weight: 700;
     cursor: pointer;
   }
-  .preset-btn {
-    border: 1px solid var(--border);
-    background: transparent;
-    color: var(--muted);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 5px 10px;
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .preset-btn.active {
-    border-color: var(--accent);
-    color: var(--accent);
-    background: var(--accent-soft);
-  }
 
   .actions {
     display: grid;
-    grid-template-columns: 1fr 1.8fr 1fr;
+    grid-template-columns: 1fr 2fr;
     gap: 8px;
   }
   .btn {
-    height: 50px;
-    border-radius: 14px;
+    height: 52px;
+    border-radius: 16px;
     border: 1px solid var(--border);
     background: var(--card-2);
     color: var(--text);
     font: inherit;
-    font-size: 15px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 800;
     cursor: pointer;
   }
   .btn:active { transform: scale(0.98); }
@@ -285,7 +256,7 @@
     background: var(--accent);
     border-color: var(--accent);
     color: #fff;
-    font-size: 17px;
+    font-size: 18px;
   }
 
   .opts {
@@ -293,15 +264,15 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding-top: 4px;
+    padding-top: 8px;
     border-top: 1px solid var(--border);
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--muted);
   }
   .opt-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
     cursor: pointer;
     font-weight: 600;
     user-select: none;
@@ -322,117 +293,157 @@
     text-decoration: underline;
     padding: 2px 4px;
   }
+  #wakeStatus {
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: -6px;
+    min-height: 14px;
+  }
 
-  @media (max-height: 680px) {
-    body { padding-top: 8px; padding-bottom: 52px; }
-    .app { gap: 10px; padding: 14px; }
-    .ring-wrap { width: 210px; height: 210px; }
-    .time { font-size: 48px; }
+  @media (max-height: 700px) {
+    body { padding-top: 8px; padding-bottom: 50px; }
+    .app { gap: 9px; padding: 12px 14px 14px; }
+    .dial-wrap { width: 226px; height: 226px; }
+    .time-readout { bottom: 18px; font-size: 18px; }
   }
 </style>
 </head>
 <body>
-<main class="app" id="app">
-  <div class="top">
-    <div class="title">🍅 뽀모도로 타이머</div>
-    <div class="stats-pill" id="statsPill">오늘 0회 · 0분</div>
+<main class="app">
+  <div class="kid-tabs" role="tablist" aria-label="아이 선택">
+    <button class="kid-btn active" type="button" data-kid="hs">현서</button>
+    <button class="kid-btn" type="button" data-kid="hg">현균</button>
   </div>
 
-  <div class="modes" role="tablist" aria-label="타이머 모드">
-    <button class="mode-btn active" type="button" data-mode="focus">집중</button>
-    <button class="mode-btn" type="button" data-mode="short">짧은 휴식</button>
-    <button class="mode-btn" type="button" data-mode="long">긴 휴식</button>
-  </div>
-
-  <input class="goal-input" id="goalInput" type="text" maxlength="40" placeholder="오늘 집중할 공부 입력 (예: 수학 5-2, 영단어)">
-
-  <div class="ring-wrap">
-    <svg viewBox="0 0 220 220" aria-hidden="true">
-      <circle class="ring-bg" cx="110" cy="110" r="98"></circle>
-      <circle class="ring-fg" id="ringFg" cx="110" cy="110" r="98"></circle>
-    </svg>
-    <div class="ring-center">
-      <div class="phase-label" id="phaseLabel">집중 시간</div>
-      <div class="time" id="timeText">25:00</div>
-      <div class="cycle-dots" id="cycleDots" aria-label="4회 집중 진행률"></div>
+  <div class="stars-bar">
+    <div class="stars-left">
+      <span id="starsLabel">현서 별</span>
+      <span class="star-slots" id="starSlots"></span>
     </div>
+    <span class="stars-right" id="statsText">오늘 0회 · 0분</span>
   </div>
+
+  <div class="dial-wrap" aria-label="남은 시간 원판">
+    <svg id="dialSvg" viewBox="0 0 260 260">
+      <circle cx="130" cy="130" r="122" fill="var(--dial-bg)" stroke="var(--border)" stroke-width="3"></circle>
+      <g id="dialTicks"></g>
+      <path id="dialWedge" fill="var(--accent)"></path>
+      <circle cx="130" cy="130" r="9" fill="var(--card)" stroke="var(--text)" stroke-width="3"></circle>
+    </svg>
+    <div class="time-readout" id="timeText">20:00</div>
+  </div>
+
+  <div class="done-banner" id="doneBanner"></div>
 
   <div class="presets" id="presets"></div>
+
   <div class="custom-row">
-    <input class="custom-min-input" id="customMinInput" type="number" min="1" max="180" inputmode="numeric" placeholder="분" aria-label="직접 시간 입력(분)">
+    <input class="custom-min-input" id="customMinInput" type="number" min="1" max="60" inputmode="numeric" placeholder="분" aria-label="직접 시간 입력(분)">
     <span>분</span>
     <button class="custom-apply-btn" type="button" id="customApplyBtn">적용</button>
   </div>
 
   <div class="actions">
-    <button class="btn" type="button" id="resetBtn">초기화</button>
+    <button class="btn" type="button" id="resetBtn">다시</button>
     <button class="btn primary" type="button" id="startBtn">시작</button>
-    <button class="btn" type="button" id="skipBtn">다음</button>
   </div>
 
   <div class="opts">
     <label class="opt-toggle"><input type="checkbox" id="soundChk" checked> 알림음</label>
     <label class="opt-toggle"><input type="checkbox" id="wakeChk" checked> 화면 유지</label>
-    <label class="opt-toggle"><input type="checkbox" id="autoChk"> 자동 다음</label>
-    <button class="reset-stats-btn" type="button" id="resetStatsBtn">초기화</button>
+    <button class="reset-stats-btn" type="button" id="resetStatsBtn">별 초기화</button>
   </div>
-  <div id="wakeStatus" style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:-6px;"></div>
+  <div id="wakeStatus"></div>
 </main>
 
 <script>
 (() => {
-  const CIRC = 2 * Math.PI * 98;
-  const STATS_KEY = "oioeh_pomo_stats_v1";
-  const PREFS_KEY = "oioeh_pomo_prefs_v1";
-
-  const MODE_META = {
-    focus: { label: "집중 시간", color: "var(--focus)", soft: "var(--focus-soft)", presets: [15, 25, 30, 45, 50], def: 25 },
-    short: { label: "짧은 휴식", color: "var(--short)", soft: "var(--short-soft)", presets: [3, 5, 10], def: 5 },
-    long:  { label: "긴 휴식",   color: "var(--long)",  soft: "var(--long-soft)",  presets: [10, 15, 20, 30], def: 15 }
+  const KIDS = {
+    hs: { name: "현서", color: "var(--hs)", soft: "var(--hs-soft)", presets: [10, 15, 20, 25, 30], def: 20, starGoal: 3 },
+    hg: { name: "현균", color: "var(--hg)", soft: "var(--hg-soft)", presets: [5, 10, 15, 20],      def: 10, starGoal: 3 }
   };
+  const STATS_KEY = "oioeh_kidtimer_stats_v1";
+  const PREFS_KEY = "oioeh_kidtimer_prefs_v1";
+  const CX = 130, CY = 130, R = 96;
 
   const $ = (id) => document.getElementById(id);
-  const ringFg = $("ringFg");
-  ringFg.style.strokeDasharray = String(CIRC);
 
-  let prefs = { focus: 25, short: 5, long: 15, sound: true, wake: true, auto: false, goal: "" };
-  try {
-    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
-    if (saved) prefs = { ...prefs, ...saved };
-  } catch (_) {}
+  // Draw clock ticks & 5-minute labels (12-dial, max 60m like classic Time Timer)
+  function buildTicks() {
+    const g = $("dialTicks");
+    g.innerHTML = "";
+    const ns = "http://www.w3.org/2000/svg";
+    for (let m = 0; m < 60; m++) {
+      const ang = (m / 60) * 2 * Math.PI - Math.PI / 2;
+      const major = m % 5 === 0;
+      const r1 = major ? 99 : 103;
+      const r2 = 109;
+      const line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", (CX + r1 * Math.cos(ang)).toFixed(1));
+      line.setAttribute("y1", (CY + r1 * Math.sin(ang)).toFixed(1));
+      line.setAttribute("x2", (CX + r2 * Math.cos(ang)).toFixed(1));
+      line.setAttribute("y2", (CY + r2 * Math.sin(ang)).toFixed(1));
+      line.setAttribute("stroke", major ? "var(--text)" : "var(--tick)");
+      line.setAttribute("stroke-width", major ? "2.2" : "1");
+      line.setAttribute("opacity", major ? "0.75" : "0.5");
+      g.appendChild(line);
+
+      if (major && m % 5 === 0) {
+        const label = m === 0 ? "0" : String(60 - m);
+        const lr = 116;
+        // Skip bottom center label 30? Keep subtle
+        if (m === 0 || m === 15 || m === 30 || m === 45 || m % 10 === 0 || m % 5 === 0) {
+          const t = document.createElementNS(ns, "text");
+          t.setAttribute("x", (CX + lr * Math.cos(ang)).toFixed(1));
+          t.setAttribute("y", (CY + lr * Math.sin(ang) + 3.5).toFixed(1));
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("font-size", m % 15 === 0 ? "10.5" : "8.5");
+          t.setAttribute("font-weight", m % 15 === 0 ? "800" : "600");
+          t.setAttribute("fill", "var(--muted)");
+          t.textContent = label;
+          g.appendChild(t);
+        }
+      }
+    }
+  }
+  buildTicks();
 
   function todayKey() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
-  function loadStats() {
+
+  let prefs = { kid: "hs", mins: { hs: 20, hg: 10 }, sound: true, wake: true };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
+    if (saved) prefs = { ...prefs, ...saved, mins: { hs: 20, hg: 10, ...(saved.mins || {}) } };
+  } catch (_) {}
+
+  function loadAllStats() {
     try {
       const s = JSON.parse(localStorage.getItem(STATS_KEY) || "null");
       if (s && s.date === todayKey()) return s;
     } catch (_) {}
-    return { date: todayKey(), count: 0, minutes: 0 };
+    return { date: todayKey(), hs: { count: 0, minutes: 0 }, hg: { count: 0, minutes: 0 } };
   }
-  function saveStats(s) {
+  function saveAllStats(s) {
     try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch (_) {}
   }
   function savePrefs() {
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
   }
 
-  let stats = loadStats();
-  let mode = "focus";
-  let totalSec = prefs.focus * 60;
+  let kid = prefs.kid === "hg" ? "hg" : "hs";
+  let totalSec = (prefs.mins[kid] || KIDS[kid].def) * 60;
   let remainSec = totalSec;
   let running = false;
   let endAt = 0;
   let timer = null;
   let wakeLock = null;
 
-  $("goalInput").value = prefs.goal || "";
   $("soundChk").checked = !!prefs.sound;
   $("wakeChk").checked = prefs.wake !== false;
-  $("autoChk").checked = !!prefs.auto;
 
   function updateWakeStatus(msg) {
     const el = $("wakeStatus");
@@ -440,10 +451,7 @@
   }
   async function reqWakeLock() {
     if (prefs.wake === false) { relWakeLock(); updateWakeStatus("화면 유지 꺼짐"); return; }
-    if (!("wakeLock" in navigator)) {
-      updateWakeStatus("이 브라우저는 자동 화면 유지 미지원");
-      return;
-    }
+    if (!("wakeLock" in navigator)) { updateWakeStatus("이 브라우저는 자동 화면 유지 미지원"); return; }
     try {
       if (!wakeLock) {
         wakeLock = await navigator.wakeLock.request("screen");
@@ -454,7 +462,7 @@
       }
       updateWakeStatus("화면 켜짐 유지 중");
     } catch (_) {
-      updateWakeStatus("저전력 모드 등에서는 화면이 꺼질 수 있어요");
+      updateWakeStatus("저전력 모드에서는 화면이 꺼질 수 있어요");
     }
   }
   function relWakeLock() {
@@ -470,20 +478,20 @@
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
       const ctx = new Ctx();
-      const notes = mode === "focus" ? [523.25, 659.25, 783.99] : [659.25, 523.25];
+      const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, i) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = "sine";
+        osc.type = "triangle";
         osc.frequency.value = freq;
-        const t = ctx.currentTime + i * 0.18;
+        const t = ctx.currentTime + i * 0.14;
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.16, t + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(t);
-        osc.stop(t + 0.6);
+        osc.stop(t + 0.5);
       });
     } catch (_) {}
   }
@@ -493,17 +501,40 @@
     return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   }
 
+  // Time Timer wedge: shrinks counter-clockwise back toward 12 o'clock (classic red disk!)
+  function updateWedge(secLeft) {
+    const path = $("dialWedge");
+    const minsLeft = Math.max(0, Math.min(60, secLeft / 60));
+    if (minsLeft <= 0.001) {
+      path.setAttribute("d", "");
+      return;
+    }
+    if (minsLeft >= 59.99) {
+      path.setAttribute("d", `M ${CX} ${CY - R} A ${R} ${R} 0 1 1 ${CX - 0.01} ${CY - R} Z`);
+      return;
+    }
+    const frac = minsLeft / 60;
+    const angle = frac * 2 * Math.PI;
+    // Start at 12 o'clock, sweep counter-clockwise to match countdown numbers (5..60 going CCW)
+    const endX = CX - R * Math.sin(angle);
+    const endY = CY - R * Math.cos(angle);
+    const largeArc = frac > 0.5 ? 1 : 0;
+    path.setAttribute("d", `M ${CX} ${CY} L ${CX} ${CY - R} A ${R} ${R} 0 ${largeArc} 0 ${endX.toFixed(2)} ${endY.toFixed(2)} Z`);
+  }
+
   function renderPresets() {
     const box = $("presets");
     box.innerHTML = "";
-    MODE_META[mode].presets.forEach((min) => {
+    const curMin = prefs.mins[kid] || KIDS[kid].def;
+    KIDS[kid].presets.forEach((min) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "preset-btn" + (prefs[mode] === min ? " active" : "");
+      b.className = "preset-btn" + (curMin === min ? " active" : "");
       b.textContent = `${min}분`;
       b.addEventListener("click", () => {
         stopTimer();
-        prefs[mode] = min;
+        $("doneBanner").classList.remove("show");
+        prefs.mins[kid] = min;
         savePrefs();
         totalSec = min * 60;
         remainSec = totalSec;
@@ -514,63 +545,56 @@
   }
 
   function render() {
-    const meta = MODE_META[mode];
-    const root = document.documentElement;
-    root.style.setProperty("--accent", meta.color);
-    root.style.setProperty("--accent-soft", meta.soft);
-    $("phaseLabel").textContent = meta.label;
+    const meta = KIDS[kid];
+    document.documentElement.style.setProperty("--accent", meta.color);
+    document.documentElement.style.setProperty("--accent-soft", meta.soft);
+    document.querySelectorAll(".kid-btn").forEach((b) => b.classList.toggle("active", b.dataset.kid === kid));
+
     $("timeText").textContent = fmt(remainSec);
-    document.title = running ? `${fmt(remainSec)} · ${meta.label}` : "뽀모도로 집중 타이머";
+    document.title = running ? `${fmt(remainSec)} · ${meta.name} 타이머` : "현서 · 현균 집중 타임타이머";
+    updateWedge(remainSec);
 
-    const ratio = totalSec > 0 ? Math.max(0, Math.min(1, remainSec / totalSec)) : 0;
-    ringFg.style.strokeDashoffset = String(CIRC * (1 - ratio));
+    $("startBtn").textContent = running ? "잠깐 멈춤" : (remainSec < totalSec && remainSec > 0 ? "계속하기" : "시작");
 
-    document.querySelectorAll(".mode-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.mode === mode);
-    });
-    $("startBtn").textContent = running ? "일시정지" : (remainSec < totalSec && remainSec > 0 ? "계속" : "시작");
+    const all = loadAllStats();
+    const st = all[kid] || { count: 0, minutes: 0 };
+    $("starsLabel").textContent = `${meta.name} 별`;
+    $("statsText").textContent = `오늘 ${st.count}회 · ${st.minutes}분`;
 
-    stats = loadStats();
-    $("statsPill").textContent = `오늘 ${stats.count}회 · ${stats.minutes}분`;
-
-    const dots = $("cycleDots");
-    dots.innerHTML = "";
-    const cyclePos = stats.count % 4;
-    for (let i = 0; i < 4; i++) {
-      const d = document.createElement("span");
-      d.className = "cycle-dot" + (i < cyclePos ? " done" : "");
-      dots.appendChild(d);
+    const slots = $("starSlots");
+    slots.innerHTML = "";
+    const totalStars = Math.max(meta.starGoal, st.count);
+    for (let i = 0; i < totalStars; i++) {
+      const sp = document.createElement("span");
+      sp.className = "star-slot" + (i < st.count ? "" : " off");
+      sp.textContent = "⭐";
+      slots.appendChild(sp);
     }
+
     renderPresets();
   }
 
   function stopTimer() {
     running = false;
     if (timer) { clearInterval(timer); timer = null; }
-    relWakeLock();
-  }
-
-  function switchMode(nextMode, autoStart) {
-    stopTimer();
-    mode = nextMode;
-    totalSec = prefs[mode] * 60;
-    remainSec = totalSec;
-    render();
-    if (autoStart) startTimer();
   }
 
   function finishSession() {
+    stopTimer();
     playChime();
-    if (mode === "focus") {
-      stats = loadStats();
-      stats.count += 1;
-      stats.minutes += prefs.focus;
-      saveStats(stats);
-      const next = stats.count % 4 === 0 ? "long" : "short";
-      switchMode(next, !!prefs.auto);
-    } else {
-      switchMode("focus", !!prefs.auto);
-    }
+    const earnedMin = Math.max(1, Math.round(totalSec / 60));
+    const all = loadAllStats();
+    if (!all[kid]) all[kid] = { count: 0, minutes: 0 };
+    all[kid].count += 1;
+    all[kid].minutes += earnedMin;
+    saveAllStats(all);
+
+    const banner = $("doneBanner");
+    banner.textContent = `🎉 ${KIDS[kid].name} 완료! 별 하나 획득했어요! (${all[kid].count}개째)`;
+    banner.classList.add("show");
+
+    remainSec = 0;
+    render();
   }
 
   function tick() {
@@ -585,14 +609,29 @@
   }
 
   function startTimer() {
+    $("doneBanner").classList.remove("show");
     if (remainSec <= 0) remainSec = totalSec;
     running = true;
     endAt = Date.now() + remainSec * 1000;
-    reqWakeLock();
+    if (prefs.wake !== false) reqWakeLock();
     if (timer) clearInterval(timer);
-    timer = setInterval(tick, 250);
+    timer = setInterval(tick, 200);
     render();
   }
+
+  document.querySelectorAll(".kid-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      stopTimer();
+      $("doneBanner").classList.remove("show");
+      kid = b.dataset.kid;
+      prefs.kid = kid;
+      savePrefs();
+      totalSec = (prefs.mins[kid] || KIDS[kid].def) * 60;
+      remainSec = totalSec;
+      $("customMinInput").value = "";
+      render();
+    });
+  });
 
   function applyCustomMinutes() {
     const raw = parseInt($("customMinInput").value, 10);
@@ -600,9 +639,10 @@
       $("customMinInput").value = "";
       return;
     }
-    const clamped = Math.max(1, Math.min(180, raw));
+    const clamped = Math.max(1, Math.min(60, raw));
     stopTimer();
-    prefs[mode] = clamped;
+    $("doneBanner").classList.remove("show");
+    prefs.mins[kid] = clamped;
     savePrefs();
     totalSec = clamped * 60;
     remainSec = totalSec;
@@ -615,29 +655,15 @@
   });
 
   $("startBtn").addEventListener("click", () => {
-    if (running) {
-      stopTimer();
-      render();
-    } else {
-      startTimer();
-    }
+    if (running) { stopTimer(); render(); }
+    else startTimer();
   });
   $("resetBtn").addEventListener("click", () => {
     stopTimer();
-    totalSec = prefs[mode] * 60;
+    $("doneBanner").classList.remove("show");
+    totalSec = (prefs.mins[kid] || KIDS[kid].def) * 60;
     remainSec = totalSec;
     render();
-  });
-  $("skipBtn").addEventListener("click", () => {
-    const next = mode === "focus" ? ((loadStats().count + 1) % 4 === 0 ? "long" : "short") : "focus";
-    switchMode(next, false);
-  });
-  document.querySelectorAll(".mode-btn").forEach((b) => {
-    b.addEventListener("click", () => switchMode(b.dataset.mode, false));
-  });
-  $("goalInput").addEventListener("input", () => {
-    prefs.goal = $("goalInput").value;
-    savePrefs();
   });
   $("soundChk").addEventListener("change", () => {
     prefs.sound = $("soundChk").checked;
@@ -649,13 +675,11 @@
     if (prefs.wake) reqWakeLock();
     else relWakeLock();
   });
-  $("autoChk").addEventListener("change", () => {
-    prefs.auto = $("autoChk").checked;
-    savePrefs();
-  });
   $("resetStatsBtn").addEventListener("click", () => {
-    stats = { date: todayKey(), count: 0, minutes: 0 };
-    saveStats(stats);
+    const all = loadAllStats();
+    all[kid] = { count: 0, minutes: 0 };
+    saveAllStats(all);
+    $("doneBanner").classList.remove("show");
     render();
   });
   document.addEventListener("visibilitychange", () => {
@@ -665,7 +689,7 @@
     }
   });
   document.addEventListener("pointerdown", () => {
-    if (prefs.wake !== false && !wakeLock && running) reqWakeLock();
+    if (prefs.wake !== false && !wakeLock) reqWakeLock();
   }, { passive: true });
 
   render();
