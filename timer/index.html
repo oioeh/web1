@@ -541,7 +541,6 @@
       d.className = "cycle-dot" + (i < cyclePos ? " done" : "");
       dots.appendChild(d);
     }
-    $("customMinInput").value = prefs[mode];
     renderPresets();
   }
 
@@ -598,7 +597,7 @@
   function applyCustomMinutes() {
     const raw = parseInt($("customMinInput").value, 10);
     if (!Number.isFinite(raw) || raw < 1) {
-      $("customMinInput").value = prefs[mode];
+      $("customMinInput").value = "";
       return;
     }
     const clamped = Math.max(1, Math.min(180, raw));
@@ -607,6 +606,7 @@
     savePrefs();
     totalSec = clamped * 60;
     remainSec = totalSec;
+    $("customMinInput").value = "";
     render();
   }
   $("customApplyBtn").addEventListener("click", applyCustomMinutes);
