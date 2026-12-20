@@ -350,7 +350,10 @@
   </div>
 
   <div class="opts">
-    <label class="opt-toggle"><input type="checkbox" id="soundChk" checked> 알림음</label>
+    <div style="display:inline-flex;align-items:center;gap:6px;">
+      <label class="opt-toggle"><input type="checkbox" id="soundChk" checked> 알림음</label>
+      <button class="reset-stats-btn" type="button" id="testSoundBtn" style="text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 8px;">테스트</button>
+    </div>
     <label class="opt-toggle"><input type="checkbox" id="wakeChk" checked> 화면 유지</label>
     <button class="reset-stats-btn" type="button" id="resetStatsBtn">별 초기화</button>
   </div>
@@ -472,28 +475,51 @@
     updateWakeStatus("");
   }
 
-  function playChime() {
-    if (!prefs.sound) return;
+  let audioCtx = null;
+  function unlockAudio() {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return;
-      const ctx = new Ctx();
-      const notes = [523.25, 659.25, 783.99, 1046.5];
-      notes.forEach((freq, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const buf = audioCtx.createBuffer(1, 1, 22050);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf;
+      src.connect(audioCtx.destination);
+      src.start(0);
+    } catch (_) {}
+  }
+
+  function playChime(force) {
+    if (!force && !prefs.sound) return;
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      // Two bright happy chime phrases so kids clearly hear it
+      const seq = [
+        [523.25, 0.00], [659.25, 0.13], [783.99, 0.26], [1046.5, 0.39],
+        [783.99, 0.72], [1046.5, 0.86]
+      ];
+      seq.forEach(([freq, offset]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.type = "triangle";
         osc.frequency.value = freq;
-        const t = ctx.currentTime + i * 0.14;
+        const t = audioCtx.currentTime + offset;
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+        gain.gain.exponentialRampToValueAtTime(0.38, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(audioCtx.destination);
         osc.start(t);
-        osc.stop(t + 0.5);
+        osc.stop(t + 0.45);
       });
     } catch (_) {}
+    if (navigator.vibrate) {
+      try { navigator.vibrate([180, 90, 180]); } catch (_) {}
+    }
   }
 
   function fmt(sec) {
@@ -609,6 +635,7 @@
   }
 
   function startTimer() {
+    unlockAudio();
     $("doneBanner").classList.remove("show");
     if (remainSec <= 0) remainSec = totalSec;
     running = true;
@@ -668,6 +695,10 @@
   $("soundChk").addEventListener("change", () => {
     prefs.sound = $("soundChk").checked;
     savePrefs();
+  });
+  $("testSoundBtn").addEventListener("click", () => {
+    unlockAudio();
+    playChime(true);
   });
   $("wakeChk").addEventListener("change", () => {
     prefs.wake = $("wakeChk").checked;
