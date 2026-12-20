@@ -373,9 +373,11 @@
 
   <div class="opts">
     <label class="opt-toggle"><input type="checkbox" id="soundChk" checked> 알림음</label>
-    <label class="opt-toggle"><input type="checkbox" id="autoChk"> 자동 다음 단계</label>
-    <button class="reset-stats-btn" type="button" id="resetStatsBtn">기록 초기화</button>
+    <label class="opt-toggle"><input type="checkbox" id="wakeChk" checked> 화면 유지</label>
+    <label class="opt-toggle"><input type="checkbox" id="autoChk"> 자동 다음</label>
+    <button class="reset-stats-btn" type="button" id="resetStatsBtn">초기화</button>
   </div>
+  <div id="wakeStatus" style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:-6px;"></div>
 </main>
 
 <script>
@@ -394,7 +396,7 @@
   const ringFg = $("ringFg");
   ringFg.style.strokeDasharray = String(CIRC);
 
-  let prefs = { focus: 25, short: 5, long: 15, sound: true, auto: false, goal: "" };
+  let prefs = { focus: 25, short: 5, long: 15, sound: true, wake: true, auto: false, goal: "" };
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
     if (saved) prefs = { ...prefs, ...saved };
@@ -429,20 +431,37 @@
 
   $("goalInput").value = prefs.goal || "";
   $("soundChk").checked = !!prefs.sound;
+  $("wakeChk").checked = prefs.wake !== false;
   $("autoChk").checked = !!prefs.auto;
 
+  function updateWakeStatus(msg) {
+    const el = $("wakeStatus");
+    if (el) el.textContent = msg || "";
+  }
   async function reqWakeLock() {
+    if (prefs.wake === false) { relWakeLock(); updateWakeStatus("화면 유지 꺼짐"); return; }
+    if (!("wakeLock" in navigator)) {
+      updateWakeStatus("이 브라우저는 자동 화면 유지 미지원");
+      return;
+    }
     try {
-      if ("wakeLock" in navigator && !wakeLock) {
+      if (!wakeLock) {
         wakeLock = await navigator.wakeLock.request("screen");
-        wakeLock.addEventListener("release", () => { wakeLock = null; });
+        wakeLock.addEventListener("release", () => {
+          wakeLock = null;
+          if (!running && prefs.wake !== false) updateWakeStatus("");
+        });
       }
-    } catch (_) {}
+      updateWakeStatus("화면 켜짐 유지 중");
+    } catch (_) {
+      updateWakeStatus("저전력 모드 등에서는 화면이 꺼질 수 있어요");
+    }
   }
   function relWakeLock() {
     try {
       if (wakeLock) { wakeLock.release(); wakeLock = null; }
     } catch (_) {}
+    updateWakeStatus("");
   }
 
   function playChime() {
@@ -624,6 +643,12 @@
     prefs.sound = $("soundChk").checked;
     savePrefs();
   });
+  $("wakeChk").addEventListener("change", () => {
+    prefs.wake = $("wakeChk").checked;
+    savePrefs();
+    if (prefs.wake) reqWakeLock();
+    else relWakeLock();
+  });
   $("autoChk").addEventListener("change", () => {
     prefs.auto = $("autoChk").checked;
     savePrefs();
@@ -634,13 +659,17 @@
     render();
   });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && running) {
-      tick();
-      reqWakeLock();
+    if (!document.hidden) {
+      if (running) tick();
+      if (prefs.wake !== false) reqWakeLock();
     }
   });
+  document.addEventListener("pointerdown", () => {
+    if (prefs.wake !== false && !wakeLock && running) reqWakeLock();
+  }, { passive: true });
 
   render();
+  if (prefs.wake !== false) reqWakeLock();
 })();
 </script>
 </body>
