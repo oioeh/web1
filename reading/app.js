@@ -141,7 +141,7 @@
 
   /* ---------- storage ---------- */
   function defaultStore() {
-    return { answers: {}, prefs: { fontSize: 'normal', rate: 1, theme: 'auto' }, summaries: {}, daily: {} };
+    return { answers: {}, prefs: { fontSize: 'normal', rate: 1, theme: 'light' }, summaries: {}, daily: {} };
   }
   function loadStore() {
     try {

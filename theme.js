@@ -2,13 +2,7 @@
   var KEY = "oioeh_theme:" + location.pathname;
 
   function getSystemTheme() {
-    try {
-      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
-        ? "dark"
-        : "light";
-    } catch (_) {
-      return "light";
-    }
+    return "light";
   }
 
   function getSavedTheme() {
