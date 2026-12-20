@@ -301,11 +301,20 @@
     min-height: 14px;
   }
 
-  @media (max-height: 700px) {
-    body { padding-top: 8px; padding-bottom: 50px; }
-    .app { gap: 9px; padding: 12px 14px 14px; }
-    .dial-wrap { width: 226px; height: 226px; }
-    .time-readout { bottom: 18px; font-size: 18px; }
+  @media (max-height: 760px) {
+    body { padding: 8px max(10px, env(safe-area-inset-right)) calc(54px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+    .app { gap: 8px; padding: 12px 13px 13px; border-radius: 22px; }
+    .kid-btn { padding: 8px 6px; font-size: 14.5px; }
+    .stars-bar { padding: 6px 10px; }
+    .dial-wrap { width: 214px; height: 214px; margin: 0 auto; }
+    .time-readout { bottom: 16px; font-size: 17px; padding: 2px 10px; }
+    .preset-btn { padding: 6px 10px; font-size: 13px; }
+    .btn { height: 46px; font-size: 15.5px; }
+    .btn.primary { font-size: 17px; }
+  }
+  html, body { max-width: 100%; overflow-x: hidden; }
+  @media (max-width: 480px) {
+    .custom-min-input { font-size: 16px !important; }
   }
 </style>
 </head>

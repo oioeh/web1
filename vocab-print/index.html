@@ -402,6 +402,28 @@
       break-inside: avoid;
     }
   }
+  /* iPhone 15 Pro Safari (393px) safe preview (print CSS untouched) */
+  @media screen {
+    html, body { max-width: 100%; overflow-x: hidden; }
+  }
+  @media screen and (max-width: 480px) {
+    body {
+      padding: 10px max(10px, env(safe-area-inset-right)) calc(68px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+    input, select, textarea { font-size: 16px !important; }
+    .panel, .controls, .toolbar { max-width: 100%; min-width: 0; }
+    .sheet {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: auto !important;
+      padding: 12px 10px !important;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .grid-2 { grid-template-columns: 1fr !important; gap: 10px !important; }
+    table { width: 100%; table-layout: fixed; }
+    td, th { overflow-wrap: anywhere; }
+  }
 </style>
 </head>
 <body>

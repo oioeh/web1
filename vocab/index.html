@@ -442,7 +442,19 @@
     cursor: pointer;
     flex-shrink: 0;
   }
-
+  /* iPhone 15 Pro Safari (393px) safe fit */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  @media (max-width: 480px) {
+    input, select, textarea { font-size: 16px !important; }
+    .card, .panel, .controls, .tabs { max-width: 100%; min-width: 0; }
+    .tabs { flex-wrap: wrap; }
+    .word, .example-en, .example-ko { overflow-wrap: anywhere; }
+  }
 </style>
 </head>
 <body>

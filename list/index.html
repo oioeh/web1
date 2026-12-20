@@ -135,6 +135,18 @@
     font-size: 11.5px;
     color: var(--muted);
   }
+  /* iPhone 15 Pro Safari (393px) safe fit */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  @media (max-width: 480px) {
+    .item { padding: 12px 13px; gap: 10px; }
+    .item-main { min-width: 0; }
+    .item-title, .item-desc { overflow-wrap: anywhere; }
+  }
 </style>
 </head>
 <body>
