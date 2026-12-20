@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0f14" />
 <title>oioeh · 테슬라 대시보드</title>
+<script src="../theme.js" defer></script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
@@ -30,8 +31,27 @@
     --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   }
 
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f3f5f8;
+    --surface: #ffffff;
+    --surface-2: #f1f4f8;
+    --border: #e2e8f0;
+    --text: #111827;
+    --muted: #64748b;
+    --up: #e11d48;
+    --down: #2563eb;
+    --flat: #64748b;
+    --hs-bg: #e0f2fe;
+    --hs-text: #0284c7;
+    --hg-bg: #fef3c7;
+    --hg-text: #d97706;
+    --accent: #0f766e;
+    --next: #7c3aed;
+  }
+
   @media (prefers-color-scheme: light) {
-    :root {
+    :root:not([data-theme="dark"]) {
       color-scheme: light;
       --bg: #f3f5f8;
       --surface: #ffffff;

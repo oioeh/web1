@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>초등 영단어 말하기 시험</title>
+<script src="../theme.js" defer></script>
 <style>
   :root {
     --bg: #f6f3ec;
@@ -23,8 +24,24 @@
     --font-display: "Jua", "Pretendard", system-ui, sans-serif;
     --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
   }
+  :root[data-theme="dark"] {
+    --bg: #11151d;
+    --card: #1a202c;
+    --card-2: #232b3b;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2d3748;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, 0.16);
+    --bad: #f87171;
+    --bad-soft: rgba(248, 113, 113, 0.16);
+    --warn: #fbbf24;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #11151d;
       --card: #1a202c;
       --card-2: #232b3b;
@@ -382,6 +399,46 @@
     border: 1.5px solid var(--bad);
     color: var(--bad);
   }
+  .example-box {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: var(--card-2);
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    text-align: left;
+    width: 100%;
+  }
+  .example-en-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .example-en {
+    font-weight: 600;
+    color: var(--text);
+  }
+  .example-ko {
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .example-muted {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .example-speak {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 2px 7px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
 
 </style>
 </head>
@@ -461,10 +518,12 @@
         <span class="unit-pill" id="qUnitPill">Unit 01</span>
         <div class="prompt-word" id="qPrompt">about</div>
         <button class="speak-btn hidden" id="speakBtn">🔊 발음 듣기</button>
+        <div class="example-box hidden" id="promptExample"></div>
 
         <div class="answer-box hidden" id="answerBox">
           <div class="answer-label" id="answerLabel">정답</div>
           <div class="answer-text" id="answerText">~에 관해, 대략</div>
+          <div class="example-box hidden" id="answerExample"></div>
         </div>
       </div>
 
@@ -719,8 +778,91 @@ function startQuiz(pool) {
   renderQuestion();
 }
 
+const EX_API_URL = "https://auth.oioeh.com/reading/ask";
+const EX_CACHE_KEY = "vocab_ex_cache_v1";
+const exInflight = {};
+let exRenderToken = 0;
+
+function getExCache() {
+  try { return JSON.parse(localStorage.getItem(EX_CACHE_KEY) || "{}"); } catch (_) { return {}; }
+}
+function setExCache(word, val) {
+  try {
+    const c = getExCache();
+    c[word] = val;
+    localStorage.setItem(EX_CACHE_KEY, JSON.stringify(c));
+  } catch (_) {}
+}
+function cleanWordForEx(raw) {
+  return String(raw || "")
+    .replace(/\(.*?\)/g, "")
+    .replace(/\+\s*동사원형/g, "")
+    .replace(/~/g, "")
+    .split("/")[0]
+    .trim();
+}
+function parseFirstExample(reply) {
+  const text = String(reply || "");
+  const lines = text.split(/\r?\n/);
+  let inEx = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.includes("예문")) { inEx = true; continue; }
+    if (inEx) {
+      if (line.startsWith("🔗") || line.includes("함께 알아두면")) break;
+      const body = line.replace(/^[-•*]\s*/, "").trim();
+      if (!body) continue;
+      const parts = body.split(/\s+[—–-]\s+/);
+      const en = (parts[0] || "").replace(/\*\*/g, "").trim();
+      const ko = (parts.slice(1).join(" - ") || "").replace(/\*\*/g, "").trim();
+      if (en) return { en, ko };
+    }
+  }
+  return null;
+}
+function fetchVocabExample(rawWord) {
+  const key = cleanWordForEx(rawWord);
+  if (!key) return Promise.resolve(null);
+  const cache = getExCache();
+  if (cache[key] && cache[key].en) return Promise.resolve(cache[key]);
+  if (exInflight[key]) return exInflight[key];
+  const p = fetch(EX_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: "dict_lookup", query: key })
+  })
+    .then((r) => r.json())
+    .then((d) => {
+      if (!d || !d.ok) return null;
+      const ex = parseFirstExample(d.reply);
+      if (ex) setExCache(key, ex);
+      return ex;
+    })
+    .catch(() => null)
+    .finally(() => { delete exInflight[key]; });
+  exInflight[key] = p;
+  return p;
+}
+function renderExampleInto(el, ex, showKo) {
+  if (!ex || !ex.en) {
+    el.innerHTML = `<div class="example-muted">예문을 불러오지 못했어요.</div>`;
+    return;
+  }
+  el.innerHTML = `
+    <div class="example-en-row">
+      <div class="example-en">${escapeHtml(ex.en)}</div>
+      <button type="button" class="example-speak" aria-label="예문 듣기">🔊</button>
+    </div>
+    ${showKo && ex.ko ? `<div class="example-ko">${escapeHtml(ex.ko)}</div>` : ""}
+  `;
+  const btn = el.querySelector(".example-speak");
+  if (btn) btn.addEventListener("click", () => speakText(ex.en, "en-US"));
+}
+
 function renderQuestion() {
   clearAutoTimer();
+  const token = ++exRenderToken;
   const q = sessionList[sessionIdx];
   const total = sessionList.length;
   $("qCounter").textContent = `${sessionIdx + 1} / ${total}`;
@@ -738,6 +880,26 @@ function renderQuestion() {
   $("judgeRow").classList.add("hidden");
   $("hintBtn").classList.remove("hidden");
   $("revealBtn").classList.remove("hidden");
+
+  const pEx = $("promptExample");
+  const aEx = $("answerExample");
+  aEx.classList.add("hidden");
+  aEx.innerHTML = "";
+
+  if (isEk) {
+    pEx.classList.remove("hidden");
+    pEx.innerHTML = `<div class="example-muted">예문 불러오는 중…</div>`;
+    fetchVocabExample(q.e).then((ex) => {
+      if (token !== exRenderToken) return;
+      renderExampleInto(pEx, ex, false);
+    });
+  } else {
+    pEx.classList.add("hidden");
+    pEx.innerHTML = "";
+    fetchVocabExample(q.e);
+  }
+  const nextQ = sessionList[sessionIdx + 1];
+  if (nextQ) fetchVocabExample(nextQ.e);
 
   if ("speechSynthesis" in window) {
     $("speakBtn").classList.remove("hidden");
@@ -890,8 +1052,26 @@ $("revealBtn").addEventListener("click", () => {
   $("hintBtn").classList.add("hidden");
   $("revealBtn").classList.add("hidden");
   const q = sessionList[sessionIdx];
-  if (q && q.dir === "ke" && teacherVoice) {
-    speakText(q.e.replace(/\(.*?\)/g, "").replace(/\+\s*동사원형/g, "").trim(), "en-US");
+  if (q) {
+    const token = exRenderToken;
+    const pEx = $("promptExample");
+    const aEx = $("answerExample");
+    if (q.dir === "ek") {
+      fetchVocabExample(q.e).then((ex) => {
+        if (token !== exRenderToken) return;
+        if (ex) renderExampleInto(pEx, ex, true);
+      });
+    } else {
+      aEx.classList.remove("hidden");
+      aEx.innerHTML = `<div class="example-muted">예문 불러오는 중…</div>`;
+      fetchVocabExample(q.e).then((ex) => {
+        if (token !== exRenderToken) return;
+        renderExampleInto(aEx, ex, true);
+      });
+      if (teacherVoice) {
+        speakText(q.e.replace(/\(.*?\)/g, "").replace(/\+\s*동사원형/g, "").trim(), "en-US");
+      }
+    }
   }
 });
 

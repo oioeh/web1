@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>초등 필수 영단어 1400 · 인쇄용 랜덤 시험지</title>
+<script src="../theme.js" defer></script>
 <style>
   :root {
     --bg: #f4f5f7;
@@ -16,6 +17,61 @@
     --accent-hover: #1d4ed8;
     --soft: #eff6ff;
   }
+  :root[data-theme="dark"] {
+    --bg: #11151d;
+    --panel: #1a202c;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #334155;
+    --line: #2d3748;
+    --accent: #60a5fa;
+    --accent-hover: #3b82f6;
+    --soft: rgba(96, 165, 250, 0.16);
+  }
+  :root[data-theme="dark"] .field label { color: #cbd5e1; }
+  :root[data-theme="dark"] input[type="number"],
+  :root[data-theme="dark"] input[type="text"],
+  :root[data-theme="dark"] select,
+  :root[data-theme="dark"] button:not(.primary) {
+    background: #0f172a;
+    color: #f3f4f6;
+    border-color: #334155;
+  }
+  :root[data-theme="dark"] .ctrl-head a {
+    background: #0f172a !important;
+    color: #f3f4f6 !important;
+    border-color: #334155 !important;
+  }
+  :root[data-theme="dark"] .sheet {
+    background: #1a202c;
+    border-color: #2d3748;
+    color: #f3f4f6;
+  }
+  :root[data-theme="dark"] .sheet-head { border-bottom-color: #64748b; }
+  :root[data-theme="dark"] .sheet-meta,
+  :root[data-theme="dark"] .sheet-info,
+  :root[data-theme="dark"] .page-foot,
+  :root[data-theme="dark"] td.prompt .unit-tag { color: #9ca3af; }
+  :root[data-theme="dark"] .blank-line { border-bottom-color: #9ca3af; }
+  :root[data-theme="dark"] table.qtable th,
+  :root[data-theme="dark"] table.qtable td { border-color: #334155; }
+  :root[data-theme="dark"] table.qtable th,
+  :root[data-theme="dark"] td.num { background: #141a24; color: #cbd5e1; }
+  :root[data-theme="dark"] td.ans-key { color: #f3f4f6; }
+
+  @media print {
+    :root[data-theme="dark"] .sheet,
+    :root[data-theme="dark"] td.ans-key { background: #fff !important; color: #111 !important; }
+    :root[data-theme="dark"] table.qtable th,
+    :root[data-theme="dark"] td.num { background: #f3f4f6 !important; color: #374151 !important; }
+    :root[data-theme="dark"] table.qtable th,
+    :root[data-theme="dark"] table.qtable td { border-color: #9ca3af !important; }
+    :root[data-theme="dark"] .sheet-head { border-bottom-color: #111 !important; }
+    :root[data-theme="dark"] .sheet-meta,
+    :root[data-theme="dark"] .sheet-info,
+    :root[data-theme="dark"] .page-foot { color: #374151 !important; }
+  }
+
   * { box-sizing: border-box; }
   body {
     margin: 0;
