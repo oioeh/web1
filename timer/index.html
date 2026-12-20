@@ -209,6 +209,44 @@
     gap: 6px;
     flex-wrap: wrap;
   }
+  .custom-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .custom-min-input {
+    width: 72px;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .custom-min-input:focus {
+    outline: 2px solid var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .custom-apply-btn {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
   .preset-btn {
     border: 1px solid var(--border);
     background: transparent;
@@ -321,6 +359,11 @@
   </div>
 
   <div class="presets" id="presets"></div>
+  <div class="custom-row">
+    <input class="custom-min-input" id="customMinInput" type="number" min="1" max="180" inputmode="numeric" placeholder="분" aria-label="직접 시간 입력(분)">
+    <span>분</span>
+    <button class="custom-apply-btn" type="button" id="customApplyBtn">적용</button>
+  </div>
 
   <div class="actions">
     <button class="btn" type="button" id="resetBtn">초기화</button>
@@ -479,6 +522,7 @@
       d.className = "cycle-dot" + (i < cyclePos ? " done" : "");
       dots.appendChild(d);
     }
+    $("customMinInput").value = prefs[mode];
     renderPresets();
   }
 
@@ -531,6 +575,25 @@
     timer = setInterval(tick, 250);
     render();
   }
+
+  function applyCustomMinutes() {
+    const raw = parseInt($("customMinInput").value, 10);
+    if (!Number.isFinite(raw) || raw < 1) {
+      $("customMinInput").value = prefs[mode];
+      return;
+    }
+    const clamped = Math.max(1, Math.min(180, raw));
+    stopTimer();
+    prefs[mode] = clamped;
+    savePrefs();
+    totalSec = clamped * 60;
+    remainSec = totalSec;
+    render();
+  }
+  $("customApplyBtn").addEventListener("click", applyCustomMinutes);
+  $("customMinInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") applyCustomMinutes();
+  });
 
   $("startBtn").addEventListener("click", () => {
     if (running) {
