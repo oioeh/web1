@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ec">
+<title>oioeh · 페이지 목차</title>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="../theme.js" defer></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --card: #fffdf8;
+    --card-2: #f0ebe0;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #e5dfd2;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --shadow: 0 6px 20px rgba(31, 36, 48, 0.06);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f131a;
+    --card: #171d27;
+    --card-2: #202836;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2b3546;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  body {
+    padding: 20px 14px calc(72px + env(safe-area-inset-bottom));
+  }
+  .wrap {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  header {
+    margin-bottom: 18px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .meta {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .group {
+    margin-bottom: 16px;
+  }
+  .group-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    margin: 0 0 8px 4px;
+    letter-spacing: 0.01em;
+  }
+  .list {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 15px;
+    text-decoration: none;
+    color: inherit;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.12s;
+  }
+  .item:last-child { border-bottom: none; }
+  .item:hover { background: var(--card-2); }
+  .item-main { min-width: 0; }
+  .item-title {
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .item-desc {
+    margin-top: 2px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.35;
+  }
+  .item-path {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  footer {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>oioeh.com 페이지 목차</h1>
+    <span class="meta">총 7개 · 2026-12-20 기준</span>
+  </header>
+
+  <section class="group">
+    <div class="group-title">영어 · 학습</div>
+    <div class="list">
+      <a class="item" href="/vocab/">
+        <div class="item-main">
+          <div class="item-title">초등 영단어 시험</div>
+          <div class="item-desc">1,390단어 · 70유닛 · 쉬운 예문 · 음성 · 오답 단어장</div>
+        </div>
+        <span class="item-path">/vocab/</span>
+      </a>
+      <a class="item" href="/vocab-print/">
+        <div class="item-main">
+          <div class="item-title">초등 영단어 인쇄용 시험지</div>
+          <div class="item-desc">범위 입력 · 40문제 A4 1장 · 정답지 자동 분리</div>
+        </div>
+        <span class="item-path">/vocab-print/</span>
+      </a>
+      <a class="item" href="/reading/">
+        <div class="item-main">
+          <div class="item-title">중학 영어 독해</div>
+          <div class="item-desc">오늘의 뉴스 지문 · 단어 클릭 뜻 · 내 단어장</div>
+        </div>
+        <span class="item-path">/reading/</span>
+      </a>
+      <a class="item" href="/readinga/">
+        <div class="item-main">
+          <div class="item-title">보호자용 지도 해설 <span class="tag">보호자용</span></div>
+          <div class="item-desc">문장별 AI 튜터 · 문법 링크 · 영한/한영 사전</div>
+        </div>
+        <span class="item-path">/readinga/</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="group">
+    <div class="group-title">차량 · 생활</div>
+    <div class="list">
+      <a class="item" href="/tesla/">
+        <div class="item-main">
+          <div class="item-title">테슬라 대시보드 <span class="tag">인증</span></div>
+          <div class="item-desc">캘린더 · 시세/환율 · 급등일보/묻따방 · 커뮤니티 미러</div>
+        </div>
+        <span class="item-path">/tesla/</span>
+      </a>
+      <a class="item" href="/timer/">
+        <div class="item-main">
+          <div class="item-title">뽀모도로 집중 타이머</div>
+          <div class="item-desc">집중/휴식 · 직접 분 입력 · 화면 꺼짐 방지 · 알림음</div>
+        </div>
+        <span class="item-path">/timer/</span>
+      </a>
+      <a class="item" href="/dance/">
+        <div class="item-main">
+          <div class="item-title">현서의 아이돌 댄스 연습실</div>
+          <div class="item-desc">춤·안무 안전 검색 필터 · 시청 기록 확인</div>
+        </div>
+        <span class="item-path">/dance/</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>새 페이지가 추가되면 이 목차에 함께 기록됩니다.</footer>
+</div>
+</body>
+</html>
