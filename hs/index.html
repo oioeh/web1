@@ -9,6 +9,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script src="../theme.js?v=day1" defer></script>
+<script src="./vocab-data.js?v=1" defer></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root {
@@ -102,8 +103,8 @@
   /* Tabs */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
     background: var(--card-2);
     padding: 4px;
     border-radius: 12px;
@@ -115,7 +116,7 @@
     color: var(--muted);
     font-size: 12.5px;
     font-weight: 700;
-    padding: 8px 4px;
+    padding: 8px 2px;
     border-radius: 9px;
     cursor: pointer;
     font-family: inherit;
@@ -369,6 +370,46 @@
     font-family: inherit;
   }
   .alg-pick.on { background: var(--danger); color: #fff; border-color: var(--danger); }
+  /* Steps card */
+  .step-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .step-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 9px 10px; text-align: center; }
+  .step-val { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+  .step-val.accent { color: var(--accent); }
+  .step-lbl { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 2px; }
+  .step-bar-wrap { height: 7px; border-radius: 999px; background: var(--card-2); overflow: hidden; margin: 6px 0 4px; }
+  .step-bar { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.25s; }
+  .step-form { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+  .step-input {
+    flex: 1; min-width: 0; height: 36px; border: 1px solid var(--border); border-radius: 9px;
+    background: var(--bg); color: var(--text); padding: 0 9px; font-size: 16px; font-family: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .step-w-input { width: 58px; flex: none; text-align: center; }
+  /* Daily vocab */
+  .vocab-list { display: flex; flex-direction: column; gap: 7px; }
+  .vocab-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px;
+  }
+  .vocab-main { min-width: 0; flex: 1; }
+  .vocab-en { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: center; gap: 6px; }
+  .vocab-unit { font-size: 10px; font-weight: 700; color: var(--muted); background: var(--card-2); padding: 1px 5px; border-radius: 5px; }
+  .vocab-ko { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .vocab-ko.blurred { filter: blur(5px); user-select: none; cursor: pointer; }
+  .speak-btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 9px; width: 34px; height: 34px; font-size: 15px; cursor: pointer; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  /* News */
+  .news-card {
+    display: block; text-decoration: none; color: inherit;
+    padding: 11px 0; border-bottom: 1px solid var(--border);
+  }
+  .news-card:last-child { border-bottom: none; padding-bottom: 2px; }
+  .news-card:first-child { padding-top: 2px; }
+  .news-title { font-size: 14px; font-weight: 700; line-height: 1.38; color: var(--text); word-break: keep-all; }
+  .news-meta { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; }
   .hidden { display: none !important; }
   footer { margin-top: 10px; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.45; }
 </style>
@@ -386,14 +427,16 @@
   <div class="tabs" role="tablist">
     <button type="button" class="tab active" data-tab="today">오늘</button>
     <button type="button" class="tab" data-tab="sched">시간표</button>
-    <button type="button" class="tab" data-tab="week">주간급식</button>
-    <button type="button" class="tab" data-tab="month">월간급식</button>
+    <button type="button" class="tab" data-tab="week">급식</button>
+    <button type="button" class="tab" data-tab="month">달력</button>
+    <button type="button" class="tab" data-tab="news">뉴스</button>
   </div>
 
   <div id="viewToday"></div>
   <div id="viewSched" class="hidden"></div>
   <div id="viewWeek" class="hidden"></div>
   <div id="viewMonth" class="hidden"></div>
+  <div id="viewNews" class="hidden"></div>
 
   <div class="alg-panel" id="algPanel">
     <div class="alg-toggle-row" id="algToggleRow">
@@ -463,6 +506,161 @@
   let calMonth = todayObj.getMonth() + 1;
   let selectedYmd = TODAY_YMD;
   const monthCache = {};
+
+  // 걸음수 & 체중 (기기 localStorage 저장, ?steps=숫자 자동 수신)
+  const STEP_KEY = `hs_steps_v1_${TODAY_YMD}`;
+  let todaySteps = 0;
+  try {
+    const saved = Number(localStorage.getItem(STEP_KEY) || "0");
+    if (isFinite(saved) && saved >= 0) todaySteps = Math.floor(saved);
+  } catch (_) {}
+  try {
+    const qp = new URLSearchParams(location.search).get("steps");
+    if (qp != null && qp !== "") {
+      const n = Math.floor(Number(String(qp).replace(/[^0-9.]/g, "")));
+      if (isFinite(n) && n >= 0) {
+        todaySteps = n;
+        localStorage.setItem(STEP_KEY, String(n));
+      }
+    }
+  } catch (_) {}
+  let hsWeight = 38;
+  try {
+    const w = Number(localStorage.getItem("hs_weight_v1") || "38");
+    if (isFinite(w) && w >= 15 && w <= 120) hsWeight = w;
+  } catch (_) {}
+
+  function calcStepStats(steps, weightKg) {
+    const km = steps * 0.0006; // 초5 평균 보폭 약 60cm
+    const kcal = Math.round(km * weightKg * 0.75); // 걷기 추정 (체중 기반)
+    return { km, kcal };
+  }
+
+  function parseMealKcal(calStr) {
+    const m = String(calStr || "").replace(/,/g, "").match(/([0-9.]+)/);
+    return m ? Math.round(Number(m[1])) : 0;
+  }
+
+  function renderStepsCard(mealCalStr) {
+    const { km, kcal } = calcStepStats(todaySteps, hsWeight);
+    const mealKcal = parseMealKcal(mealCalStr);
+    const pct = mealKcal > 0 ? Math.min(100, Math.round((kcal / mealKcal) * 100)) : 0;
+    return `<div class="card" id="stepsCard">` +
+      `<div class="card-head" style="margin-bottom:8px">` +
+        `<div class="date-badge" style="color:var(--text)">👟 오늘 걸음수 · 칼로리</div>` +
+        `<div class="cal-kcal">${hsWeight}kg 기준</div>` +
+      `</div>` +
+      `<div class="step-grid">` +
+        `<div class="step-stat"><div class="step-val">${todaySteps.toLocaleString()}</div><div class="step-lbl">걸음 (${km.toFixed(1)} km)</div></div>` +
+        `<div class="step-stat"><div class="step-val accent">${kcal.toLocaleString()} kcal</div><div class="step-lbl">추정 소모 칼로리</div></div>` +
+      `</div>` +
+      (mealKcal > 0
+        ? `<div class="step-bar-wrap"><div class="step-bar" style="width:${pct}%"></div></div>` +
+          `<div style="font-size:11.5px;color:var(--muted);text-align:right">오늘 급식 ${mealKcal.toLocaleString()}kcal의 <strong style="color:var(--text)">${pct}%</strong> 소모</div>`
+        : "") +
+      `<div class="step-form">` +
+        `<input type="number" inputmode="numeric" id="stepInput" class="step-input" placeholder="걸음수 입력" value="${todaySteps > 0 ? todaySteps : ""}">` +
+        `<input type="number" inputmode="decimal" id="weightInput" class="step-input step-w-input" value="${hsWeight}" title="체중(kg)">` +
+        `<span style="font-size:11.5px;color:var(--muted);font-weight:700">kg</span>` +
+        `<button type="button" class="icon-btn" id="stepSaveBtn">적용</button>` +
+      `</div>` +
+      `<details class="extra"><summary>아이폰 단축어로 자동 입력하기 ▾</summary>` +
+        `<div class="extra-body">단축어 앱에서 2단계만 만들면 돼요.\n1) 건강 → 오늘 걸음 수 찾기\n2) URL 열기 → https://oioeh.com/hs/?steps=[걸음수]</div>` +
+      `</details>` +
+    `</div>`;
+  }
+
+  function bindStepsCard(mealCalStr) {
+    const btn = document.getElementById("stepSaveBtn");
+    if (!btn) return;
+    const apply = () => {
+      const sVal = Math.floor(Number(document.getElementById("stepInput").value || "0"));
+      const wVal = Number(document.getElementById("weightInput").value || "38");
+      if (isFinite(sVal) && sVal >= 0) {
+        todaySteps = sVal;
+        try { localStorage.setItem(STEP_KEY, String(todaySteps)); } catch (_) {}
+      }
+      if (isFinite(wVal) && wVal >= 15 && wVal <= 120) {
+        hsWeight = Math.round(wVal * 10) / 10;
+        try { localStorage.setItem("hs_weight_v1", String(hsWeight)); } catch (_) {}
+      }
+      const old = document.getElementById("stepsCard");
+      if (old) {
+        old.outerHTML = renderStepsCard(mealCalStr);
+        bindStepsCard(mealCalStr);
+      }
+    };
+    btn.addEventListener("click", apply);
+  }
+
+  let vocabOffset = 0;
+  let vocabHideKo = false;
+  function getDailyWords(offset = 0) {
+    const list = Array.isArray(window.HS_VOCAB) ? window.HS_VOCAB : [];
+    if (!list.length) return [];
+    const y = Number(TODAY_YMD.slice(0, 4));
+    const m = Number(TODAY_YMD.slice(4, 6));
+    const d = Number(TODAY_YMD.slice(6, 8));
+    const seed = (y * 10000 + m * 100 + d) + offset * 7;
+    const i1 = Math.abs(seed * 31) % list.length;
+    const i2 = (i1 + 17 + (offset % 13)) % list.length;
+    return [list[i1], list[i2]];
+  }
+  function speakWord(text) {
+    try {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+  function renderVocabCard() {
+    const words = getDailyWords(vocabOffset);
+    if (!words.length) return "";
+    return `<div class="card" id="vocabCard">` +
+      `<div class="card-head" style="margin-bottom:8px">` +
+        `<div class="date-badge" style="color:var(--text)">📚 오늘의 영단어</div>` +
+        `<div style="display:flex;gap:4px">` +
+          `<button type="button" class="icon-btn" id="vocabToggleBtn" style="padding:4px 8px;font-size:11px">${vocabHideKo ? "뜻 보기" : "뜻 가리기"}</button>` +
+          `<button type="button" class="icon-btn" id="vocabNextBtn" style="padding:4px 8px;font-size:11px">다른 단어</button>` +
+        `</div>` +
+      `</div>` +
+      `<div class="vocab-list">` +
+        words.map((w) =>
+          `<div class="vocab-item">` +
+            `<div class="vocab-main">` +
+              `<div class="vocab-en">${escapeHtml(w.e)} <span class="vocab-unit">${escapeHtml(w.l || "")}</span></div>` +
+              `<div class="vocab-ko${vocabHideKo ? " blurred" : ""}" data-ko="1">${escapeHtml(w.k)}</div>` +
+            `</div>` +
+            `<button type="button" class="speak-btn" data-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
+          `</div>`
+        ).join("") +
+      `</div>` +
+    `</div>`;
+  }
+  function bindVocabCard() {
+    const card = document.getElementById("vocabCard");
+    if (!card) return;
+    card.querySelector("#vocabToggleBtn").addEventListener("click", () => {
+      vocabHideKo = !vocabHideKo;
+      card.outerHTML = renderVocabCard();
+      bindVocabCard();
+    });
+    card.querySelector("#vocabNextBtn").addEventListener("click", () => {
+      vocabOffset++;
+      vocabHideKo = false;
+      card.outerHTML = renderVocabCard();
+      bindVocabCard();
+    });
+    card.querySelectorAll("[data-speak]").forEach((b) => {
+      b.addEventListener("click", () => speakWord(b.dataset.speak));
+    });
+    card.querySelectorAll("[data-ko]").forEach((el) => {
+      el.addEventListener("click", () => el.classList.remove("blurred"));
+    });
+  }
 
   let myAllergies = [];
   try {
@@ -621,13 +819,17 @@
   async function renderToday() {
     const el = document.getElementById("viewToday");
     const todaySched = renderScheduleBlock(todayObj.getDay(), TODAY_YMD, `🗓 ${fmtDateLabel(TODAY_YMD)} 시간표`, true, true, "all");
-    el.innerHTML = todaySched + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>`;
+    el.innerHTML = renderVocabCard() + renderStepsCard("") + todaySched + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>`;
+    bindVocabCard();
+    bindStepsCard("");
 
     const y = todayObj.getFullYear(), m = todayObj.getMonth() + 1;
     const map = await loadMonth(y, m);
     const todayMeal = map[TODAY_YMD];
     if (todayMeal) {
-      el.innerHTML = renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + todaySched;
+      el.innerHTML = renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderVocabCard() + renderStepsCard(todayMeal.cal) + todaySched;
+      bindVocabCard();
+      bindStepsCard(todayMeal.cal);
       return;
     }
     const futureKeys = Object.keys(map).filter((k) => k > TODAY_YMD).sort();
@@ -641,9 +843,13 @@
     const isWeekend = todayObj.getDay() === 0 || todayObj.getDay() === 6;
     const msg = isWeekend ? "주말이라 오늘은 급식이 없어요." : "오늘은 등록된 급식이 없어요 (방학·휴일).";
     el.innerHTML =
+      renderVocabCard() +
+      renderStepsCard("") +
       todaySched +
       `<div class="card"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}</div></div>` +
       (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "");
+    bindVocabCard();
+    bindStepsCard("");
   }
 
   function renderSched() {
@@ -757,12 +963,76 @@
     });
   }
 
+  const NEWS_TOPICS = {
+    kids: { label: "어린이뉴스", q: "site:kid.chosun.com OR site:kids.donga.com" },
+    science: { label: "과학·우주", q: "(우주 OR 누리호 OR NASA OR 로봇 OR 공룡 OR 과학) 어린이 OR 초등 -사고 -전쟁" },
+    animal: { label: "동물·자연", q: "(동물원 OR 판다 OR 펭귄 OR 아기동물 OR 멸종위기 OR 생태) -학대 -살처분 -사망" },
+    kpop: { label: "K-POP·문화", q: "(리센느 OR 아이브 OR 뉴진스 OR 아일릿 OR 걸그룹 OR 애니메이션) 컴백 OR 신곡 OR 무대 -논란 -폭로 -고소" }
+  };
+  const BAD_NEWS_RE = /사건|사고|사망|살인|폭행|범죄|성폭|마약|자살|구속|체포|화재|참사|전쟁|피의자|피해자|학대|숨져|흉기|폭발|추락|교통사고|부상/;
+  let newsTopic = "kids";
+  const newsCache = {};
+
+  async function renderNews(force = false) {
+    const el = document.getElementById("viewNews");
+    const bar = `<div class="filter-bar" style="flex-wrap:wrap">` +
+      Object.entries(NEWS_TOPICS).map(([k, v]) =>
+        `<button type="button" class="chip-btn${newsTopic === k ? " active" : ""}" data-nt="${k}">${escapeHtml(v.label)}</button>`
+      ).join("") +
+    `</div>`;
+    el.innerHTML = bar + `<div class="card"><div class="empty">재미있는 뉴스 불러오는 중…</div></div>`;
+    el.querySelectorAll("[data-nt]").forEach((btn) => {
+      btn.addEventListener("click", () => { newsTopic = btn.dataset.nt; renderNews(false); });
+    });
+
+    const cached = newsCache[newsTopic];
+    let items = (!force && cached && Date.now() - cached.ts < 30 * 60 * 1000) ? cached.items : null;
+    if (!items) {
+      try {
+        const rss = `https://news.google.com/rss/search?q=${encodeURIComponent(NEWS_TOPICS[newsTopic].q)}&hl=ko&gl=KR&ceid=KR:ko`;
+        const api = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rss)}`;
+        const res = await fetch(api);
+        const data = await res.json();
+        if (data && data.status === "ok" && Array.isArray(data.items)) {
+          items = data.items
+            .filter((it) => it.title && !BAD_NEWS_RE.test(it.title))
+            .slice(0, 12)
+            .map((it) => {
+              const parts = String(it.title || "").split(" - ");
+              const src = parts.length > 1 ? parts.pop().trim() : "";
+              const title = parts.join(" - ").trim();
+              const dt = String(it.pubDate || "").slice(0, 10);
+              return { title, src, dt, link: it.link || "#" };
+            });
+          newsCache[newsTopic] = { ts: Date.now(), items };
+        }
+      } catch (_) {}
+    }
+
+    if (!items || !items.length) {
+      el.innerHTML = bar + `<div class="card"><div class="empty">지금은 뉴스를 불러오지 못했어요.<br>잠시 뒤 새로고침을 눌러 주세요.</div></div>`;
+    } else {
+      el.innerHTML = bar + `<div class="card">` +
+        items.map((it) =>
+          `<a class="news-card" href="${escapeHtml(it.link)}" target="_blank" rel="noopener noreferrer">` +
+            `<div class="news-title">${escapeHtml(it.title)}</div>` +
+            `<div class="news-meta">${escapeHtml([it.src, it.dt].filter(Boolean).join(" · "))}</div>` +
+          `</a>`
+        ).join("") +
+      `</div>`;
+    }
+    el.querySelectorAll("[data-nt]").forEach((btn) => {
+      btn.addEventListener("click", () => { newsTopic = btn.dataset.nt; renderNews(false); });
+    });
+  }
+
   function renderActive(force = false) {
     document.getElementById("viewToday").classList.toggle("hidden", activeTab !== "today");
     document.getElementById("viewSched").classList.toggle("hidden", activeTab !== "sched");
     document.getElementById("viewWeek").classList.toggle("hidden", activeTab !== "week");
     document.getElementById("viewMonth").classList.toggle("hidden", activeTab !== "month");
-    document.getElementById("algPanel").classList.toggle("hidden", activeTab === "sched");
+    document.getElementById("viewNews").classList.toggle("hidden", activeTab !== "news");
+    document.getElementById("algPanel").classList.toggle("hidden", activeTab === "sched" || activeTab === "news");
     if (force) {
       Object.keys(monthCache).forEach((k) => {
         delete monthCache[k];
@@ -772,7 +1042,8 @@
     if (activeTab === "today") renderToday();
     else if (activeTab === "sched") renderSched();
     else if (activeTab === "week") renderWeek();
-    else renderMonth();
+    else if (activeTab === "month") renderMonth();
+    else renderNews(force);
   }
 
   document.querySelectorAll(".tab").forEach((b) => {
@@ -818,7 +1089,9 @@
   });
 
   renderAlgPicker();
-  renderActive(false);
+  const boot = () => renderActive(false);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
 </script>
 </body>
