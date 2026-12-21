@@ -3550,27 +3550,56 @@ function renderRankRows(box, rows, isUs) {
   const wrap = document.createElement("div");
   wrap.className = "stock-list";
   rows.forEach((r, idx) => {
-    const rate = num(r.fluctuationsRatio);
-    const rf = (r.compareToPreviousPrice || {}).code || "";
-    const signed = (rf === "4" || rf === "5") && rate > 0 ? -rate : rate;
-    const cls = clsOf(signed);
-    const price = num(r.closePrice);
-    const priceTxt = isUs ? (isFinite(price) ? "$" + price.toFixed(2) : "-") : (isFinite(price) ? fmtInt(price) + "원" : "-");
+    const regRateRaw = num(r.fluctuationsRatio);
+    const regRf = (r.compareToPreviousPrice || {}).code || "";
+    const regRate = (regRf === "4" || regRf === "5") && regRateRaw > 0 ? -regRateRaw : regRateRaw;
+    const regPrice = num(r.closePrice);
     const mcapTxt = isUs ? fmtUsMcap(r.marketValue) : fmtKrMcap(r.marketValue);
+
+    let activePrice = regPrice;
+    let activeRatio = regRate;
+    let badge = "";
     const subParts = [];
-    if (isUs && r.symbolCode) subParts.push(r.symbolCode);
-    if (mcapTxt) subParts.push("시총 " + mcapTxt);
+
+    if (isUs) {
+      const over = r.overMarketPriceInfo || {};
+      const overPrice = num(over.overPrice);
+      const overRatioRaw = num(over.fluctuationsRatio);
+      const overRf = (over.compareToPreviousPrice || {}).code || "";
+      const overRatio = (overRf === "4" || overRf === "5") && overRatioRaw > 0 ? -overRatioRaw : overRatioRaw;
+      const overOpen = over.overMarketStatus === "OPEN" && overPrice > 0;
+      const showOver = overPrice > 0 && (overOpen || r.marketStatus !== "OPEN");
+      if (showOver) {
+        activePrice = overPrice;
+        activeRatio = overRatio;
+        const lbl = overLabel(r);
+        badge = overOpen ? lbl : `${lbl} 마감`;
+        if (isFinite(regPrice)) {
+          subParts.push(`정규 $${regPrice.toFixed(2)} (${signOf(regRate)}${Math.abs(regRate || 0).toFixed(2)}%)`);
+        }
+      } else {
+        if (r.symbolCode) subParts.push(r.symbolCode);
+        badge = r.marketStatus === "OPEN" ? "정규장" : "";
+      }
+      if (mcapTxt) subParts.push("시총 " + mcapTxt);
+    } else {
+      if (mcapTxt) subParts.push("시총 " + mcapTxt);
+    }
+
+    const cls = clsOf(activeRatio);
+    const priceTxt = isUs ? (isFinite(activePrice) ? "$" + activePrice.toFixed(2) : "-") : (isFinite(activePrice) ? fmtInt(activePrice) + "원" : "-");
+    const badgeHtml = badge ? `<span class="sess-badge">${escapeHtml(badge)}</span>` : "";
     const row = document.createElement("div");
     row.className = "stock-row";
     row.style.cursor = "pointer";
     row.innerHTML =
       `<div class="stock-left">` +
         `<div class="stock-name-line"><span style="color:var(--muted);font-size:11.5px;min-width:18px;font-variant-numeric:tabular-nums">${idx + 1}</span>` +
-        `<span class="stock-name">${escapeHtml(r.stockName || r.symbolCode || "")}</span></div>` +
+        `<span class="stock-name">${escapeHtml(r.stockName || r.symbolCode || "")}</span>${badgeHtml}</div>` +
         `<div class="stock-sub" style="padding-left:22px">${escapeHtml(subParts.join(" · "))}</div>` +
       `</div>` +
       `<div class="stock-right">` +
-        `<div class="stock-ratio ${cls}">${isFinite(signed) ? signOf(signed) + Math.abs(signed).toFixed(2) + "%" : "-"}</div>` +
+        `<div class="stock-ratio ${cls}">${isFinite(activeRatio) ? signOf(activeRatio) + Math.abs(activeRatio).toFixed(2) + "%" : "-"}</div>` +
         `<div class="stock-price">${priceTxt}</div>` +
       `</div>`;
     wrap.appendChild(row);
