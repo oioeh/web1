@@ -1,0 +1,32 @@
+@font-face {
+  font-family: "NanumSquareRound";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: local("NanumSquareRoundL"), local("NanumSquareRound Light"),
+       url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundL.woff2") format("woff2");
+}
+@font-face {
+  font-family: "NanumSquareRound";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local("NanumSquareRound"), local("NanumSquareRoundR"), local("나눔스퀘어라운드"),
+       url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundR.woff2") format("woff2");
+}
+@font-face {
+  font-family: "NanumSquareRound";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local("NanumSquareRoundB"), local("NanumSquareRound Bold"), local("나눔스퀘어라운드 Bold"),
+       url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundB.woff2") format("woff2");
+}
+@font-face {
+  font-family: "NanumSquareRound";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: local("NanumSquareRoundEB"), local("NanumSquareRound ExtraBold"), local("나눔스퀘어라운드 ExtraBold"),
+       url("https://hangeul.pstatic.net/hangeul_static/webfont/NanumSquareRound/NanumSquareRoundEB.woff2") format("woff2");
+}
