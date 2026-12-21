@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f6f3ec">
-<title>상일초 급식표 · 현서</title>
+<title>현서의 하루</title>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -22,10 +22,15 @@
     --accent-soft: rgba(234, 88, 12, 0.11);
     --today: #fff4ed;
     --today-border: #fb923c;
+    --hs: #e11d48;
+    --hs-soft: rgba(225, 29, 72, 0.09);
+    --hg: #0284c7;
+    --hg-soft: rgba(2, 132, 199, 0.09);
+    --live: #15803d;
+    --live-soft: rgba(21, 128, 61, 0.13);
     --danger: #dc2626;
     --danger-soft: rgba(220, 38, 38, 0.12);
-    --ok: #15803d;
-    --shadow: 0 6px 20px rgba(31, 36, 48, 0.06);
+    --shadow: 0 6px 18px rgba(31, 36, 48, 0.06);
   }
   :root[data-theme="dark"] {
     --bg: #0f131a;
@@ -38,9 +43,14 @@
     --accent-soft: rgba(251, 146, 60, 0.18);
     --today: #241b16;
     --today-border: #f97316;
+    --hs: #fb7185;
+    --hs-soft: rgba(251, 113, 133, 0.16);
+    --hg: #38bdf8;
+    --hg-soft: rgba(56, 189, 248, 0.16);
+    --live: #4ade80;
+    --live-soft: rgba(74, 222, 128, 0.18);
     --danger: #f87171;
     --danger-soft: rgba(248, 113, 113, 0.18);
-    --ok: #4ade80;
     --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -56,16 +66,16 @@
     letter-spacing: -0.01em;
   }
   body {
-    padding: 14px max(14px, env(safe-area-inset-left)) calc(74px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-right));
+    padding: 12px max(12px, env(safe-area-inset-left)) calc(80px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-right));
   }
-  .wrap { max-width: 560px; margin: 0 auto; }
+  .wrap { max-width: 480px; margin: 0 auto; }
 
   header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   .title-wrap { min-width: 0; }
   h1 {
@@ -73,18 +83,15 @@
     font-size: 20px;
     font-weight: 800;
     letter-spacing: -0.02em;
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
-  .subtitle { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .subtitle { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-top: 2px; }
   .icon-btn {
     border: 1px solid var(--border);
     background: var(--card);
     color: var(--text);
     border-radius: 10px;
-    padding: 7px 11px;
-    font-size: 12.5px;
+    padding: 6px 10px;
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     font-family: inherit;
@@ -95,8 +102,8 @@
   /* Tabs */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 6px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
     background: var(--card-2);
     padding: 4px;
     border-radius: 12px;
@@ -106,12 +113,13 @@
     border: none;
     background: transparent;
     color: var(--muted);
-    font-size: 13.5px;
+    font-size: 12.5px;
     font-weight: 700;
-    padding: 8px 6px;
+    padding: 8px 4px;
     border-radius: 9px;
     cursor: pointer;
     font-family: inherit;
+    white-space: nowrap;
     transition: all 0.14s;
   }
   .tab.active {
@@ -124,10 +132,10 @@
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 15px;
+    border-radius: 15px;
+    padding: 13px 14px;
     box-shadow: var(--shadow);
-    margin-bottom: 12px;
+    margin-bottom: 10px;
   }
   .hero {
     background: var(--today);
@@ -137,8 +145,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 10px;
+    gap: 6px;
+    margin-bottom: 9px;
   }
   .date-badge {
     display: inline-flex;
@@ -149,80 +157,141 @@
     color: var(--accent);
   }
   .tag {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     color: var(--accent);
     background: var(--accent-soft);
-    padding: 2px 7px;
+    padding: 2px 6px;
     border-radius: 999px;
   }
+  .tag.live { color: var(--live); background: var(--live-soft); }
+  .tag.next { color: var(--hg); background: var(--hg-soft); }
   .cal-kcal {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
+
+  /* Schedule */
+  .sched-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .kid-col { min-width: 0; }
+  .kid-head {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    text-align: center;
+  }
+  .kid-head.hs { color: var(--hs); background: var(--hs-soft); }
+  .kid-head.hg { color: var(--hg); background: var(--hg-soft); }
+  .cls-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 8px;
+    margin-bottom: 6px;
+    background: var(--bg);
+  }
+  .cls-item:last-child { margin-bottom: 0; }
+  .cls-item.is-live { border-color: var(--live); background: var(--live-soft); }
+  .cls-item.is-done { opacity: 0.48; }
+  .cls-name {
+    font-size: 12.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    word-break: keep-all;
+  }
+  .cls-time {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .cls-empty {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-align: center;
+    padding: 12px 4px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .chip-btn {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip-btn.active {
+    background: var(--text);
+    color: var(--card);
+    border-color: var(--text);
+  }
+  .day-card.is-today { border-color: var(--today-border); background: var(--today); }
+
+  /* Menu */
   .menu-list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 6px;
   }
   .menu-item {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 8px;
-    font-size: 15px;
+    gap: 6px;
+    font-size: 14px;
     font-weight: 600;
-    line-height: 1.35;
-    padding: 2px 0;
+    line-height: 1.3;
   }
-  .menu-item.hero-item { font-size: 16px; font-weight: 700; }
+  .menu-item.hero-item { font-size: 14.5px; font-weight: 700; }
   .menu-item.allergy-hit { color: var(--danger); }
   .alg-chips {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 3px;
+    gap: 2px;
     justify-content: flex-end;
     flex-shrink: 0;
     max-width: 44%;
   }
   .alg-chip {
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
-    padding: 1px 5px;
+    padding: 1px 4px;
     border-radius: 5px;
     background: var(--card-2);
     color: var(--muted);
     white-space: nowrap;
   }
-  .alg-chip.hit {
-    background: var(--danger-soft);
-    color: var(--danger);
-  }
+  .alg-chip.hit { background: var(--danger-soft); color: var(--danger); }
   .empty {
     text-align: center;
-    padding: 26px 12px;
+    padding: 18px 10px;
     color: var(--muted);
-    font-size: 13.5px;
-    line-height: 1.5;
-  }
-
-  /* Week cards */
-  .week-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 13px 14px;
-    margin-bottom: 10px;
-    box-shadow: var(--shadow);
-  }
-  .week-card.is-today {
-    background: var(--today);
-    border-color: var(--today-border);
+    font-size: 13px;
+    line-height: 1.45;
   }
 
   /* Month calendar */
@@ -233,20 +302,10 @@
     margin-bottom: 10px;
     gap: 6px;
   }
-  .cal-title { font-size: 16px; font-weight: 800; }
-  .cal-btns { display: flex; gap: 5px; }
-  .cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 4px;
-  }
-  .cal-dow {
-    text-align: center;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--muted);
-    padding-bottom: 4px;
-  }
+  .cal-title { font-size: 15.5px; font-weight: 800; }
+  .cal-btns { display: flex; gap: 4px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-dow { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
   .cal-dow.sun { color: #ef4444; }
   .cal-dow.sat { color: #3b82f6; }
   .cal-cell {
@@ -267,65 +326,37 @@
   .cal-cell.other { opacity: 0.25; cursor: default; }
   .cal-cell.has-meal { background: var(--card-2); font-weight: 700; }
   .cal-cell.is-today { border-color: var(--today-border); }
-  .cal-cell.selected {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-  }
+  .cal-cell.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
   .cal-cell.sun:not(.selected) { color: #ef4444; }
   .cal-cell.sat:not(.selected) { color: #3b82f6; }
-  .cal-num { font-size: 13px; font-variant-numeric: tabular-nums; }
-  .cal-dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
+  .cal-num { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .cal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
   .cal-cell.selected .cal-dot { background: #fff; }
 
-  /* Details / Nutrition */
   details.extra {
-    margin-top: 10px;
+    margin-top: 9px;
     border-top: 1px dashed var(--border);
-    padding-top: 8px;
+    padding-top: 7px;
   }
   details.extra summary {
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--muted);
     cursor: pointer;
     list-style: none;
   }
   details.extra summary::-webkit-details-marker { display: none; }
-  .extra-body {
-    margin-top: 8px;
-    font-size: 12px;
-    line-height: 1.55;
-    color: var(--muted);
-    white-space: pre-line;
-  }
+  .extra-body { margin-top: 6px; font-size: 11.5px; line-height: 1.5; color: var(--muted); white-space: pre-line; }
 
-  /* Allergy settings bar */
   .alg-panel {
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 12px 14px;
-    margin-bottom: 12px;
+    padding: 11px 13px;
+    margin-bottom: 10px;
   }
-  .alg-toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    cursor: pointer;
-  }
-  .alg-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    margin-top: 10px;
-  }
+  .alg-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+  .alg-grid { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
   .alg-pick {
     border: 1px solid var(--border);
     background: var(--card-2);
@@ -337,62 +368,54 @@
     cursor: pointer;
     font-family: inherit;
   }
-  .alg-pick.on {
-    background: var(--danger);
-    color: #fff;
-    border-color: var(--danger);
-  }
+  .alg-pick.on { background: var(--danger); color: #fff; border-color: var(--danger); }
   .hidden { display: none !important; }
-  footer {
-    margin-top: 12px;
-    text-align: center;
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.5;
-  }
+  footer { margin-top: 10px; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.45; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div class="title-wrap">
-      <h1>🍱 상일초 급식표</h1>
-      <div class="subtitle">서울상일초등학교 · 나이스(NEIS) 실시간</div>
+      <h1>현서의 하루</h1>
+      <div class="subtitle">상일초 급식 · 현서·현균 시간표</div>
     </div>
     <button type="button" class="icon-btn" id="refreshBtn">↻ 새로고침</button>
   </header>
 
   <div class="tabs" role="tablist">
-    <button type="button" class="tab active" data-tab="today">오늘 급식</button>
-    <button type="button" class="tab" data-tab="week">이번 주</button>
-    <button type="button" class="tab" data-tab="month">월간 달력</button>
+    <button type="button" class="tab active" data-tab="today">오늘</button>
+    <button type="button" class="tab" data-tab="sched">시간표</button>
+    <button type="button" class="tab" data-tab="week">주간급식</button>
+    <button type="button" class="tab" data-tab="month">월간급식</button>
   </div>
 
   <div id="viewToday"></div>
+  <div id="viewSched" class="hidden"></div>
   <div id="viewWeek" class="hidden"></div>
   <div id="viewMonth" class="hidden"></div>
 
-  <div class="alg-panel">
+  <div class="alg-panel" id="algPanel">
     <div class="alg-toggle-row" id="algToggleRow">
-      <span style="font-size:13px;font-weight:700">⚠️ 내 알레르기 표시 설정 <span id="algCount" style="color:var(--muted);font-weight:600"></span></span>
-      <span style="font-size:12px;color:var(--muted)" id="algArrow">열기 ▾</span>
+      <span style="font-size:12.5px;font-weight:700">⚠️ 내 알레르기 표시 설정 <span id="algCount" style="color:var(--muted);font-weight:600"></span></span>
+      <span style="font-size:11.5px;color:var(--muted)" id="algArrow">열기 ▾</span>
     </div>
     <div class="alg-grid hidden" id="algGrid"></div>
     <div style="margin-top:8px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
       <input type="checkbox" id="showAlgCheck" style="width:16px;height:16px">
-      <label for="showAlgCheck" style="cursor:pointer">메뉴 옆에 알레르기 정보 표시</label>
+      <label for="showAlgCheck" style="cursor:pointer">급식 메뉴 옆에 알레르기 정보 표시</label>
     </div>
   </div>
 
   <footer>
-    데이터 출처: 나이스(NEIS) 교육정보 개방 포털 · 서울특별시교육청<br>
-    학교 사정에 따라 실제 메뉴가 변경될 수 있어요.
+    급식 출처: 나이스(NEIS) 서울상일초등학교 · 시간표: 주간 기준<br>
+    학교·학원 사정에 따라 실제 일정과 메뉴가 달라질 수 있어요.
   </footer>
 </div>
 
 <script>
 (() => {
-  const ATPT = "B10"; // 서울특별시교육청
+  const ATPT = "B10";
   const SCHOOL = "7130131"; // 서울상일초등학교
   const ALLERGY_MAP = {
     1: "난류", 2: "우유", 3: "메밀", 4: "땅콩", 5: "대두",
@@ -402,6 +425,28 @@
   };
   const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 
+  // 주간 학원 시간표 (공개 저장소 안전: 이름·학원명·시간만)
+  const BASE_SCHEDULE = {
+    1: { hs: [["장샘수학", "14:00", "15:30"], ["설리반", "16:30", "18:20"]], hg: [["리틀팍스", "17:00", "18:00"], ["스카이태권도", "18:00", "19:00"]] },
+    2: { hs: [["이화루체피아노", "14:20", "15:10"], ["플라톤독서논술", "17:30", "19:00"]], hg: [["리틀팍스", "17:00", "18:00"], ["플레이팩토", "18:00", "19:00"]] },
+    3: { hs: [["장샘수학", "14:00", "15:30"], ["설리반", "16:30", "18:20"]], hg: [["리틀팍스", "17:00", "18:00"], ["스카이태권도", "18:00", "19:00"], ["눈높이", "20:30", "21:00"]] },
+    4: { hs: [["이화루체피아노", "14:20", "15:10"], ["줄넘기", "18:00", "19:00"]], hg: [["리틀팍스", "17:00", "18:00"], ["스카이태권도", "18:00", "19:00"]] },
+    5: { hs: [["장샘수학", "14:00", "15:30"], ["줄넘기", "18:00", "19:00"]], hg: [["리틀팍스", "17:00", "18:00"], ["감성미술", "18:00", "18:55"]] },
+    6: { hs: [["설리반", "12:30", "15:00"]], hg: [["줄넘기", "11:00", "12:00"]] },
+    0: { hs: [], hg: [] }
+  };
+
+  function getScheduleForDay(dow, ymd) {
+    const base = BASE_SCHEDULE[dow] || { hs: [], hg: [] };
+    const hs = base.hs.slice();
+    const hg = base.hg.slice();
+    // 2027-01-04 ~ 2027-01-20 월·수·금 특강.장샘수학
+    if (ymd && ymd >= "20270104" && ymd <= "20270120" && (dow === 1 || dow === 3 || dow === 5)) {
+      hs.unshift(["특강.장샘수학", "12:30", "14:00"]);
+    }
+    return { hs, hg };
+  }
+
   const nowKst = () => {
     const n = new Date();
     return new Date(n.getTime() + (9 * 60 + n.getTimezoneOffset()) * 60000);
@@ -410,13 +455,14 @@
   const ymdOf = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
   const ymOf = (y, m) => `${y}${String(m).padStart(2, "0")}`;
   const TODAY_YMD = ymdOf(todayObj);
+  const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 
   let activeTab = "today";
+  let schedFilter = "all"; // all | hs | hg
   let calYear = todayObj.getFullYear();
   let calMonth = todayObj.getMonth() + 1;
   let selectedYmd = TODAY_YMD;
-
-  const monthCache = {}; // ym -> { ts, map: { ymd: meal } }
+  const monthCache = {};
 
   let myAllergies = [];
   try {
@@ -445,7 +491,6 @@
         alg = m[1].split(".").map((x) => Number(x.trim())).filter((n) => n >= 1 && n <= 19);
         name = clean.slice(0, m.index).trim();
       }
-      // remove leading * / trailing dots
       name = name.replace(/^\*+/, "").replace(/\s{2,}/g, " ").trim();
       if (name) items.push({ name, alg });
     });
@@ -472,9 +517,7 @@
   async function loadMonth(y, m, force = false) {
     const ym = ymOf(y, m);
     const cacheKey = `meal_cache_v1_${ym}`;
-    if (!force && monthCache[ym] && Date.now() - monthCache[ym].ts < 6 * 3600 * 1000) {
-      return monthCache[ym].map;
-    }
+    if (!force && monthCache[ym] && Date.now() - monthCache[ym].ts < 6 * 3600 * 1000) return monthCache[ym].map;
     if (!force) {
       try {
         const saved = JSON.parse(localStorage.getItem(cacheKey) || "null");
@@ -485,14 +528,10 @@
       } catch (_) {}
     }
     const lastDay = new Date(y, m, 0).getDate();
-    // NEIS sample API returns max 5 rows per request -> split month into 5 chunks (each has <=5 weekdays)
     const chunks = [];
     for (let s = 1; s <= lastDay; s += 7) {
       const e = Math.min(s + 6, lastDay);
-      chunks.push([
-        `${ym}${String(s).padStart(2, "0")}`,
-        `${ym}${String(e).padStart(2, "0")}`
-      ]);
+      chunks.push([`${ym}${String(s).padStart(2, "0")}`, `${ym}${String(e).padStart(2, "0")}`]);
     }
     const results = await Promise.all(chunks.map(([a, b]) => fetchRange(a, b).catch(() => [])));
     const map = {};
@@ -500,7 +539,6 @@
       if (!r || !r.MLSV_YMD) return;
       map[r.MLSV_YMD] = {
         ymd: r.MLSV_YMD,
-        type: r.MMEAL_SC_NM || "중식",
         dishes: parseDish(r.DDISH_NM),
         cal: r.CAL_INFO || "",
         ntr: String(r.NTR_INFO || "").replace(/<br\s*\/?>/gi, "\n").trim(),
@@ -511,6 +549,42 @@
     monthCache[ym] = pack;
     try { localStorage.setItem(cacheKey, JSON.stringify(pack)); } catch (_) {}
     return map;
+  }
+
+  function renderKidList(items, checkNow) {
+    if (!items.length) return `<div class="cls-empty">수업 없음</div>`;
+    const cur = nowKst();
+    const nowMin = cur.getHours() * 60 + cur.getMinutes();
+    let nextMarked = false;
+    return items.map(([name, st, ed]) => {
+      let cls = "cls-item";
+      let badge = "";
+      if (checkNow) {
+        const s = toMin(st), e = toMin(ed);
+        if (nowMin >= s && nowMin < e) { cls += " is-live"; badge = `<span class="tag live">진행중</span>`; }
+        else if (nowMin >= e) { cls += " is-done"; }
+        else if (!nextMarked) { nextMarked = true; badge = `<span class="tag next">다음</span>`; }
+      }
+      return `<div class="${cls}"><div class="cls-name"><span>${escapeHtml(name)}</span>${badge}</div><div class="cls-time">${st}~${ed}</div></div>`;
+    }).join("");
+  }
+
+  function renderScheduleBlock(dow, ymd, title, isToday, checkNow, filter = "all") {
+    const sc = getScheduleForDay(dow, ymd);
+    const cols = [];
+    if (filter === "all" || filter === "hs") {
+      cols.push(`<div class="kid-col"><div class="kid-head hs">현서</div>${renderKidList(sc.hs, checkNow)}</div>`);
+    }
+    if (filter === "all" || filter === "hg") {
+      cols.push(`<div class="kid-col"><div class="kid-head hg">현균</div>${renderKidList(sc.hg, checkNow)}</div>`);
+    }
+    return `<div class="card day-card${isToday ? " is-today" : ""}">` +
+      `<div class="card-head">` +
+        `<div class="date-badge" style="${isToday ? "" : "color:var(--text)"}">${escapeHtml(title)}${isToday ? ` <span class="tag">오늘</span>` : ""}</div>` +
+        `<div class="cal-kcal">${filter === "all" ? `현서 ${sc.hs.length} · 현균 ${sc.hg.length}` : `${(filter === "hs" ? sc.hs : sc.hg).length}개`}</div>` +
+      `</div>` +
+      `<div class="${cols.length === 2 ? "sched-2col" : ""}">${cols.join("")}</div>` +
+    `</div>`;
   }
 
   function renderMenuItems(dishes, isHero = false) {
@@ -528,13 +602,13 @@
   }
 
   function renderMealCard(meal, opts = {}) {
-    if (!meal) return `<div class="empty">${escapeHtml(opts.emptyText || "이 날은 등록된 급식이 없어요.")}</div>`;
+    if (!meal) return `<div class="card"><div class="empty">${escapeHtml(opts.emptyText || "등록된 급식이 없어요.")}</div></div>`;
     const isToday = meal.ymd === TODAY_YMD;
     const badge = opts.badge || (isToday ? "오늘" : "");
     const extra = [];
     if (meal.ntr) extra.push(`[영양정보]\n${meal.ntr}`);
     if (meal.origin) extra.push(`[원산지]\n${meal.origin}`);
-    return `<div class="${opts.hero ? "card hero" : "week-card"}${isToday && !opts.hero ? " is-today" : ""}">` +
+    return `<div class="${opts.hero ? "card hero" : "card"}${isToday && !opts.hero ? " hero" : ""}">` +
       `<div class="card-head">` +
         `<div class="date-badge">${fmtDateLabel(meal.ymd)}${badge ? ` <span class="tag">${escapeHtml(badge)}</span>` : ""}</div>` +
         `<div class="cal-kcal">${escapeHtml(meal.cal)}</div>` +
@@ -546,20 +620,20 @@
 
   async function renderToday() {
     const el = document.getElementById("viewToday");
-    el.innerHTML = `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>`;
+    const todaySched = renderScheduleBlock(todayObj.getDay(), TODAY_YMD, `🗓 ${fmtDateLabel(TODAY_YMD)} 시간표`, true, true, "all");
+    el.innerHTML = todaySched + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>`;
+
     const y = todayObj.getFullYear(), m = todayObj.getMonth() + 1;
     const map = await loadMonth(y, m);
     const todayMeal = map[TODAY_YMD];
     if (todayMeal) {
-      el.innerHTML = renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" });
+      el.innerHTML = renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + todaySched;
       return;
     }
-    // Look ahead for next available meal day (including next month)
     const futureKeys = Object.keys(map).filter((k) => k > TODAY_YMD).sort();
     let nextMeal = futureKeys.length ? map[futureKeys[0]] : null;
     if (!nextMeal) {
-      const ny = m === 12 ? y + 1 : y;
-      const nm = m === 12 ? 1 : m + 1;
+      const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
       const nmap = await loadMonth(ny, nm);
       const nk = Object.keys(nmap).sort();
       if (nk.length) nextMeal = nmap[nk[0]];
@@ -567,18 +641,42 @@
     const isWeekend = todayObj.getDay() === 0 || todayObj.getDay() === 6;
     const msg = isWeekend ? "주말이라 오늘은 급식이 없어요." : "오늘은 등록된 급식이 없어요 (방학·휴일).";
     el.innerHTML =
+      todaySched +
       `<div class="card"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}</div></div>` +
-      (nextMeal ? `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:4px 0 8px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "");
+      (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "");
+  }
+
+  function renderSched() {
+    const el = document.getElementById("viewSched");
+    const bar = `<div class="filter-bar">` +
+      [["all", "전체"], ["hs", "현서만"], ["hg", "현균만"]].map(([k, label]) =>
+        `<button type="button" class="chip-btn${schedFilter === k ? " active" : ""}" data-sf="${k}">${label}</button>`
+      ).join("") +
+    `</div>`;
+    const todayDow = todayObj.getDay();
+    const diffToMon = todayDow === 0 ? -6 : 1 - todayDow;
+    const mon = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate() + diffToMon);
+    const cards = [];
+    for (let i = 0; i < 6; i++) {
+      const x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+      const ymd = ymdOf(x);
+      const dow = x.getDay();
+      const isToday = ymd === TODAY_YMD;
+      cards.push(renderScheduleBlock(dow, ymd, `${DOW[dow]}요일 · ${x.getMonth() + 1}/${x.getDate()}`, isToday, isToday, schedFilter));
+    }
+    el.innerHTML = bar + cards.join("");
+    el.querySelectorAll("[data-sf]").forEach((btn) => {
+      btn.addEventListener("click", () => { schedFilter = btn.dataset.sf; renderSched(); });
+    });
   }
 
   async function renderWeek() {
     const el = document.getElementById("viewWeek");
     el.innerHTML = `<div class="card"><div class="empty">이번 주 급식 불러오는 중…</div></div>`;
     const d = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate());
-    const diff = d.getDay() === 0 ? -6 : 1 - d.getDay(); // Monday start
+    const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
     const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
-    const days = [];
-    const ymSet = new Set();
+    const days = [], ymSet = new Set();
     for (let i = 0; i < 5; i++) {
       const x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
       days.push(x);
@@ -589,19 +687,17 @@
       const [yy, mm] = key.split("-").map(Number);
       Object.assign(merged, await loadMonth(yy, mm));
     }
-    const cards = days.map((x) => {
-      const ymd = ymdOf(x);
-      const meal = merged[ymd];
+    el.innerHTML = days.map((x) => {
+      const ymd = ymdOf(x), meal = merged[ymd];
       if (!meal) {
-        return `<div class="week-card${ymd === TODAY_YMD ? " is-today" : ""}" style="opacity:.62">` +
+        return `<div class="card${ymd === TODAY_YMD ? " hero" : ""}" style="opacity:.62">` +
           `<div class="card-head" style="margin-bottom:0">` +
             `<div class="date-badge" style="color:var(--muted)">${fmtDateLabel(ymd)}${ymd === TODAY_YMD ? ` <span class="tag">오늘</span>` : ""}</div>` +
             `<div class="cal-kcal">급식 없음</div>` +
           `</div></div>`;
       }
       return renderMealCard(meal, { badge: ymd === TODAY_YMD ? "오늘" : "" });
-    });
-    el.innerHTML = cards.join("");
+    }).join("");
   }
 
   async function renderMonth() {
@@ -611,7 +707,6 @@
     const first = new Date(calYear, calMonth - 1, 1);
     const startDow = first.getDay();
     const lastDate = new Date(calYear, calMonth, 0).getDate();
-
     const cells = [];
     for (let i = 0; i < startDow; i++) cells.push(`<div class="cal-cell other"></div>`);
     for (let d = 1; d <= lastDate; d++) {
@@ -625,7 +720,6 @@
       if (ymd === selectedYmd) cls.push("selected");
       cells.push(`<button type="button" class="${cls.join(" ")}" data-ymd="${ymd}"><span class="cal-num">${d}</span>${map[ymd] ? `<span class="cal-dot"></span>` : `<span style="height:5px"></span>`}</button>`);
     }
-
     const selMeal = map[selectedYmd];
     el.innerHTML =
       `<div class="card">` +
@@ -645,7 +739,6 @@
       (selectedYmd.startsWith(ymOf(calYear, calMonth))
         ? renderMealCard(selMeal, { emptyText: `${fmtDateLabel(selectedYmd)} · 등록된 급식이 없어요.` })
         : "");
-
     el.querySelector("#prevMonBtn").addEventListener("click", () => {
       if (calMonth === 1) { calYear--; calMonth = 12; } else calMonth--;
       selectedYmd = `${ymOf(calYear, calMonth)}01`;
@@ -657,23 +750,19 @@
       renderMonth();
     });
     el.querySelector("#thisMonBtn").addEventListener("click", () => {
-      calYear = todayObj.getFullYear();
-      calMonth = todayObj.getMonth() + 1;
-      selectedYmd = TODAY_YMD;
-      renderMonth();
+      calYear = todayObj.getFullYear(); calMonth = todayObj.getMonth() + 1; selectedYmd = TODAY_YMD; renderMonth();
     });
     el.querySelectorAll("[data-ymd]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        selectedYmd = btn.dataset.ymd;
-        renderMonth();
-      });
+      btn.addEventListener("click", () => { selectedYmd = btn.dataset.ymd; renderMonth(); });
     });
   }
 
   function renderActive(force = false) {
     document.getElementById("viewToday").classList.toggle("hidden", activeTab !== "today");
+    document.getElementById("viewSched").classList.toggle("hidden", activeTab !== "sched");
     document.getElementById("viewWeek").classList.toggle("hidden", activeTab !== "week");
     document.getElementById("viewMonth").classList.toggle("hidden", activeTab !== "month");
+    document.getElementById("algPanel").classList.toggle("hidden", activeTab === "sched");
     if (force) {
       Object.keys(monthCache).forEach((k) => {
         delete monthCache[k];
@@ -681,6 +770,7 @@
       });
     }
     if (activeTab === "today") renderToday();
+    else if (activeTab === "sched") renderSched();
     else if (activeTab === "week") renderWeek();
     else renderMonth();
   }
@@ -692,10 +782,8 @@
       renderActive(false);
     });
   });
-
   document.getElementById("refreshBtn").addEventListener("click", () => renderActive(true));
 
-  // Allergy picker
   const algGrid = document.getElementById("algGrid");
   const algCount = document.getElementById("algCount");
   const showAlgCheck = document.getElementById("showAlgCheck");
