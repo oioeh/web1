@@ -1021,7 +1021,7 @@
           </div>
         </div>
         <div class="news-list" id="newsList">
-          <div class="empty">불러오는 중…</div>
+          <div class="empty">불러오는 중… (v.0128)</div>
         </div>
       </section>
     </div>
@@ -2883,7 +2883,7 @@ async function fetchAny(url, headers, timeoutMs, accept, tag) {
   for (let i = 0; i < PROXIES.length; i++) {
     try {
       const ctl = new AbortController();
-      const tid = setTimeout(() => ctl.abort(), timeoutMs || 16000);
+      const tid = setTimeout(() => ctl.abort(), Math.min(timeoutMs || 8000, 7000));
       const reqHeaders = i === 0 ? {} : (headers || {});
       const r = await fetch(PROXIES[i](url), { signal: ctl.signal, cache: "no-store", headers: reqHeaders });
       clearTimeout(tid);
@@ -3874,8 +3874,8 @@ function renderIssues() {
   const list = feedCache.aagag || [];
   if (!list.length) {
     const errHint = (!issuesFetching && window.__dbg && window.__dbg.lastIssueErr) ? ` (${escapeHtml(String(window.__dbg.lastIssueErr).slice(0, 80))})` : "";
-    const triesHint = (!issuesFetching && window.__dbg && window.__dbg.tries && window.__dbg.tries.list) ? ` ${escapeHtml(JSON.stringify(window.__dbg.tries.list).slice(0, 100))}` : "";
-    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : `글을 불러오지 못했어요${errHint}${triesHint} · 새로고침을 눌러 보세요`}</div>`;
+    const triesHint = (!issuesFetching && window.__dbg && window.__dbg.tries && window.__dbg.tries.list) ? ` ${escapeHtml(JSON.stringify(window.__dbg.tries.list).slice(0, 140))}` : "";
+    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중… (v.0128)" : `글을 불러오지 못했어요${errHint}${triesHint} · 새로고침을 눌러 보세요`}</div>`;
     return;
   }
   box.innerHTML = "";
