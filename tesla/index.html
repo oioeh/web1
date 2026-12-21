@@ -3499,8 +3499,9 @@ let feedSeen = {};
 try { feedSeen = JSON.parse(localStorage.getItem("tesla_feed_seen_v1") || "{}") || {}; } catch (_) { feedSeen = {}; }
 const feedHasNew = { aagag: false, breaking: false };
 let issuesFetching = false;
-const BREAKING_SEEN_KEY = "tesla_breaking_seen_v1";
-const BREAKING_URL = "https://m.stock.naver.com/api/news/list?category=flashnews&pageSize=25";
+const BREAKING_SEEN_KEY = "tesla_breaking_seen_v2";
+const BREAKING_RSS_URL = "https://news.google.com/rss/search?q=%5B%EC%86%8D%EB%B3%B4%5D+when:1d&hl=ko&gl=KR&ceid=KR:ko";
+const BREAKING_RSS2JSON_URL = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(BREAKING_RSS_URL);
 let breakingSeenIds = [];
 try {
   const s = JSON.parse(localStorage.getItem(BREAKING_SEEN_KEY) || "[]");
@@ -3536,11 +3537,53 @@ function markAllBreakingSeen(list) {
 }
 function fmtBreakingDt(dt) {
   const s = String(dt || "");
-  if (s.length < 12) return "";
-  const y = s.slice(0, 4), m = s.slice(4, 6), d = s.slice(6, 8), hh = s.slice(8, 10), mm = s.slice(10, 12);
+  if (!s) return "";
+  const d = /^\d{12,}$/.test(s)
+    ? new Date(Number(s.slice(0,4)), Number(s.slice(4,6))-1, Number(s.slice(6,8)), Number(s.slice(8,10)), Number(s.slice(10,12)))
+    : new Date(s);
+  if (isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
   const now = new Date();
-  const isToday = now.getFullYear() === Number(y) && (now.getMonth() + 1) === Number(m) && now.getDate() === Number(d);
-  return isToday ? `${hh}:${mm}` : `${Number(m)}/${Number(d)} ${hh}:${mm}`;
+  const isToday = now.getFullYear() === d.getFullYear() && now.getMonth() === d.getMonth() && now.getDate() === d.getDate();
+  return isToday ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function parseBreakingRssXml(xmlText) {
+  const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+  const items = Array.from(doc.querySelectorAll("item"));
+  return items.map((el) => {
+    const rawTitle = (el.querySelector("title")?.textContent || "").replace(/\s+/g, " ").trim();
+    const srcEl = el.querySelector("source");
+    let press = (srcEl?.textContent || "").trim();
+    let title = rawTitle;
+    if (press && title.endsWith(" - " + press)) {
+      title = title.slice(0, -(press.length + 3)).trim();
+    } else if (!press) {
+      const idx = rawTitle.lastIndexOf(" - ");
+      if (idx > 0 && rawTitle.length - idx < 22) {
+        press = rawTitle.slice(idx + 3).trim();
+        title = rawTitle.slice(0, idx).trim();
+      }
+    }
+    const link = (el.querySelector("link")?.textContent || "").trim();
+    const guid = (el.querySelector("guid")?.textContent || link || rawTitle).trim();
+    const pubDate = (el.querySelector("pubDate")?.textContent || "").trim();
+    const ts = Date.parse(pubDate) || 0;
+    const descRaw = el.querySelector("description")?.textContent || "";
+    const preview = stripTagsToText(descRaw).replace(/\s+/g, " ").trim();
+    const cleanPreview = (preview && preview !== title && preview !== rawTitle && !preview.endsWith(press)) ? preview : "";
+    return {
+      id: "brk_" + guid.slice(-32).replace(/[^a-zA-Z0-9_-]/g, "_"),
+      title,
+      preview: cleanPreview,
+      press,
+      dt: pubDate,
+      ts,
+      thumb: "",
+      url: link
+    };
+  }).filter((x) => x.title && x.url && x.title.includes("속보"))
+    .sort((a, b) => b.ts - a.ts)
+    .slice(0, 30);
 }
 
 /* (initial applyStockTabUI moved to bottom startup block) */
@@ -3933,7 +3976,7 @@ function openBreakingArticle(it) {
   titleEl.textContent = it.title;
   if (linkEl) {
     linkEl.href = it.url;
-    linkEl.textContent = "네이버 뉴스 열기 ↗";
+    linkEl.textContent = "기사 원문 열기 ↗";
   }
   if (copyBtn) copyBtn.onclick = () => {
     const done = () => { copyBtn.textContent = "복사됨"; setTimeout(() => { copyBtn.textContent = "주소 복사"; }, 1200); };
@@ -3945,7 +3988,7 @@ function openBreakingArticle(it) {
   bodyEl.innerHTML =
     (meta ? `<div style="font-size:12px;color:var(--muted);margin-bottom:10px">${escapeHtml(meta)}</div>` : "") +
     (it.thumb ? `<img src="${escapeHtml(it.thumb)}" alt="" style="max-width:100%;border-radius:10px;margin-bottom:12px;display:block">` : "") +
-    `<div style="font-size:14.5px;line-height:1.65;white-space:pre-wrap">${escapeHtml(it.preview || "요약 내용이 없어요. 위 '네이버 뉴스 열기'에서 전문을 확인해 주세요.")}</div>`;
+    `<div style="font-size:14.5px;line-height:1.65;white-space:pre-wrap">${escapeHtml(it.preview || "속보 제목만 제공되는 기사예요. 위 '기사 원문 열기 ↗' 버튼으로 전문을 바로 볼 수 있어요.")}</div>`;
   modal.classList.add("show");
 }
 
@@ -4425,21 +4468,39 @@ async function fetchOneFeed(src) {
     return (jsonFromText(raw).stocks || []).slice(0, 60);
   }
   if (src === "breaking") {
-    const raw = await fetchAny(BREAKING_URL + "&t=" + Date.now(), null, 14000, (t) => t.indexOf("[") >= 0, "breaking");
-    const i = raw.indexOf("[");
-    const last = raw.lastIndexOf("]");
-    const arr = (i >= 0 && last >= i) ? JSON.parse(raw.slice(i, last + 1)) : [];
-    return arr.filter((x) => x && x.tit && x.oid && x.aid).map((x) => ({
-      id: `brk_${x.oid}_${x.aid}`,
-      oid: String(x.oid),
-      aid: String(x.aid),
-      title: String(x.tit || "").replace(/\s+/g, " ").trim(),
-      preview: String(x.subcontent || "").replace(/\s+/g, " ").trim(),
-      press: String(x.ohnm || "").trim(),
-      dt: String(x.dt || ""),
-      thumb: String(x.thumbUrl || ""),
-      url: `https://n.news.naver.com/mnews/article/${encodeURIComponent(x.oid)}/${encodeURIComponent(x.aid)}`
-    }));
+    try {
+      const xmlText = await fetchAny(BREAKING_RSS_URL + "&t=" + Date.now(), null, 12000, (t) => t.indexOf("<item>") >= 0 || t.indexOf("<rss") >= 0, "breaking_xml");
+      const parsed = parseBreakingRssXml(xmlText);
+      if (parsed.length) return parsed;
+    } catch (_) {}
+    const r = await fetch(BREAKING_RSS2JSON_URL, { cache: "no-store" });
+    if (!r.ok) throw new Error("rss2json " + r.status);
+    const d = await r.json();
+    const items = Array.isArray(d && d.items) ? d.items : [];
+    return items.map((x) => {
+      const rawTitle = String(x.title || "").replace(/\s+/g, " ").trim();
+      let press = String(x.author || "").trim();
+      let title = rawTitle;
+      const idx = rawTitle.lastIndexOf(" - ");
+      if (idx > 0 && rawTitle.length - idx < 22) {
+        if (!press) press = rawTitle.slice(idx + 3).trim();
+        title = rawTitle.slice(0, idx).trim();
+      }
+      const pubDate = String(x.pubDate || "").replace(" ", "T") + (String(x.pubDate || "").includes("Z") ? "" : "Z");
+      const ts = Date.parse(pubDate) || 0;
+      return {
+        id: "brk_" + String(x.guid || x.link || rawTitle).slice(-32).replace(/[^a-zA-Z0-9_-]/g, "_"),
+        title,
+        preview: "",
+        press,
+        dt: pubDate,
+        ts,
+        thumb: "",
+        url: String(x.link || "")
+      };
+    }).filter((x) => x.title && x.url && x.title.includes("속보"))
+      .sort((a, b) => b.ts - a.ts)
+      .slice(0, 30);
   }
   if (src === "aagag") {
     const raw = await fetchAny(
