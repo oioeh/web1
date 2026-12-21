@@ -1079,20 +1079,6 @@
 </div>
 
 <script>
-window.__errs = [];
-function __showErr(tag, msg) {
-  try {
-    window.__errs.push(tag + ": " + msg);
-    const nl = document.getElementById("newsList");
-    if (nl) nl.innerHTML = '<div class="empty" style="color:#ef4444;font-size:12px;word-break:break-all">' + window.__errs.join("<br>") + '</div>';
-  } catch (_) {}
-}
-window.addEventListener("error", function (e) {
-  __showErr("ERR L" + (e.lineno || "?"), (e.message || e.error || "unknown"));
-});
-window.addEventListener("unhandledrejection", function (e) {
-  __showErr("REJ", String(e && e.reason && e.reason.message ? e.reason.message : (e && e.reason || "unknown")));
-});
 /* ================= 공통 유틸 ================= */
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 const DAY_LONG = ["일요일", "월요일", "화요일", "수요일", "목요일", "금요일", "토요일"];
@@ -3386,14 +3372,6 @@ document.querySelectorAll(".stock-tab-btn").forEach((btn) => {
   });
 });
 
-// Sync stock tab UI on initial load
-applyStockTabUI();
-if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) loadStockRank("rank_us");
-if (stockTab === "rank_kr") {
-  const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
-  if (!(feedCache[k] || []).length) loadStockRank("rank_kr");
-}
-
 let feedSource = "aagag";
 let krRankMarket = "KOSPI";
 try {
@@ -3405,6 +3383,14 @@ let feedSeen = {};
 try { feedSeen = JSON.parse(localStorage.getItem("tesla_feed_seen_v1") || "{}") || {}; } catch (_) { feedSeen = {}; }
 const feedHasNew = { aagag: false };
 let issuesFetching = false;
+
+// Sync stock tab UI on initial load (after feedCache/krRankMarket/issuesFetching init!)
+applyStockTabUI();
+if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) loadStockRank("rank_us");
+if (stockTab === "rank_kr") {
+  const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
+  if (!(feedCache[k] || []).length) loadStockRank(k);
+}
 
 function saveFeedSeen() {
   try { localStorage.setItem("tesla_feed_seen_v1", JSON.stringify(feedSeen)); } catch (_) {}
