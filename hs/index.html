@@ -1288,19 +1288,17 @@
   async function renderToday() {
     const el = document.getElementById("viewToday");
     const todaySched = renderScheduleBlock(todayObj.getDay(), TODAY_YMD, `🗓 ${fmtDateLabel(TODAY_YMD)} 시간표`, true, true, "all");
-    el.innerHTML = todaySched + renderVocabCard() + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>` + renderStepsCard("") + renderMissionCard();
+    el.innerHTML = todaySched + renderVocabCard() + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>` + renderStepsCard("");
     bindVocabCard();
     bindStepsCard("");
-    bindMissionCard();
 
     const y = todayObj.getFullYear(), m = todayObj.getMonth() + 1;
     const map = await loadMonth(y, m);
     const todayMeal = map[TODAY_YMD];
     if (todayMeal) {
-      el.innerHTML = todaySched + renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심 · 주간보기" }) + renderStepsCard(todayMeal.cal) + renderMissionCard();
+      el.innerHTML = todaySched + renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심 · 주간보기" }) + renderStepsCard(todayMeal.cal);
       bindVocabCard();
       bindStepsCard(todayMeal.cal);
-      bindMissionCard();
       bindMealCardClick();
       return;
     }
@@ -1319,11 +1317,9 @@
       renderVocabCard() +
       `<div class="card" data-open-week="1"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}<br><span style="color:var(--accent);font-weight:700;font-size:12px">눌러서 이번 주 급식 보기</span></div></div>` +
       (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식 · 주간보기" }) : "") +
-      renderStepsCard("") +
-      renderMissionCard();
+      renderStepsCard("");
     bindVocabCard();
     bindStepsCard("");
-    bindMissionCard();
     bindMealCardClick();
   }
 
@@ -1561,16 +1557,39 @@
     });
   }
 
-  // Word Quiz Game (10-question round)
+  // Word Quiz Game (10-question round with player name, timer & ranking)
   let quizMode = "ek"; // ek | ke
-  let quizState = null;
+  let quizPlayer = "현서";
+  try { quizPlayer = localStorage.getItem("hs_quiz_last_player_v1") || "현서"; } catch (_) {}
+  let quizState = null; // null = start screen
+  let quizTimerId = null;
+
+  function loadQuizRank() {
+    try {
+      const a = JSON.parse(localStorage.getItem("hs_quiz_rank_v1") || "[]");
+      return Array.isArray(a) ? a : [];
+    } catch (_) { return []; }
+  }
+  function saveQuizRank(entry) {
+    const arr = loadQuizRank();
+    arr.push(entry);
+    arr.sort((a, b) => (b.score - a.score) || (a.sec - b.sec));
+    const top = arr.slice(0, 15);
+    try { localStorage.setItem("hs_quiz_rank_v1", JSON.stringify(top)); } catch (_) {}
+    return top;
+  }
   function getQuizBest() {
-    try { return Number(localStorage.getItem("hs_quiz_best_v1") || "0") || 0; } catch (_) { return 0; }
+    const r = loadQuizRank();
+    return r.length ? r[0].score : 0;
   }
-  function saveQuizBest(score) {
-    try { if (score > getQuizBest()) localStorage.setItem("hs_quiz_best_v1", String(score)); } catch (_) {}
+  function stopQuizTimer() {
+    if (quizTimerId) { clearInterval(quizTimerId); quizTimerId = null; }
   }
-  function startQuiz() {
+  function startQuiz(name) {
+    stopQuizTimer();
+    const cleaned = String(name || quizPlayer || "현서").trim().slice(0, 12) || "현서";
+    quizPlayer = cleaned;
+    try { localStorage.setItem("hs_quiz_last_player_v1", cleaned); } catch (_) {}
     const list = Array.isArray(window.HS_VOCAB) ? window.HS_VOCAB : [];
     if (list.length < 4) { quizState = null; renderGame(); return; }
     const pool = list.slice();
@@ -1589,8 +1608,40 @@
       }
       qs.push({ ans, opts });
     }
-    quizState = { qs, i: 0, score: 0, combo: 0, maxCombo: 0, locked: false, pickedIdx: -1, done: false };
+    quizState = {
+      name: cleaned, qs, i: 0, score: 0, combo: 0, maxCombo: 0,
+      locked: false, pickedIdx: -1, done: false, startedAt: Date.now(), elapsedSec: 0, saved: false
+    };
     renderGame();
+    quizTimerId = setInterval(() => {
+      if (!quizState || quizState.done) { stopQuizTimer(); return; }
+      const sec = ((Date.now() - quizState.startedAt) / 1000).toFixed(1);
+      const tEl = document.getElementById("quizTimerText");
+      if (tEl) tEl.textContent = `⏱ ${sec}초`;
+    }, 100);
+  }
+  function renderRankCard() {
+    const rank = loadQuizRank();
+    if (!rank.length) return `<div class="card"><div class="empty">아직 기록이 없어요.<br>첫 번째 도전자가 되어 보세요!</div></div>`;
+    const medal = (i) => i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i + 1}`;
+    return `<div class="card">` +
+      `<div class="card-head" style="margin-bottom:8px">` +
+        `<div class="date-badge" style="color:var(--text)">🏆 명예의 전당</div>` +
+        `<div class="cal-kcal">점수순 · 빠른 시간순</div>` +
+      `</div>` +
+      rank.slice(0, 10).map((r, i) =>
+        `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 2px;border-bottom:${i === Math.min(rank.length, 10) - 1 ? "none" : "1px solid var(--border)"};font-size:13px">` +
+          `<div style="display:flex;align-items:center;gap:7px;min-width:0">` +
+            `<span style="width:20px;text-align:center;font-weight:800">${medal(i)}</span>` +
+            `<strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(r.name)}</strong>` +
+            `<span class="vocab-unit">${r.mode === "ke" ? "한→영" : "영→한"}</span>` +
+          `</div>` +
+          `<div style="font-variant-numeric:tabular-nums;white-space:nowrap">` +
+            `<strong style="color:var(--accent)">${r.score}점</strong> · <span style="color:var(--muted);font-weight:700">${Number(r.sec).toFixed(1)}초</span>` +
+          `</div>` +
+        `</div>`
+      ).join("") +
+    `</div>`;
   }
   function renderGame() {
     const el = document.getElementById("viewGame");
@@ -1602,33 +1653,73 @@
     `</div>`;
     const bindMode = () => {
       el.querySelectorAll("[data-qm]").forEach((b) => {
-        b.addEventListener("click", () => { quizMode = b.dataset.qm; startQuiz(); });
+        b.addEventListener("click", () => {
+          quizMode = b.dataset.qm;
+          if (quizState && !quizState.done) { stopQuizTimer(); quizState = null; }
+          renderGame();
+        });
       });
     };
-    if (!quizState) { startQuiz(); return; }
-    if (quizState.done) {
-      saveQuizBest(quizState.score);
-      const msg = quizState.score >= 100 ? "퍼펙트!! 최고예요! 🎉" : quizState.score >= 80 ? "우와, 정말 잘했어요! 🌟" : quizState.score >= 50 ? "좋아요! 한 번 더 도전해 볼까요? 💪" : "천천히 다시 해 보면 금방 늘어요! 🌱";
+
+    // Start screen (name input)
+    if (!quizState) {
+      stopQuizTimer();
       el.innerHTML = modeBar +
-        `<div class="card" style="text-align:center;padding:24px 16px">` +
-          `<div style="font-size:13px;font-weight:700;color:var(--muted)">10문제 완료!</div>` +
-          `<div style="font-size:38px;font-weight:800;color:var(--accent);margin:8px 0">${quizState.score}점</div>` +
-          `<div style="font-size:14px;font-weight:700;margin-bottom:6px">${msg}</div>` +
-          `<div style="font-size:12px;color:var(--muted);margin-bottom:16px">최대 연속 정답: ${quizState.maxCombo}개</div>` +
-          `<button type="button" class="icon-btn" id="quizRestartBtn" style="background:var(--accent);color:#fff;border-color:var(--accent);padding:10px 20px;font-size:14px">다시 도전하기</button>` +
-        `</div>`;
+        `<div class="card" style="padding:18px 15px">` +
+          `<div style="font-size:15px;font-weight:800;margin-bottom:4px">🎮 영단어 스피드 퀴즈</div>` +
+          `<div style="font-size:12px;color:var(--muted);margin-bottom:12px">10문제를 최대한 정확하고 빠르게 풀어 보세요!</div>` +
+          `<div style="display:flex;gap:6px">` +
+            `<input type="text" id="quizNameInput" class="step-input" maxlength="12" placeholder="도전자 이름" value="${escapeHtml(quizPlayer)}">` +
+            `<button type="button" class="icon-btn" id="quizStartBtn" style="background:var(--accent);color:#fff;border-color:var(--accent);padding:0 16px;font-size:13.5px;white-space:nowrap">시작!</button>` +
+          `</div>` +
+        `</div>` +
+        renderRankCard();
       bindMode();
-      el.querySelector("#quizRestartBtn").addEventListener("click", startQuiz);
+      const go = () => startQuiz(el.querySelector("#quizNameInput").value);
+      el.querySelector("#quizStartBtn").addEventListener("click", go);
+      el.querySelector("#quizNameInput").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
       return;
     }
+
+    if (quizState.done) {
+      stopQuizTimer();
+      if (!quizState.saved) {
+        quizState.elapsedSec = Number(((Date.now() - quizState.startedAt) / 1000).toFixed(1));
+        saveQuizRank({
+          name: quizState.name, mode: quizMode, score: quizState.score,
+          sec: quizState.elapsedSec, date: `${TODAY_YMD.slice(4, 6)}/${TODAY_YMD.slice(6, 8)}`
+        });
+        quizState.saved = true;
+      }
+      const msg = quizState.score >= 100 ? "퍼펙트!! 최고예요! 🎉" : quizState.score >= 80 ? "우와, 정말 잘했어요! 🌟" : quizState.score >= 50 ? "좋아요! 한 번 더 도전해 볼까요? 💪" : "천천히 다시 해 보면 금방 늘어요! 🌱";
+      el.innerHTML = modeBar +
+        `<div class="card" style="text-align:center;padding:22px 16px">` +
+          `<div style="font-size:13px;font-weight:700;color:var(--muted)">${escapeHtml(quizState.name)} · 10문제 완료!</div>` +
+          `<div style="font-size:36px;font-weight:800;color:var(--accent);margin:6px 0">${quizState.score}점</div>` +
+          `<div style="font-size:15px;font-weight:800;margin-bottom:6px">⏱ ${quizState.elapsedSec.toFixed(1)}초 · 최대 연속 ${quizState.maxCombo}개</div>` +
+          `<div style="font-size:13px;color:var(--muted);margin-bottom:14px">${msg}</div>` +
+          `<div style="display:flex;gap:8px;justify-content:center">` +
+            `<button type="button" class="icon-btn" id="quizChangeNameBtn" style="padding:10px 14px;font-size:13px">이름 바꾸기</button>` +
+            `<button type="button" class="icon-btn" id="quizRestartBtn" style="background:var(--accent);color:#fff;border-color:var(--accent);padding:10px 18px;font-size:13.5px">다시 도전</button>` +
+          `</div>` +
+        `</div>` +
+        renderRankCard();
+      bindMode();
+      el.querySelector("#quizRestartBtn").addEventListener("click", () => startQuiz(quizState.name));
+      el.querySelector("#quizChangeNameBtn").addEventListener("click", () => { quizState = null; renderGame(); });
+      return;
+    }
+
     const q = quizState.qs[quizState.i];
     const promptTxt = quizMode === "ek" ? q.ans.e : q.ans.k;
     const progressPct = Math.round((quizState.i / quizState.qs.length) * 100);
+    const liveSec = ((Date.now() - quizState.startedAt) / 1000).toFixed(1);
     el.innerHTML = modeBar +
       `<div class="card">` +
         `<div class="quiz-top">` +
-          `<span>${quizState.i + 1} / ${quizState.qs.length}</span>` +
-          `<span>${quizState.combo >= 2 ? `🔥 ${quizState.combo}연속 · ` : ""}${quizState.score}점</span>` +
+          `<span>${escapeHtml(quizState.name)} · ${quizState.i + 1}/${quizState.qs.length}</span>` +
+          `<span id="quizTimerText">⏱ ${liveSec}초</span>` +
+          `<span>${quizState.combo >= 2 ? `🔥${quizState.combo} ` : ""}${quizState.score}점</span>` +
         `</div>` +
         `<div class="step-bar-wrap" style="margin:8px 0 6px"><div class="step-bar" style="width:${progressPct}%"></div></div>` +
         `<div class="quiz-word" style="${quizMode === "ke" ? "font-size:21px" : ""}">${escapeHtml(promptTxt)}</div>` +
