@@ -5,402 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#0b0f14" />
 <title>응태의 하루</title>
-<script src="../theme.js?v=day1" defer>/* ================= 네이버 금융 차트 모달 ================= */
-(function initStockChartModal() {
-  const backdrop = document.getElementById("chartModalBackdrop");
-  const titleEl = document.getElementById("chartModalTitle");
-  const priceEl = document.getElementById("chartModalPrice");
-  const ohlcvEl = document.getElementById("chartOhlcv");
-  const msgEl = document.getElementById("chartMsg");
-  const canvas = document.getElementById("chartCanvas");
-  const wrap = document.getElementById("chartCanvasWrap");
-  const naverLink = document.getElementById("chartNaverLink");
-  const closeBtn = document.getElementById("chartModalClose");
-  if (!backdrop || !canvas) return;
-
-  let curStock = null; // { mkt, code, name, isIndex }
-  let curRange = "day3m";
-  let curType = "candle";
-  let curData = [];
-  let hoverIdx = -1;
-  let loadSeq = 0;
-  const chartCache = {}; // key -> { ts, bars }
-
-  function pad2(n) { return String(n).padStart(2, "0"); }
-  function ymdhm(d, end) {
-    return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}${end ? "2359" : "0000"}`;
-  }
-
-  function jsonArrayFromText(text) {
-    const i = text.indexOf("[");
-    if (i < 0) throw new Error("no json array");
-    const last = text.lastIndexOf("]");
-    if (last < i) throw new Error("unterminated json array");
-    return JSON.parse(text.slice(i, last + 1));
-  }
-
-  function chartApiUrl(st, range) {
-    const now = new Date();
-    const start = new Date(now.getTime());
-    let tf = "day";
-    if (range === "minute") {
-      return st.mkt === "kr"
-        ? (st.isIndex
-          ? `https://api.stock.naver.com/chart/domestic/index/${encodeURIComponent(st.code)}/minute`
-          : `https://api.stock.naver.com/chart/domestic/item/${encodeURIComponent(st.code)}/minute`)
-        : (st.isIndex
-          ? `https://api.stock.naver.com/chart/foreign/index/${encodeURIComponent(st.code)}/minute`
-          : `https://api.stock.naver.com/chart/foreign/item/${encodeURIComponent(st.code)}/minute`);
-    }
-    if (range === "day3m") { start.setDate(start.getDate() - 95); tf = "day"; }
-    else if (range === "day1y") { start.setFullYear(start.getFullYear() - 1); tf = "day"; }
-    else if (range === "week") { start.setFullYear(start.getFullYear() - 2); tf = "week"; }
-    else if (range === "month") { start.setFullYear(start.getFullYear() - 5); tf = "month"; }
-    const qs = `?startDateTime=${ymdhm(start, false)}&endDateTime=${ymdhm(now, true)}`;
-    if (st.mkt === "kr") {
-      return st.isIndex
-        ? `https://api.stock.naver.com/chart/domestic/index/${encodeURIComponent(st.code)}/${tf}${qs}`
-        : `https://api.stock.naver.com/chart/domestic/item/${encodeURIComponent(st.code)}/${tf}${qs}`;
-    }
-    return st.isIndex
-      ? `https://api.stock.naver.com/chart/foreign/index/${encodeURIComponent(st.code)}/${tf}${qs}`
-      : `https://api.stock.naver.com/chart/foreign/item/${encodeURIComponent(st.code)}/${tf}${qs}`;
-  }
-
-  function naverPageUrl(st) {
-    if (st.mkt === "kr") {
-      return st.isIndex
-        ? `https://m.stock.naver.com/domestic/index/${encodeURIComponent(st.code)}/total`
-        : `https://m.stock.naver.com/domestic/stock/${encodeURIComponent(st.code)}/total`;
-    }
-    return st.isIndex
-      ? `https://m.stock.naver.com/worldstock/index/${encodeURIComponent(st.code)}/total`
-      : `https://m.stock.naver.com/worldstock/stock/${encodeURIComponent(st.code)}/total`;
-  }
-
-  function fmtPx(v) {
-    if (!isFinite(v)) return "-";
-    if (curStock && curStock.mkt === "kr" && !curStock.isIndex) return fmtInt(v) + "원";
-    if (curStock && curStock.mkt === "us" && !curStock.isIndex) return "$" + v.toFixed(2);
-    return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  }
-
-  function fmtVol(v) {
-    if (!isFinite(v) || v <= 0) return "-";
-    if (v >= 1e8) return (v / 1e8).toFixed(2) + "억";
-    if (v >= 1e4) return (v / 1e4).toFixed(1) + "만";
-    return fmtInt(v);
-  }
-
-  function fmtLabel(raw) {
-    if (raw.localDateTime && raw.localDateTime.length >= 12) {
-      const s = raw.localDateTime;
-      return `${s.slice(4, 6)}/${s.slice(6, 8)} ${s.slice(8, 10)}:${s.slice(10, 12)}`;
-    }
-    const d = raw.localDate || "";
-    if (d.length === 8) return `${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6, 8)}`;
-    return d;
-  }
-
-  function normalizeBars(arr) {
-    return (arr || []).map((r) => {
-      const c = Number(r.closePrice != null ? r.closePrice : r.currentPrice);
-      const o = Number(r.openPrice != null ? r.openPrice : c);
-      const h = Number(r.highPrice != null ? r.highPrice : Math.max(o, c));
-      const l = Number(r.lowPrice != null ? r.lowPrice : Math.min(o, c));
-      const v = Number(r.accumulatedTradingVolume || 0);
-      return { lbl: fmtLabel(r), o, h, l, c, v };
-    }).filter((b) => isFinite(b.c) && b.c > 0);
-  }
-
-  function calcMA(bars, n) {
-    const out = new Array(bars.length).fill(null);
-    let sum = 0;
-    for (let i = 0; i < bars.length; i++) {
-      sum += bars[i].c;
-      if (i >= n) sum -= bars[i - n].c;
-      if (i >= n - 1) out[i] = sum / n;
-    }
-    return out;
-  }
-
-  function renderOhlcv(idx) {
-    if (!curData.length) return;
-    const i = idx >= 0 && idx < curData.length ? idx : curData.length - 1;
-    const b = curData[i];
-    const prev = i > 0 ? curData[i - 1].c : b.o;
-    const pct = prev > 0 ? ((b.c - prev) / prev) * 100 : 0;
-    const cls = pct > 0 ? "up" : pct < 0 ? "down" : "";
-    const s = pct > 0 ? "+" : "";
-    ohlcvEl.innerHTML =
-      `<b>${escapeHtml(b.lbl)}</b>` +
-      `<span>시 <b>${fmtPx(b.o)}</b></span>` +
-      `<span>고 <b class="up">${fmtPx(b.h)}</b></span>` +
-      `<span>저 <b class="down">${fmtPx(b.l)}</b></span>` +
-      `<span>종 <b class="${cls}">${fmtPx(b.c)} (${s}${pct.toFixed(2)}%)</b></span>` +
-      `<span>거래량 <b>${fmtVol(b.v)}</b></span>`;
-  }
-
-  function drawChart() {
-    const bars = curData;
-    const rect = wrap.getBoundingClientRect();
-    const W = Math.max(240, Math.floor(rect.width));
-    const H = Math.max(180, Math.floor(rect.height));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = W * dpr;
-    canvas.height = H * dpr;
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    if (!bars.length) return;
-
-    const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    const gridCol = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.08)";
-    const textCol = isLight ? "#64748b" : "#94a3b8";
-    const crossCol = isLight ? "rgba(15,23,42,0.4)" : "rgba(255,255,255,0.45)";
-    const upCol = "#ef4444";
-    const dnCol = "#3b82f6";
-
-    const padL = 8, padR = 58, padT = 10, padB = 22;
-    const plotW = W - padL - padR;
-    const volH = Math.floor((H - padT - padB) * 0.22);
-    const priceH = (H - padT - padB) - volH - 8;
-    const volTop = padT + priceH + 8;
-
-    let minP = Infinity, maxP = -Infinity, maxV = 0;
-    for (const b of bars) {
-      if (b.l < minP) minP = b.l;
-      if (b.h > maxP) maxP = b.h;
-      if (b.v > maxV) maxV = b.v;
-    }
-    if (minP === maxP) { minP *= 0.99; maxP *= 1.01; }
-    const pPad = (maxP - minP) * 0.06;
-    minP -= pPad; maxP += pPad;
-    const xOf = (i) => padL + (bars.length === 1 ? plotW / 2 : (i + 0.5) * (plotW / bars.length));
-    const yOf = (p) => padT + priceH - ((p - minP) / (maxP - minP)) * priceH;
-
-    // grid & right price axis
-    ctx.strokeStyle = gridCol;
-    ctx.fillStyle = textCol;
-    ctx.font = "10px -apple-system, sans-serif";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    for (let g = 0; g <= 4; g++) {
-      const p = minP + ((maxP - minP) * g) / 4;
-      const y = yOf(p);
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      const label = (curStock && curStock.mkt === "kr" && !curStock.isIndex)
-        ? fmtInt(p)
-        : p.toFixed(p >= 1000 ? 0 : 2);
-      ctx.fillText(label, W - padR + 5, y);
-    }
-
-    // volume bars
-    const step = plotW / Math.max(bars.length, 1);
-    const barW = Math.max(1.2, Math.min(8, step * 0.66));
-    if (maxV > 0) {
-      for (let i = 0; i < bars.length; i++) {
-        const b = bars[i];
-        const x = xOf(i);
-        const h = (b.v / maxV) * volH;
-        ctx.fillStyle = b.c >= b.o ? "rgba(239,68,68,0.45)" : "rgba(59,130,246,0.45)";
-        ctx.fillRect(x - barW / 2, volTop + volH - h, barW, h);
-      }
-    }
-
-    // price plot
-    if (curType === "line") {
-      const last = bars[bars.length - 1].c;
-      const first = bars[0].c;
-      const lineCol = last >= first ? upCol : dnCol;
-      const grad = ctx.createLinearGradient(0, padT, 0, padT + priceH);
-      grad.addColorStop(0, last >= first ? "rgba(239,68,68,0.22)" : "rgba(59,130,246,0.22)");
-      grad.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.beginPath();
-      bars.forEach((b, i) => {
-        const x = xOf(i), y = yOf(b.c);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = lineCol;
-      ctx.lineWidth = 1.8;
-      ctx.stroke();
-      ctx.lineTo(xOf(bars.length - 1), padT + priceH);
-      ctx.lineTo(xOf(0), padT + priceH);
-      ctx.closePath();
-      ctx.fillStyle = grad;
-      ctx.fill();
-    } else {
-      for (let i = 0; i < bars.length; i++) {
-        const b = bars[i];
-        const x = xOf(i);
-        const col = b.c >= b.o ? upCol : dnCol;
-        ctx.strokeStyle = col;
-        ctx.fillStyle = col;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(x, yOf(b.h));
-        ctx.lineTo(x, yOf(b.l));
-        ctx.stroke();
-        const yO = yOf(b.o), yC = yOf(b.c);
-        const top = Math.min(yO, yC);
-        const bh = Math.max(1.2, Math.abs(yC - yO));
-        ctx.fillRect(x - barW / 2, top, barW, bh);
-      }
-      // moving averages
-      [[5, "#f59e0b"], [20, "#10b981"], [60, "#a855f7"]].forEach(([n, col]) => {
-        if (bars.length < n) return;
-        const ma = calcMA(bars, n);
-        ctx.beginPath();
-        let started = false;
-        for (let i = 0; i < ma.length; i++) {
-          if (ma[i] == null) continue;
-          const x = xOf(i), y = yOf(ma[i]);
-          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = col;
-        ctx.lineWidth = 1.1;
-        ctx.stroke();
-      });
-    }
-
-    // bottom x labels
-    ctx.fillStyle = textCol;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "top";
-    const idxs = bars.length <= 2 ? [0] : [0, Math.floor(bars.length / 2), bars.length - 1];
-    idxs.forEach((i) => {
-      const x = Math.max(padL + 24, Math.min(W - padR - 24, xOf(i)));
-      ctx.fillText(bars[i].lbl, x, volTop + volH + 6);
-    });
-
-    // crosshair
-    if (hoverIdx >= 0 && hoverIdx < bars.length) {
-      const b = bars[hoverIdx];
-      const x = xOf(hoverIdx);
-      const y = yOf(b.c);
-      ctx.save();
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = crossCol;
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, volTop + volH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-      ctx.restore();
-      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = b.c >= b.o ? upCol : dnCol;
-      ctx.fill();
-    }
-    renderOhlcv(hoverIdx);
-  }
-
-  async function loadChart() {
-    if (!curStock) return;
-    const seq = ++loadSeq;
-    const cacheKey = `${curStock.mkt}:${curStock.isIndex ? 1 : 0}:${curStock.code}:${curRange}`;
-    const ttl = curRange === "minute" ? 60000 : 600000;
-    const cached = chartCache[cacheKey];
-    curData = [];
-    hoverIdx = -1;
-    if (cached && (Date.now() - cached.ts) < ttl && cached.bars.length) {
-      curData = cached.bars;
-      msgEl.style.display = "none";
-      const last = curData[curData.length - 1];
-      const prev = curData.length > 1 ? curData[curData.length - 2].c : last.o;
-      const pct = prev > 0 ? ((last.c - prev) / prev) * 100 : 0;
-      priceEl.textContent = `${fmtPx(last.c)} (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`;
-      priceEl.style.color = pct > 0 ? "#ef4444" : pct < 0 ? "#3b82f6" : "var(--muted)";
-      drawChart();
-      return;
-    }
-    msgEl.style.display = "flex";
-    msgEl.textContent = "차트 불러오는 중…";
-    ohlcvEl.textContent = "불러오는 중…";
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    try {
-      const url = chartApiUrl(curStock, curRange);
-      const rawText = await fetchAny(url, null, 14000, (t) => t.indexOf("[") >= 0, "chart");
-      if (seq !== loadSeq) return;
-      const arr = jsonArrayFromText(rawText);
-      const bars = normalizeBars(arr);
-      if (!bars.length) {
-        msgEl.textContent = curRange === "minute" && curStock.mkt === "us"
-          ? "해외 종목은 네이버 무료 분봉을 제공하지 않아요 · 일(3개월) 탭을 눌러 주세요"
-          : "차트 데이터가 없어요";
-        ohlcvEl.textContent = "표시할 데이터가 없어요";
-        return;
-      }
-      chartCache[cacheKey] = { ts: Date.now(), bars };
-      curData = bars;
-      msgEl.style.display = "none";
-      const last = bars[bars.length - 1];
-      const prev = bars.length > 1 ? bars[bars.length - 2].c : last.o;
-      const pct = prev > 0 ? ((last.c - prev) / prev) * 100 : 0;
-      priceEl.textContent = `${fmtPx(last.c)} (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`;
-      priceEl.style.color = pct > 0 ? "#ef4444" : pct < 0 ? "#3b82f6" : "var(--muted)";
-      drawChart();
-    } catch (e) {
-      if (seq !== loadSeq) return;
-      msgEl.textContent = "요청이 몰려 잠시 막혔어요 · 10~20초 뒤 다시 눌러 주세요";
-      ohlcvEl.textContent = "불러오기 실패";
-    }
-  }
-
-  function handlePointer(clientX) {
-    if (!curData.length) return;
-    const rect = wrap.getBoundingClientRect();
-    const padL = 8, padR = 58;
-    const rel = (clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR);
-    const i = Math.max(0, Math.min(curData.length - 1, Math.floor(rel * curData.length)));
-    if (i !== hoverIdx) { hoverIdx = i; drawChart(); }
-  }
-
-  wrap.addEventListener("pointermove", (e) => handlePointer(e.clientX));
-  wrap.addEventListener("pointerdown", (e) => handlePointer(e.clientX));
-  wrap.addEventListener("pointerleave", () => { hoverIdx = -1; drawChart(); });
-
-  document.querySelectorAll("#chartRangeTabs [data-range]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#chartRangeTabs [data-range]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      curRange = btn.getAttribute("data-range");
-      loadChart();
-    });
-  });
-  document.querySelectorAll("#chartRangeTabs [data-ctype]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("#chartRangeTabs [data-ctype]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      curType = btn.getAttribute("data-ctype");
-      drawChart();
-    });
-  });
-
-  function closeModal() {
-    backdrop.classList.remove("open");
-    loadSeq++;
-  }
-  closeBtn.addEventListener("click", closeModal);
-  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
-  window.addEventListener("resize", () => { if (backdrop.classList.contains("open")) drawChart(); });
-
-  window.openStockChartModal = function (st) {
-    curStock = st;
-    titleEl.textContent = `${st.name} 차트`;
-    priceEl.textContent = "";
-    naverLink.href = naverPageUrl(st);
-    // 미국 종목이 분봉 탭 상태면 일(3개월)로 자동 전환
-    if (st.mkt === "us" && curRange === "minute") {
-      curRange = "day3m";
-      document.querySelectorAll("#chartRangeTabs [data-range]").forEach((b) => {
-        b.classList.toggle("active", b.getAttribute("data-range") === "day3m");
-      });
-    }
-    backdrop.classList.add("open");
-    loadChart();
-  };
-})();
-</script>
+<script src="../theme.js?v=day1" defer></script>
 <link rel="stylesheet" href="https://oioeh.com/nsr.css" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
@@ -3490,6 +3095,17 @@ function renderStockRows() {
   const usOver = uss.some((it) => { const d = usQuotes[usCode(it)]; return d && (d.overMarketPriceInfo || {}).overMarketStatus === "OPEN"; });
   document.getElementById("usStatus").textContent =
     (uss.length ? (usOver ? "프리·시간외 거래" : usOpen ? "미국 장중" : "미국 장마감") : "해외 종목 없음") + " · 네이버 금융";
+  document.querySelectorAll("[data-chart-code]").forEach((row) => {
+    row.addEventListener("click", (e) => {
+      if (isEditing || e.target.closest("[data-del]")) return;
+      openStockChartModal({
+        mkt: row.getAttribute("data-chart-mkt"),
+        code: row.getAttribute("data-chart-code"),
+        name: row.getAttribute("data-chart-name"),
+        isIndex: row.getAttribute("data-chart-idx") === "1"
+      });
+    });
+  });
 }
 
 function overLabel(d) {
@@ -5385,6 +5001,401 @@ document.addEventListener("visibilitychange", () => {
   refreshIssues();
   if (watchOpen) refreshQuotes();
 });
+/* ================= 네이버 금융 차트 모달 ================= */
+(function initStockChartModal() {
+  const backdrop = document.getElementById("chartModalBackdrop");
+  const titleEl = document.getElementById("chartModalTitle");
+  const priceEl = document.getElementById("chartModalPrice");
+  const ohlcvEl = document.getElementById("chartOhlcv");
+  const msgEl = document.getElementById("chartMsg");
+  const canvas = document.getElementById("chartCanvas");
+  const wrap = document.getElementById("chartCanvasWrap");
+  const naverLink = document.getElementById("chartNaverLink");
+  const closeBtn = document.getElementById("chartModalClose");
+  if (!backdrop || !canvas) return;
+
+  let curStock = null; // { mkt, code, name, isIndex }
+  let curRange = "day3m";
+  let curType = "candle";
+  let curData = [];
+  let hoverIdx = -1;
+  let loadSeq = 0;
+  const chartCache = {}; // key -> { ts, bars }
+
+  function pad2(n) { return String(n).padStart(2, "0"); }
+  function ymdhm(d, end) {
+    return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}${end ? "2359" : "0000"}`;
+  }
+
+  function jsonArrayFromText(text) {
+    const i = text.indexOf("[");
+    if (i < 0) throw new Error("no json array");
+    const last = text.lastIndexOf("]");
+    if (last < i) throw new Error("unterminated json array");
+    return JSON.parse(text.slice(i, last + 1));
+  }
+
+  function chartApiUrl(st, range) {
+    const now = new Date();
+    const start = new Date(now.getTime());
+    let tf = "day";
+    if (range === "minute") {
+      return st.mkt === "kr"
+        ? (st.isIndex
+          ? `https://api.stock.naver.com/chart/domestic/index/${encodeURIComponent(st.code)}/minute`
+          : `https://api.stock.naver.com/chart/domestic/item/${encodeURIComponent(st.code)}/minute`)
+        : (st.isIndex
+          ? `https://api.stock.naver.com/chart/foreign/index/${encodeURIComponent(st.code)}/minute`
+          : `https://api.stock.naver.com/chart/foreign/item/${encodeURIComponent(st.code)}/minute`);
+    }
+    if (range === "day3m") { start.setDate(start.getDate() - 95); tf = "day"; }
+    else if (range === "day1y") { start.setFullYear(start.getFullYear() - 1); tf = "day"; }
+    else if (range === "week") { start.setFullYear(start.getFullYear() - 2); tf = "week"; }
+    else if (range === "month") { start.setFullYear(start.getFullYear() - 5); tf = "month"; }
+    const qs = `?startDateTime=${ymdhm(start, false)}&endDateTime=${ymdhm(now, true)}`;
+    if (st.mkt === "kr") {
+      return st.isIndex
+        ? `https://api.stock.naver.com/chart/domestic/index/${encodeURIComponent(st.code)}/${tf}${qs}`
+        : `https://api.stock.naver.com/chart/domestic/item/${encodeURIComponent(st.code)}/${tf}${qs}`;
+    }
+    return st.isIndex
+      ? `https://api.stock.naver.com/chart/foreign/index/${encodeURIComponent(st.code)}/${tf}${qs}`
+      : `https://api.stock.naver.com/chart/foreign/item/${encodeURIComponent(st.code)}/${tf}${qs}`;
+  }
+
+  function naverPageUrl(st) {
+    if (st.mkt === "kr") {
+      return st.isIndex
+        ? `https://m.stock.naver.com/domestic/index/${encodeURIComponent(st.code)}/total`
+        : `https://m.stock.naver.com/domestic/stock/${encodeURIComponent(st.code)}/total`;
+    }
+    return st.isIndex
+      ? `https://m.stock.naver.com/worldstock/index/${encodeURIComponent(st.code)}/total`
+      : `https://m.stock.naver.com/worldstock/stock/${encodeURIComponent(st.code)}/total`;
+  }
+
+  function fmtPx(v) {
+    if (!isFinite(v)) return "-";
+    if (curStock && curStock.mkt === "kr" && !curStock.isIndex) return fmtInt(v) + "원";
+    if (curStock && curStock.mkt === "us" && !curStock.isIndex) return "$" + v.toFixed(2);
+    return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtVol(v) {
+    if (!isFinite(v) || v <= 0) return "-";
+    if (v >= 1e8) return (v / 1e8).toFixed(2) + "억";
+    if (v >= 1e4) return (v / 1e4).toFixed(1) + "만";
+    return fmtInt(v);
+  }
+
+  function fmtLabel(raw) {
+    if (raw.localDateTime && raw.localDateTime.length >= 12) {
+      const s = raw.localDateTime;
+      return `${s.slice(4, 6)}/${s.slice(6, 8)} ${s.slice(8, 10)}:${s.slice(10, 12)}`;
+    }
+    const d = raw.localDate || "";
+    if (d.length === 8) return `${d.slice(2, 4)}.${d.slice(4, 6)}.${d.slice(6, 8)}`;
+    return d;
+  }
+
+  function normalizeBars(arr) {
+    return (arr || []).map((r) => {
+      const c = Number(r.closePrice != null ? r.closePrice : r.currentPrice);
+      const o = Number(r.openPrice != null ? r.openPrice : c);
+      const h = Number(r.highPrice != null ? r.highPrice : Math.max(o, c));
+      const l = Number(r.lowPrice != null ? r.lowPrice : Math.min(o, c));
+      const v = Number(r.accumulatedTradingVolume || 0);
+      return { lbl: fmtLabel(r), o, h, l, c, v };
+    }).filter((b) => isFinite(b.c) && b.c > 0);
+  }
+
+  function calcMA(bars, n) {
+    const out = new Array(bars.length).fill(null);
+    let sum = 0;
+    for (let i = 0; i < bars.length; i++) {
+      sum += bars[i].c;
+      if (i >= n) sum -= bars[i - n].c;
+      if (i >= n - 1) out[i] = sum / n;
+    }
+    return out;
+  }
+
+  function renderOhlcv(idx) {
+    if (!curData.length) return;
+    const i = idx >= 0 && idx < curData.length ? idx : curData.length - 1;
+    const b = curData[i];
+    const prev = i > 0 ? curData[i - 1].c : b.o;
+    const pct = prev > 0 ? ((b.c - prev) / prev) * 100 : 0;
+    const cls = pct > 0 ? "up" : pct < 0 ? "down" : "";
+    const s = pct > 0 ? "+" : "";
+    ohlcvEl.innerHTML =
+      `<b>${escapeHtml(b.lbl)}</b>` +
+      `<span>시 <b>${fmtPx(b.o)}</b></span>` +
+      `<span>고 <b class="up">${fmtPx(b.h)}</b></span>` +
+      `<span>저 <b class="down">${fmtPx(b.l)}</b></span>` +
+      `<span>종 <b class="${cls}">${fmtPx(b.c)} (${s}${pct.toFixed(2)}%)</b></span>` +
+      `<span>거래량 <b>${fmtVol(b.v)}</b></span>`;
+  }
+
+  function drawChart() {
+    const bars = curData;
+    const rect = wrap.getBoundingClientRect();
+    const W = Math.max(240, Math.floor(rect.width));
+    const H = Math.max(180, Math.floor(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    if (!bars.length) return;
+
+    const isLight = document.documentElement.getAttribute("data-theme") === "light";
+    const gridCol = isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.08)";
+    const textCol = isLight ? "#64748b" : "#94a3b8";
+    const crossCol = isLight ? "rgba(15,23,42,0.4)" : "rgba(255,255,255,0.45)";
+    const upCol = "#ef4444";
+    const dnCol = "#3b82f6";
+
+    const padL = 8, padR = 58, padT = 10, padB = 22;
+    const plotW = W - padL - padR;
+    const volH = Math.floor((H - padT - padB) * 0.22);
+    const priceH = (H - padT - padB) - volH - 8;
+    const volTop = padT + priceH + 8;
+
+    let minP = Infinity, maxP = -Infinity, maxV = 0;
+    for (const b of bars) {
+      if (b.l < minP) minP = b.l;
+      if (b.h > maxP) maxP = b.h;
+      if (b.v > maxV) maxV = b.v;
+    }
+    if (minP === maxP) { minP *= 0.99; maxP *= 1.01; }
+    const pPad = (maxP - minP) * 0.06;
+    minP -= pPad; maxP += pPad;
+    const xOf = (i) => padL + (bars.length === 1 ? plotW / 2 : (i + 0.5) * (plotW / bars.length));
+    const yOf = (p) => padT + priceH - ((p - minP) / (maxP - minP)) * priceH;
+
+    // grid & right price axis
+    ctx.strokeStyle = gridCol;
+    ctx.fillStyle = textCol;
+    ctx.font = "10px -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    for (let g = 0; g <= 4; g++) {
+      const p = minP + ((maxP - minP) * g) / 4;
+      const y = yOf(p);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      const label = (curStock && curStock.mkt === "kr" && !curStock.isIndex)
+        ? fmtInt(p)
+        : p.toFixed(p >= 1000 ? 0 : 2);
+      ctx.fillText(label, W - padR + 5, y);
+    }
+
+    // volume bars
+    const step = plotW / Math.max(bars.length, 1);
+    const barW = Math.max(1.2, Math.min(8, step * 0.66));
+    if (maxV > 0) {
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const x = xOf(i);
+        const h = (b.v / maxV) * volH;
+        ctx.fillStyle = b.c >= b.o ? "rgba(239,68,68,0.45)" : "rgba(59,130,246,0.45)";
+        ctx.fillRect(x - barW / 2, volTop + volH - h, barW, h);
+      }
+    }
+
+    // price plot
+    if (curType === "line") {
+      const last = bars[bars.length - 1].c;
+      const first = bars[0].c;
+      const lineCol = last >= first ? upCol : dnCol;
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + priceH);
+      grad.addColorStop(0, last >= first ? "rgba(239,68,68,0.22)" : "rgba(59,130,246,0.22)");
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.beginPath();
+      bars.forEach((b, i) => {
+        const x = xOf(i), y = yOf(b.c);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.lineTo(xOf(bars.length - 1), padT + priceH);
+      ctx.lineTo(xOf(0), padT + priceH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+    } else {
+      for (let i = 0; i < bars.length; i++) {
+        const b = bars[i];
+        const x = xOf(i);
+        const col = b.c >= b.o ? upCol : dnCol;
+        ctx.strokeStyle = col;
+        ctx.fillStyle = col;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, yOf(b.h));
+        ctx.lineTo(x, yOf(b.l));
+        ctx.stroke();
+        const yO = yOf(b.o), yC = yOf(b.c);
+        const top = Math.min(yO, yC);
+        const bh = Math.max(1.2, Math.abs(yC - yO));
+        ctx.fillRect(x - barW / 2, top, barW, bh);
+      }
+      // moving averages
+      [[5, "#f59e0b"], [20, "#10b981"], [60, "#a855f7"]].forEach(([n, col]) => {
+        if (bars.length < n) return;
+        const ma = calcMA(bars, n);
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < ma.length; i++) {
+          if (ma[i] == null) continue;
+          const x = xOf(i), y = yOf(ma[i]);
+          if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      });
+    }
+
+    // bottom x labels
+    ctx.fillStyle = textCol;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    const idxs = bars.length <= 2 ? [0] : [0, Math.floor(bars.length / 2), bars.length - 1];
+    idxs.forEach((i) => {
+      const x = Math.max(padL + 24, Math.min(W - padR - 24, xOf(i)));
+      ctx.fillText(bars[i].lbl, x, volTop + volH + 6);
+    });
+
+    // crosshair
+    if (hoverIdx >= 0 && hoverIdx < bars.length) {
+      const b = bars[hoverIdx];
+      const x = xOf(hoverIdx);
+      const y = yOf(b.c);
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = crossCol;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, volTop + volH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = b.c >= b.o ? upCol : dnCol;
+      ctx.fill();
+    }
+    renderOhlcv(hoverIdx);
+  }
+
+  async function loadChart() {
+    if (!curStock) return;
+    const seq = ++loadSeq;
+    const cacheKey = `${curStock.mkt}:${curStock.isIndex ? 1 : 0}:${curStock.code}:${curRange}`;
+    const ttl = curRange === "minute" ? 60000 : 600000;
+    const cached = chartCache[cacheKey];
+    curData = [];
+    hoverIdx = -1;
+    if (cached && (Date.now() - cached.ts) < ttl && cached.bars.length) {
+      curData = cached.bars;
+      msgEl.style.display = "none";
+      const last = curData[curData.length - 1];
+      const prev = curData.length > 1 ? curData[curData.length - 2].c : last.o;
+      const pct = prev > 0 ? ((last.c - prev) / prev) * 100 : 0;
+      priceEl.textContent = `${fmtPx(last.c)} (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`;
+      priceEl.style.color = pct > 0 ? "#ef4444" : pct < 0 ? "#3b82f6" : "var(--muted)";
+      drawChart();
+      return;
+    }
+    msgEl.style.display = "flex";
+    msgEl.textContent = "차트 불러오는 중…";
+    ohlcvEl.textContent = "불러오는 중…";
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    try {
+      const url = chartApiUrl(curStock, curRange);
+      const rawText = await fetchAny(url, null, 14000, (t) => t.indexOf("[") >= 0, "chart");
+      if (seq !== loadSeq) return;
+      const arr = jsonArrayFromText(rawText);
+      const bars = normalizeBars(arr);
+      if (!bars.length) {
+        msgEl.textContent = curRange === "minute" && curStock.mkt === "us"
+          ? "해외 종목은 네이버 무료 분봉을 제공하지 않아요 · 일(3개월) 탭을 눌러 주세요"
+          : "차트 데이터가 없어요";
+        ohlcvEl.textContent = "표시할 데이터가 없어요";
+        return;
+      }
+      chartCache[cacheKey] = { ts: Date.now(), bars };
+      curData = bars;
+      msgEl.style.display = "none";
+      const last = bars[bars.length - 1];
+      const prev = bars.length > 1 ? bars[bars.length - 2].c : last.o;
+      const pct = prev > 0 ? ((last.c - prev) / prev) * 100 : 0;
+      priceEl.textContent = `${fmtPx(last.c)} (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`;
+      priceEl.style.color = pct > 0 ? "#ef4444" : pct < 0 ? "#3b82f6" : "var(--muted)";
+      drawChart();
+    } catch (e) {
+      if (seq !== loadSeq) return;
+      msgEl.textContent = "요청이 몰려 잠시 막혔어요 · 10~20초 뒤 다시 눌러 주세요";
+      ohlcvEl.textContent = "불러오기 실패";
+    }
+  }
+
+  function handlePointer(clientX) {
+    if (!curData.length) return;
+    const rect = wrap.getBoundingClientRect();
+    const padL = 8, padR = 58;
+    const rel = (clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR);
+    const i = Math.max(0, Math.min(curData.length - 1, Math.floor(rel * curData.length)));
+    if (i !== hoverIdx) { hoverIdx = i; drawChart(); }
+  }
+
+  wrap.addEventListener("pointermove", (e) => handlePointer(e.clientX));
+  wrap.addEventListener("pointerdown", (e) => handlePointer(e.clientX));
+  wrap.addEventListener("pointerleave", () => { hoverIdx = -1; drawChart(); });
+
+  document.querySelectorAll("#chartRangeTabs [data-range]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#chartRangeTabs [data-range]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      curRange = btn.getAttribute("data-range");
+      loadChart();
+    });
+  });
+  document.querySelectorAll("#chartRangeTabs [data-ctype]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#chartRangeTabs [data-ctype]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      curType = btn.getAttribute("data-ctype");
+      drawChart();
+    });
+  });
+
+  function closeModal() {
+    backdrop.classList.remove("open");
+    loadSeq++;
+  }
+  closeBtn.addEventListener("click", closeModal);
+  backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+  window.addEventListener("resize", () => { if (backdrop.classList.contains("open")) drawChart(); });
+
+  window.openStockChartModal = function (st) {
+    curStock = st;
+    titleEl.textContent = `${st.name} 차트`;
+    priceEl.textContent = "";
+    naverLink.href = naverPageUrl(st);
+    // 미국 종목이 분봉 탭 상태면 일(3개월)로 자동 전환
+    if (st.mkt === "us" && curRange === "minute") {
+      curRange = "day3m";
+      document.querySelectorAll("#chartRangeTabs [data-range]").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-range") === "day3m");
+      });
+    }
+    backdrop.classList.add("open");
+    loadChart();
+  };
+})();
 </script>
 </body>
 </html>
