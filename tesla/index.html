@@ -914,25 +914,26 @@
             </div>
             <div class="search-results" id="searchResults"></div>
           </div>
-          <div class="stock-list" id="stockList">
-            <div class="empty">시세 불러오는 중…</div>
-          </div>
-          <div class="kr-note"><span id="krStatus">장 상태 확인 중</span><span id="krUpdated">-</span></div>
-          <div class="section-label">🌎 해외 (프리·애프터마켓)</div>
+          <div class="section-label">미국 (시총순)</div>
           <div class="stock-list" id="usList">
             <div class="empty">시세 불러오는 중…</div>
           </div>
           <div class="kr-note"><span id="usStatus">미국 장 상태 확인 중</span><span id="usUpdated">-</span></div>
+          <div class="section-label">코스피 (시총순)</div>
+          <div class="stock-list" id="stockList">
+            <div class="empty">시세 불러오는 중…</div>
+          </div>
+          <div id="kosdaqWrap" style="display:none">
+            <div class="section-label">코스닥 (시총순)</div>
+            <div class="stock-list" id="kosdaqList"></div>
+          </div>
+          <div class="kr-note"><span id="krStatus">장 상태 확인 중</span><span id="krUpdated">-</span></div>
         </div>
       </section>
 
       <section class="panel">
         <div class="panel-head" id="newsHead">
-          <div style="display:flex;align-items:center;gap:4px">
-            <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티<span class="feed-dot"></span></button>
-            <button type="button" class="cal-nav-btn feed-btn" data-feed="FastStockNewsUSA">급등일보<span class="feed-dot"></span></button>
-            <button type="button" class="cal-nav-btn feed-btn" data-feed="mootda">묻따방<span class="feed-dot"></span></button>
-          </div>
+          <h2 class="panel-title">커뮤니티</h2>
           <div class="head-actions">
             <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
             <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
@@ -2827,51 +2828,83 @@ let krHasData = false, usHasData = false;
 let lastKrAt = null, lastUsAt = null;
 let krFetching = false, usFetching = false;
 
+function marketCapOf(d) {
+  if (!d) return 0;
+  const raw = d.marketValueFullRaw != null ? d.marketValueFullRaw : d.marketValueKrwRaw;
+  const v = Number(String(raw || "").replace(/,/g, ""));
+  return isFinite(v) && v > 0 ? v : 0;
+}
+
+function renderKrRow(it) {
+  const d = krQuotes[it.code] || krQuotes[it.reutersCode];
+  const name = (d && d.stockName) || it.name || it.code;
+  const del = isEditing ? `<button type="button" class="del-btn" data-del="${escapeHtml(it.reutersCode || it.code)}">삭제</button>` : "";
+  if (!d) {
+    return `<div class="stock-row"><div class="stock-left"><div class="stock-name-line">` +
+      `<span class="stock-name">${escapeHtml(name)}</span></div>` +
+      `<div class="stock-sub">시세 없음</div></div>` +
+      `<div class="stock-right"><div class="stock-ratio flat">-</div><div class="stock-price">-</div></div>${del}</div>`;
+  }
+  const price = num(d.closePrice);
+  const chg = num(d.compareToPreviousClosePrice);
+  const rate = num(d.fluctuationsRatio);
+  const rf = (d.compareToPreviousPrice || {}).code || "";
+  const signedChg = (rf === "4" || rf === "5") && chg > 0 ? -chg : chg;
+  const signedRate = (rf === "4" || rf === "5") && rate > 0 ? -rate : rate;
+  const prev = (isFinite(price) && isFinite(signedChg)) ? price - signedChg : NaN;
+  const cls = clsOf(signedRate);
+  const ms = d.marketStatus || "";
+  const badge = ms === "OPEN" ? "장중" : ms === "CLOSE" ? "장마감" : "휴장";
+  return `<div class="stock-row">` +
+    `<div class="stock-left">` +
+      `<div class="stock-name-line"><span class="stock-name">${escapeHtml(name)}</span>` +
+      `<span class="sess-badge">${badge}</span></div>` +
+      `<div class="stock-sub">전일 ${fmtInt(prev)} · ${isFinite(signedChg) ? signOf(signedChg) + fmtInt(Math.abs(signedChg)) : "-"}</div>` +
+    `</div>` +
+    `<div class="stock-right">` +
+      `<div class="stock-ratio ${cls}">${isFinite(signedRate) ? signOf(signedRate) + Math.abs(signedRate).toFixed(2) + "%" : "-"}</div>` +
+      `<div class="stock-price">${fmtInt(price)}원</div>` +
+    `</div>${del}</div>`;
+}
+
 function renderStockRows() {
   const krBox = document.getElementById("stockList");
+  const kqWrap = document.getElementById("kosdaqWrap");
+  const kqBox = document.getElementById("kosdaqList");
   const usBox = document.getElementById("usList");
   updateWatchCount();
 
-  /* ---- 국내 ---- */
+  /* ---- 국내 (코스피 / 코스닥 시총순) ---- */
   const krs = krItems();
-  if (!krs.length) {
-    krBox.innerHTML = '<div class="empty">국내 종목이 없어요</div>';
+  const kospi = [];
+  const kosdaq = [];
+  krs.forEach((it) => {
+    const d = krQuotes[it.code] || krQuotes[it.reutersCode];
+    const exCode = d && d.stockExchangeType ? String(d.stockExchangeType.code || "") : "";
+    if (exCode === "KQ") kosdaq.push(it);
+    else kospi.push(it);
+  });
+  const byKrMcap = (a, b) => marketCapOf(krQuotes[b.code] || krQuotes[b.reutersCode]) - marketCapOf(krQuotes[a.code] || krQuotes[a.reutersCode]);
+  kospi.sort(byKrMcap);
+  kosdaq.sort(byKrMcap);
+
+  if (!kospi.length) {
+    krBox.innerHTML = '<div class="empty">코스피 종목이 없어요</div>';
   } else {
-    krBox.innerHTML = krs.map((it) => {
-      const d = krQuotes[it.code] || krQuotes[it.reutersCode];
-      const name = (d && d.stockName) || it.name || it.code;
-      const del = isEditing ? `<button type="button" class="del-btn" data-del="${escapeHtml(it.reutersCode || it.code)}">삭제</button>` : "";
-      if (!d) {
-        return `<div class="stock-row"><div class="stock-left"><div class="stock-name-line">` +
-          `<span class="stock-name">${escapeHtml(name)}</span></div>` +
-          `<div class="stock-sub">시세 없음</div></div>` +
-          `<div class="stock-right"><div class="stock-ratio flat">-</div><div class="stock-price">-</div></div>${del}</div>`;
-      }
-      const price = num(d.closePrice);
-      const chg = num(d.compareToPreviousClosePrice);
-      const rate = num(d.fluctuationsRatio);
-      const rf = (d.compareToPreviousPrice || {}).code || "";
-      const signedChg = (rf === "4" || rf === "5") && chg > 0 ? -chg : chg;
-      const signedRate = (rf === "4" || rf === "5") && rate > 0 ? -rate : rate;
-      const prev = (isFinite(price) && isFinite(signedChg)) ? price - signedChg : NaN;
-      const cls = clsOf(signedRate);
-      const ms = d.marketStatus || "";
-      const badge = ms === "OPEN" ? "장중" : ms === "CLOSE" ? "장마감" : "휴장";
-      return `<div class="stock-row">` +
-        `<div class="stock-left">` +
-          `<div class="stock-name-line"><span class="stock-name">${escapeHtml(name)}</span>` +
-          `<span class="sess-badge">${badge}</span></div>` +
-          `<div class="stock-sub">전일 ${fmtInt(prev)} · ${isFinite(signedChg) ? signOf(signedChg) + fmtInt(Math.abs(signedChg)) : "-"}</div>` +
-        `</div>` +
-        `<div class="stock-right">` +
-          `<div class="stock-ratio ${cls}">${isFinite(signedRate) ? signOf(signedRate) + Math.abs(signedRate).toFixed(2) + "%" : "-"}</div>` +
-          `<div class="stock-price">${fmtInt(price)}원</div>` +
-        `</div>${del}</div>`;
-    }).join("");
+    krBox.innerHTML = kospi.map(renderKrRow).join("");
+  }
+  if (kqWrap && kqBox) {
+    if (kosdaq.length) {
+      kqWrap.style.display = "";
+      kqBox.innerHTML = kosdaq.map(renderKrRow).join("");
+    } else {
+      kqWrap.style.display = "none";
+      kqBox.innerHTML = "";
+    }
   }
 
-  /* ---- 해외 ---- */
-  const uss = usItems();
+  /* ---- 미국 (시총순) ---- */
+  const uss = usItems().slice().sort((a, b) => marketCapOf(usQuotes[usCode(b)] || usQuotes[b.reutersCode]) - marketCapOf(usQuotes[usCode(a)] || usQuotes[a.reutersCode]));
   if (!uss.length) {
     usBox.innerHTML = '<div class="empty">해외 종목이 없어요</div>';
   } else {
@@ -3177,53 +3210,22 @@ async function refreshFx() {
   } catch (e) { /* 이전 값 유지 */ }
 }
 
-/* ================= 커뮤니티 & 텔레그램 채널 ================= */
+/* ================= 커뮤니티 ================= */
 const AAGAG_LIST = "https://aagag.com/mirror";
-const TG_CHANNELS = {
-  FastStockNewsUSA: "https://t.me/s/FastStockNewsUSA",
-  mootda: "https://t.me/s/mootda"
-};
-let feedSource = "aagag";
-try {
-  const savedFeed = localStorage.getItem("tesla_feed_source");
-  if (savedFeed === "aagag" || TG_CHANNELS[savedFeed]) feedSource = savedFeed;
-} catch (_) {}
-const feedCache = { aagag: [], FastStockNewsUSA: [], mootda: [] };
+const TG_CHANNELS = {};
+const feedSource = "aagag";
+try { localStorage.removeItem("tesla_feed_source"); } catch (_) {}
+const feedCache = { aagag: [] };
 let feedSeen = {};
 try { feedSeen = JSON.parse(localStorage.getItem("tesla_feed_seen_v1") || "{}") || {}; } catch (_) { feedSeen = {}; }
-const feedHasNew = { aagag: false, FastStockNewsUSA: false, mootda: false };
+const feedHasNew = { aagag: false };
 let issuesFetching = false;
 
 function saveFeedSeen() {
   try { localStorage.setItem("tesla_feed_seen_v1", JSON.stringify(feedSeen)); } catch (_) {}
 }
 
-function syncFeedBtns() {
-  document.querySelectorAll("[data-feed]").forEach((b) => {
-    const k = b.dataset.feed;
-    b.classList.toggle("active", k === feedSource);
-    b.classList.toggle("has-new", !!feedHasNew[k]);
-  });
-}
-
-document.querySelectorAll("[data-feed]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const next = btn.dataset.feed;
-    if (!next || next === feedSource) return;
-    feedSource = next;
-    feedHasNew[next] = false;
-    const list = feedCache[next] || [];
-    if (list.length && list[0].idx) {
-      feedSeen[next] = String(list[0].idx);
-      saveFeedSeen();
-    }
-    try { localStorage.setItem("tesla_feed_source", next); } catch (_) {}
-    syncFeedBtns();
-    renderIssues();
-    refreshIssues(true);
-  });
-});
-syncFeedBtns();
+function syncFeedBtns() {}
 
 function formatTgTime(iso) {
   if (!iso) return "";
@@ -3609,15 +3611,6 @@ async function refreshIssues(force) {
     issuesFetching = false;
     if (feedSource === src) renderIssues();
   }
-  const others = ["aagag", "FastStockNewsUSA", "mootda"].filter((k) => k !== src);
-  Promise.allSettled(
-    others.map(async (k) => {
-      try {
-        const l = await fetchOneFeed(k);
-        updateFeedWithList(k, l);
-      } catch (_) {}
-    })
-  );
 }
 
 /* ================= 게시글 본문 ================= */
