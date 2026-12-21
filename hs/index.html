@@ -961,7 +961,7 @@
   async function renderToday() {
     const el = document.getElementById("viewToday");
     const todaySched = renderScheduleBlock(todayObj.getDay(), TODAY_YMD, `🗓 ${fmtDateLabel(TODAY_YMD)} 시간표`, true, true, "all");
-    el.innerHTML = renderVocabCard() + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>` + renderStepsCard("") + renderMissionCard() + todaySched;
+    el.innerHTML = todaySched + renderVocabCard() + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>` + renderStepsCard("") + renderMissionCard();
     bindVocabCard();
     bindStepsCard("");
     bindMissionCard();
@@ -970,7 +970,7 @@
     const map = await loadMonth(y, m);
     const todayMeal = map[TODAY_YMD];
     if (todayMeal) {
-      el.innerHTML = renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderStepsCard(todayMeal.cal) + renderMissionCard() + todaySched;
+      el.innerHTML = todaySched + renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderStepsCard(todayMeal.cal) + renderMissionCard();
       bindVocabCard();
       bindStepsCard(todayMeal.cal);
       bindMissionCard();
@@ -987,12 +987,12 @@
     const isWeekend = todayObj.getDay() === 0 || todayObj.getDay() === 6;
     const msg = isWeekend ? "주말이라 오늘은 급식이 없어요." : "오늘은 등록된 급식이 없어요 (방학·휴일).";
     el.innerHTML =
+      todaySched +
       renderVocabCard() +
       `<div class="card"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}</div></div>` +
       (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "") +
       renderStepsCard("") +
-      renderMissionCard() +
-      todaySched;
+      renderMissionCard();
     bindVocabCard();
     bindStepsCard("");
     bindMissionCard();
