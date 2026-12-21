@@ -826,7 +826,7 @@
     const map = await loadMonth(y, m);
     const todayMeal = map[TODAY_YMD];
     if (todayMeal) {
-      el.innerHTML = renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderVocabCard() + renderStepsCard(todayMeal.cal) + todaySched;
+      el.innerHTML = renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderStepsCard(todayMeal.cal) + todaySched;
       bindVocabCard();
       bindStepsCard(todayMeal.cal);
       return;
@@ -843,10 +843,10 @@
     const msg = isWeekend ? "주말이라 오늘은 급식이 없어요." : "오늘은 등록된 급식이 없어요 (방학·휴일).";
     el.innerHTML =
       renderVocabCard() +
-      renderStepsCard("") +
-      todaySched +
       `<div class="card"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}</div></div>` +
-      (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "");
+      (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "") +
+      renderStepsCard("") +
+      todaySched;
     bindVocabCard();
     bindStepsCard("");
   }
