@@ -4989,9 +4989,9 @@ if (refreshFeedBtn) {
   });
 }
 
-setInterval(() => { if (watchOpen) refreshQuotes(); }, 10000);
-setInterval(refreshFx, 60000);
-setInterval(refreshIssues, 60000);
+setInterval(() => { if (!document.hidden && watchOpen && stockTab === "watch") refreshQuotes(); }, 30000);
+setInterval(() => { if (!document.hidden) refreshFx(); }, 120000);
+setInterval(() => { if (!document.hidden) refreshIssues(); }, 180000);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   renderClock();
@@ -5019,6 +5019,7 @@ document.addEventListener("visibilitychange", () => {
   let curData = [];
   let hoverIdx = -1;
   let loadSeq = 0;
+  const chartCache = {}; // key -> { ts, bars }
 
   function pad2(n) { return String(n).padStart(2, "0"); }
   function ymdhm(d, end) {
@@ -5289,8 +5290,22 @@ document.addEventListener("visibilitychange", () => {
   async function loadChart() {
     if (!curStock) return;
     const seq = ++loadSeq;
+    const cacheKey = `${curStock.mkt}:${curStock.isIndex ? 1 : 0}:${curStock.code}:${curRange}`;
+    const ttl = curRange === "minute" ? 60000 : 600000;
+    const cached = chartCache[cacheKey];
     curData = [];
     hoverIdx = -1;
+    if (cached && (Date.now() - cached.ts) < ttl && cached.bars.length) {
+      curData = cached.bars;
+      msgEl.style.display = "none";
+      const last = curData[curData.length - 1];
+      const prev = curData.length > 1 ? curData[curData.length - 2].c : last.o;
+      const pct = prev > 0 ? ((last.c - prev) / prev) * 100 : 0;
+      priceEl.textContent = `${fmtPx(last.c)} (${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)`;
+      priceEl.style.color = pct > 0 ? "#ef4444" : pct < 0 ? "#3b82f6" : "var(--muted)";
+      drawChart();
+      return;
+    }
     msgEl.style.display = "flex";
     msgEl.textContent = "차트 불러오는 중…";
     ohlcvEl.textContent = "불러오는 중…";
@@ -5310,6 +5325,7 @@ document.addEventListener("visibilitychange", () => {
         ohlcvEl.textContent = "표시할 데이터가 없어요";
         return;
       }
+      chartCache[cacheKey] = { ts: Date.now(), bars };
       curData = bars;
       msgEl.style.display = "none";
       const last = bars[bars.length - 1];
@@ -5320,7 +5336,7 @@ document.addEventListener("visibilitychange", () => {
       drawChart();
     } catch (e) {
       if (seq !== loadSeq) return;
-      msgEl.textContent = "차트를 불러오지 못했어요 · 잠시 후 다시 눌러 주세요";
+      msgEl.textContent = "요청이 몰려 잠시 막혔어요 · 10~20초 뒤 다시 눌러 주세요";
       ohlcvEl.textContent = "불러오기 실패";
     }
   }
