@@ -446,7 +446,7 @@
   <header>
     <div class="title-wrap">
       <h1>현서의 하루</h1>
-      <div class="subtitle">상일초 급식 · 현서·현균 시간표</div>
+      <div class="subtitle">고일초 급식 · 현서·현균 시간표</div>
     </div>
     <button type="button" class="icon-btn" id="refreshBtn">↻ 새로고침</button>
   </header>
@@ -479,7 +479,7 @@
   </div>
 
   <footer>
-    급식 출처: 나이스(NEIS) 서울상일초등학교 · 시간표: 주간 기준<br>
+    급식 출처: 나이스(NEIS) 서울고일초등학교 · 시간표: 주간 기준<br>
     학교·학원 사정에 따라 실제 일정과 메뉴가 달라질 수 있어요.
   </footer>
 </div>
@@ -500,7 +500,7 @@
 <script>
 (() => {
   const ATPT = "B10";
-  const SCHOOL = "7130131"; // 서울상일초등학교
+  const SCHOOL = "7130114"; // 서울고일초등학교
   const ALLERGY_MAP = {
     1: "난류", 2: "우유", 3: "메밀", 4: "땅콩", 5: "대두",
     6: "밀", 7: "고등어", 8: "게", 9: "새우", 10: "돼지고기",
@@ -1240,7 +1240,7 @@
     const sEl = document.getElementById("nmSub");
     const bEl = document.getElementById("nmBody");
     tEl.textContent = "🍱 이번 주 급식표";
-    sEl.textContent = "서울상일초등학교 · 나이스 실시간";
+    sEl.textContent = "서울고일초등학교 · 나이스 실시간";
     bEl.innerHTML = `<div class="empty">이번 주 급식 불러오는 중…</div>`;
     modal.classList.remove("hidden");
 
