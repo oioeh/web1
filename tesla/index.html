@@ -2887,17 +2887,27 @@ function renderStockRows() {
       }
       const over = d.overMarketPriceInfo || {};
       const overPrice = num(over.overPrice);
-      const overRatio = num(over.fluctuationsRatio);
+      const overRatioRaw = num(over.fluctuationsRatio);
+      const overRf = (over.compareToPreviousPrice || {}).code || "";
+      const overRatio = (overRf === "4" || overRf === "5") && overRatioRaw > 0 ? -overRatioRaw : overRatioRaw;
       const overOpen = over.overMarketStatus === "OPEN" && overPrice > 0;
       const showOver = overPrice > 0 && (overOpen || d.marketStatus !== "OPEN");
       const regPrice = num(d.closePrice);
-      const regRatio = num(d.fluctuationsRatio);
+      const regChgRaw = num(d.compareToPreviousClosePrice);
+      const regRatioRaw = num(d.fluctuationsRatio);
+      const regRf = (d.compareToPreviousPrice || {}).code || "";
+      const regChg = (regRf === "4" || regRf === "5") && regChgRaw > 0 ? -regChgRaw : regChgRaw;
+      const regRatio = (regRf === "4" || regRf === "5") && regRatioRaw > 0 ? -regRatioRaw : regRatioRaw;
+      const prevClose = (isFinite(regPrice) && isFinite(regChg)) ? regPrice - regChg : NaN;
+      const overVsPrev = (prevClose > 0 && overPrice > 0) ? ((overPrice - prevClose) / prevClose) * 100 : overRatio;
       const activePrice = showOver ? overPrice : regPrice;
-      const activeRatio = showOver ? overRatio : regRatio;
+      const activeRatio = showOver ? overVsPrev : regRatio;
       const cls = clsOf(activeRatio);
+      const sessShort = overLabel(d).replace("마켓", "");
       let sub;
       if (showOver) {
-        sub = `정규 $${regPrice.toFixed(2)} (${signOf(regRatio)}${Math.abs(regRatio || 0).toFixed(2)}%)`;
+        const overPart = isFinite(overRatio) ? `${sessShort} ${signOf(overRatio)}${Math.abs(overRatio).toFixed(2)}%` : sessShort;
+        sub = `${overPart} · 정규 $${regPrice.toFixed(2)}`;
       } else if (overPrice > 0) {
         sub = `${overLabel(d)} $${overPrice.toFixed(2)} (${signOf(overRatio)}${Math.abs(overRatio || 0).toFixed(2)}%)`;
       } else {
