@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="현균이의 하루">
+<meta name="theme-color" content="#fff9f0">
+<title>현균이의 하루</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root {
+    --bg: #fff9f0;
+    --card: #ffffff;
+    --card-2: #f6efe3;
+    --text: #2a241d;
+    --muted: #7b6f60;
+    --border: #ede3d3;
+    --accent: #e06a2b;
+    --accent-soft: #ffede0;
+    --mint: #169873;
+    --mint-soft: #e3f7f0;
+    --sky: #2c7be5;
+    --sky-soft: #e8f1ff;
+    --gold: #c98600;
+    --gold-soft: #fff5d6;
+    --story-size: 18px;
+  }
+  [data-theme="dark"] {
+    --bg: #171512;
+    --card: #221f1a;
+    --card-2: #2c2822;
+    --text: #f3ede4;
+    --muted: #b0a392;
+    --border: #3a342c;
+    --accent: #ff9a5c;
+    --accent-soft: #3a261b;
+    --mint: #53d3ab;
+    --mint-soft: #1a332b;
+    --sky: #78b2ff;
+    --sky-soft: #1c2c42;
+    --gold: #ffd166;
+    --gold-soft: #3a3017;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; max-width: 100%; overflow-x: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    letter-spacing: -0.015em;
+  }
+  .wrap {
+    max-width: 560px; margin: 0 auto;
+    padding: 14px max(14px, env(safe-area-inset-left)) calc(74px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-right));
+  }
+  header {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px;
+  }
+  h1 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.25; }
+  .sub { margin-top: 3px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .stamp-pill {
+    flex: none;
+    background: var(--gold-soft); color: var(--gold);
+    border: 1px solid rgba(201,134,0,0.22);
+    border-radius: 999px; padding: 6px 11px;
+    font-size: 12.5px; font-weight: 800;
+  }
+
+  /* Hero today story */
+  .hero {
+    background: linear-gradient(135deg, var(--accent-soft), var(--gold-soft));
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 16px;
+    margin-bottom: 12px; cursor: pointer;
+    box-shadow: 0 3px 12px rgba(42,36,29,0.05);
+  }
+  .hero-badge {
+    display: inline-block; font-size: 11px; font-weight: 800;
+    color: var(--accent); background: var(--card);
+    padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;
+  }
+  .hero-row { display: flex; align-items: center; gap: 12px; }
+  .hero-emoji {
+    flex: none; width: 58px; height: 58px; border-radius: 16px;
+    background: var(--card); display: flex; align-items: center; justify-content: center;
+    font-size: 32px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+  }
+  .hero-title { font-size: 19px; font-weight: 800; line-height: 1.25; }
+  .hero-desc { margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .hero-cta {
+    margin-top: 12px; width: 100%; border: none; border-radius: 12px;
+    background: var(--accent); color: #fff; padding: 10px 14px;
+    font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+
+  /* Category chips */
+  .cats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+    background: var(--card-2); padding: 4px; border-radius: 13px; margin-bottom: 12px;
+  }
+  .cat-btn {
+    border: none; background: transparent; color: var(--muted);
+    padding: 9px 4px; border-radius: 10px;
+    font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    white-space: nowrap;
+  }
+  .cat-btn.active {
+    background: var(--card); color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* Story grid */
+  .list { display: flex; flex-direction: column; gap: 9px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 13px;
+    display: flex; align-items: center; gap: 12px;
+    cursor: pointer; transition: transform .08s ease;
+  }
+  .card:active { transform: scale(0.985); }
+  .c-emoji {
+    flex: none; width: 48px; height: 48px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center; font-size: 26px;
+    background: var(--card-2);
+  }
+  .c-emoji.folk { background: var(--accent-soft); }
+  .c-emoji.fun { background: var(--sky-soft); }
+  .c-emoji.wise { background: var(--mint-soft); }
+  .c-main { flex: 1; min-width: 0; }
+  .c-top { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+  .c-tag {
+    font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: var(--card-2); color: var(--muted);
+  }
+  .c-tag.folk { background: var(--accent-soft); color: var(--accent); }
+  .c-tag.fun { background: var(--sky-soft); color: var(--sky); }
+  .c-tag.wise { background: var(--mint-soft); color: var(--mint); }
+  .c-min { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .c-title { font-size: 15.5px; font-weight: 800; line-height: 1.3; }
+  .c-desc {
+    font-size: 12.5px; color: var(--muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .c-star { flex: none; font-size: 19px; opacity: 0.25; }
+  .c-star.done { opacity: 1; }
+
+  /* Full-screen reader modal */
+  .modal {
+    position: fixed; inset: 0; z-index: 900;
+    background: rgba(20,16,12,0.52);
+    display: flex; align-items: flex-end; justify-content: center;
+  }
+  .modal.hidden { display: none; }
+  .sheet {
+    width: 100%; max-width: 560px; max-height: 92dvh;
+    background: var(--bg); color: var(--text);
+    border-radius: 22px 22px 0 0;
+    display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 -8px 30px rgba(0,0,0,0.22);
+  }
+  .sheet-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 16px 12px; border-bottom: 1px solid var(--border);
+    background: var(--card);
+  }
+  .sheet-title { font-size: 17px; font-weight: 800; line-height: 1.25; }
+  .sheet-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .close-btn {
+    flex: none; border: 1px solid var(--border); background: var(--card-2);
+    color: var(--text); border-radius: 999px; padding: 7px 13px;
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .toolbar {
+    display: flex; gap: 7px; padding: 10px 16px;
+    background: var(--card); border-bottom: 1px solid var(--border);
+  }
+  .tool-btn {
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    border-radius: 11px; padding: 8px 12px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+  .tool-btn.primary {
+    background: var(--accent); color: #fff; border-color: var(--accent); flex: 1;
+  }
+  .sheet-body {
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 18px 18px 24px;
+  }
+  .story-hero-icon { font-size: 46px; text-align: center; margin-bottom: 10px; }
+  .story-text p {
+    margin: 0 0 15px; font-size: var(--story-size); line-height: 1.85;
+    font-weight: 500; word-break: keep-all;
+  }
+  .moral-box {
+    margin-top: 18px; padding: 14px 15px; border-radius: 16px;
+    background: var(--mint-soft); border: 1px solid rgba(22,152,115,0.2);
+  }
+  .moral-label { font-size: 12px; font-weight: 800; color: var(--mint); margin-bottom: 4px; }
+  .moral-txt { font-size: 15px; font-weight: 700; line-height: 1.55; }
+  .q-txt { font-size: 13.5px; color: var(--muted); margin-top: 7px; font-weight: 600; line-height: 1.5; }
+  .done-btn {
+    margin-top: 16px; width: 100%; border: none; border-radius: 14px;
+    background: var(--mint); color: #fff; padding: 13px 16px;
+    font-size: 15.5px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .done-btn.already { background: var(--gold-soft); color: var(--gold); }
+  .sheet-foot {
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--card); border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 8px;
+  }
+  .nav-btn {
+    flex: 1; border: 1px solid var(--border); background: var(--card-2);
+    color: var(--text); border-radius: 11px; padding: 10px;
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .nav-btn:disabled { opacity: 0.35; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>현균이의 하루</h1>
+      <div class="sub">7살 현균이를 위한 오늘의 동화책</div>
+    </div>
+    <div class="stamp-pill" id="stampPill">⭐ 0 / 12</div>
+  </header>
+
+  <div class="hero" id="heroCard"></div>
+
+  <div class="cats" role="tablist">
+    <button type="button" class="cat-btn active" data-cat="all">전체</button>
+    <button type="button" class="cat-btn" data-cat="folk">전래동화</button>
+    <button type="button" class="cat-btn" data-cat="fun">재밌는 글</button>
+    <button type="button" class="cat-btn" data-cat="wise">지혜 이야기</button>
+  </div>
+
+  <div class="list" id="storyList"></div>
+</div>
+
+<!-- Reader Popup -->
+<div class="modal hidden" id="readerModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="rmTitle"></div>
+        <div class="sheet-sub" id="rmSub"></div>
+      </div>
+      <button type="button" class="close-btn" id="rmClose">닫기</button>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="tool-btn primary" id="speakBtn">🔊 읽어주기</button>
+      <button type="button" class="tool-btn" id="sizeBtn">글자 크게</button>
+    </div>
+    <div class="sheet-body" id="rmBody"></div>
+    <div class="sheet-foot">
+      <button type="button" class="nav-btn" id="prevBtn">← 이전 글</button>
+      <button type="button" class="nav-btn" id="nextBtn">다음 글 →</button>
+    </div>
+  </div>
+</div>
+
+<script src="/theme.js?v=day1"></script>
+<script>
+(() => {
+  const STORIES = [
+    {
+      id: "gold-axe",
+      cat: "folk",
+      emoji: "🪓",
+      min: 2,
+      title: "금도끼 은도끼",
+      desc: "연못에 도끼를 빠뜨린 정직한 나무꾼 이야기",
+      body: [
+        "옛날 옛적, 마음씨 착한 나무꾼이 연못가에서 열심히 나무를 베고 있었어요.",
+        "그런데 어이쿠! 미끄덩하면서 쇠도끼가 깊은 연못 속으로 풍덩 빠져 버렸지 뭐예요.",
+        "나무꾼이 훌쩍훌쩍 울고 있을 때, 물이 반짝이며 산신령님이 나타났어요.",
+        "산신령님은 번쩍이는 금도끼를 들고 물었어요. “이것이 네 도끼냐?”",
+        "나무꾼은 고개를 저으며 말했어요. “아니에요, 제 도끼는 낡은 쇠도끼예요.”",
+        "산신령님은 이번에는 은도끼를 들고 물었지만, 나무꾼은 또 “아니에요.”라고 솔직하게 답했어요.",
+        "마지막으로 낡은 쇠도끼가 나오자 나무꾼은 환하게 웃었어요. “맞아요! 바로 제 도끼예요!”",
+        "산신령님은 나무꾼의 정직한 마음에 감동해서, 금도끼와 은도끼, 쇠도끼를 모두 선물로 주었답니다."
+      ],
+      moral: "거짓말하지 않고 정직하게 말하면 더 큰 믿음과 복이 찾아와요.",
+      question: "현균이라면 금도끼를 봤을 때 어떻게 말했을까요?"
+    },
+    {
+      id: "heungbu-nolbu",
+      cat: "folk",
+      emoji: "🐦",
+      min: 2,
+      title: "흥부와 놀부",
+      desc: "다친 제비를 도와준 흥부가 받은 선물",
+      body: [
+        "옛날에 마음씨 착한 동생 흥부와 욕심꾸러기 형 놀부가 살았어요.",
+        "어느 날, 지붕 밑에 살던 아기 제비가 떨어져 다리를 다치고 말았어요.",
+        "흥부는 정성껏 약을 발라 주고, 다리가 나을 때까지 따뜻하게 돌봐 주었어요.",
+        "이듬해 봄, 다시 찾아온 제비가 흥부 마당에 박씨 하나를 툭 떨어뜨렸어요.",
+        "무럭무럭 자란 박을 톱으로 쓰윽쓰윽 타자, 안에서는 금은보화와 맛있는 음식이 와르르 쏟아져 나왔어요!",
+        "이 소식을 들은 욕심쟁이 놀부는 제비 다리를 일부러 부러뜨리고 박씨를 얻었어요.",
+        "하지만 놀부가 박을 타자, 도깨비들이 우르르 나와 놀부를 혼내 주었답니다."
+      ],
+      moral: "작은 동물과 친구를 아끼는 착한 마음이 진짜 보물이에요.",
+      question: "다친 제비를 보았을 때 흥부처럼 도와주고 싶은 일이 있나요?"
+    },
+    {
+      id: "hare-tortoise",
+      cat: "wise",
+      emoji: "🐢",
+      min: 2,
+      title: "토끼와 거북이",
+      desc: "꾸준히 한 걸음씩 간 거북이의 멋진 승리",
+      body: [
+        "숲속 달리기 대결에서 빠른 토끼와 느린 거북이가 만났어요.",
+        "“출발!” 소리가 나자 토끼는 깡충깡충 순식간에 저 멀리 달려갔어요.",
+        "뒤를 돌아보니 거북이가 아직도 엉금엉금 아주 멀리 있었어요.",
+        "토끼는 웃으며 나무 아래에서 “조금만 자고 가도 되겠지?” 하고 낮잠에 빠졌어요.",
+        "그 사이 거북이는 땀을 닦으며 쉬지 않고 한 걸음, 또 한 걸음 앞으로 나아갔어요.",
+        "토끼가 깜짝 놀라 깨어났을 때는, 거북이가 이미 결승선 테이프를 통과한 뒤였답니다!"
+      ],
+      moral: "조금 느려도 포기하지 않고 끝까지 해내면 멋진 결과를 얻어요.",
+      question: "현균이도 어렵지만 끝까지 해보고 싶은 일이 있나요?"
+    },
+    {
+      id: "space-rabbit",
+      cat: "fun",
+      emoji: "🚀",
+      min: 2,
+      title: "우주 토끼의 떡볶이 탐험",
+      desc: "달나라 토끼가 지구로 간식을 찾으러 온 날",
+      body: [
+        "달나라에 사는 아기 토끼 뭉치는 맨날 절구로 떡만 찧다가 심심해졌어요.",
+        "어느 밤 망원경으로 지구를 보는데, 빨갛고 말랑말랑한 간식이 반짝이는 거예요!",
+        "“우와, 저건 뭐지? 꼭 먹어 보고 싶어!” 뭉치는 당근 로켓을 타고 슝 날아왔어요.",
+        "지구에 착륙해 보니 강동구 골목에서 고소한 냄새가 솔솔 났어요.",
+        "착한 어린이가 나눠 준 떡볶이를 한 입 먹은 뭉치는 눈이 동그래졌어요.",
+        "“음~ 달콤하고 매콤해! 달나라 친구들한테도 꼭 알려 줘야지!”",
+        "그날 밤부터 달나라에는 떡볶이 파티가 열렸고, 별들이 모두 반짝반짝 춤을 추었대요."
+      ],
+      moral: "새로운 것에 용기 내어 도전하면 신나는 경험이 생겨요.",
+      question: "현균이가 우주 토끼에게 추천해 주고 싶은 간식은 무엇인가요?"
+    },
+    {
+      id: "hokburi",
+      cat: "folk",
+      emoji: "🎵",
+      min: 2,
+      title: "혹부리 영감",
+      desc: "노래 잘하는 착한 할아버지와 도깨비들",
+      body: [
+        "산골 마을에 커다란 혹이 달린 착한 할아버지가 살았어요. 할아버지는 노래를 아주 잘 불렀어요.",
+        "어느 날 나무를 하러 갔다가 밤이 되어 빈집에서 쉬게 되었는데, 도깨비들이 우르르 나타났어요.",
+        "무서웠지만 할아버지는 마음을 가다듬고 멋진 노래를 불렀어요.",
+        "도깨비들은 감탄하며 물었어요. “그 멋진 목소리는 어디서 나오나요?”",
+        "할아버지가 장난스레 “이 혹에서 나와요.”라고 하자, 도깨비들은 금은보화를 주고 혹을 떼어 갔어요!",
+        "소식을 들은 욕심쟁이 할아버지는 따라 하다가 거짓말이 들통나, 도리어 혹을 하나 더 붙이고 돌아왔답니다."
+      ],
+      moral: "남을 부러워해 억지로 따라 하면 좋은 일이 생기지 않아요.",
+      question: "현균이가 도깨비들 앞에서 부르고 싶은 노래는 무엇인가요?"
+    },
+    {
+      id: "missing-sock",
+      cat: "fun",
+      emoji: "🧦",
+      min: 2,
+      title: "왼쪽 양말이 사라진 날",
+      desc: "세탁기 속 비밀 문 너머의 양말 왕국",
+      body: [
+        "아침마다 양말 한 짝만 쏙 사라져 버리는 미스터리한 날이 있었어요.",
+        "7살 민수가 세탁기 안을 살짝 들여다보니, 반짝이는 작은 미끄럼틀이 숨겨져 있지 뭐예요!",
+        "“어? 저기 내 공룡 양말이잖아!”",
+        "미끄럼틀 아래에는 짝을 잃은 양말들이 모여 사는 폭신폭신한 양말 왕국이 있었어요.",
+        "공룡 양말이 쑥스럽게 웃으며 말했어요. “어젯밤에 구름 놀이터에 다녀오느라 조금 늦었어!”",
+        "민수는 공룡 양말과 하이파이브를 하고 다시 짝을 맞춰 신었어요. 그날 하루 종일 발걸음이 통통 날아갈 것 같았답니다."
+      ],
+      moral: "물건을 소중히 챙기면 내 물건도 나를 기분 좋게 도와줘요.",
+      question: "현균이 방에서 자주 숨바꼭질하는 물건은 무엇인가요?"
+    },
+    {
+      id: "sun-and-moon",
+      cat: "folk",
+      emoji: "🌞",
+      min: 2,
+      title: "해님 달님",
+      desc: "지혜로운 오누이가 하늘의 해와 달이 된 이야기",
+      body: [
+        "옛날 깊은 산골에 엄마와 착한 오누이가 살았어요.",
+        "엄마가 장에 다녀오는 길에 무서운 호랑이를 만나고, 호랑이는 엄마인 척 오누이 집에 왔어요.",
+        "오누이는 목소리와 손을 보고 호랑이인 걸 알아채고 얼른 뒷마당 높은 나무로 올라갔어요.",
+        "호랑이가 나무를 타고 쫓아오자, 오누이는 하늘을 보며 간절히 빌었어요.",
+        "“하늘님, 우리를 살려 주세요! 튼튼한 동아줄을 내려 주세요!”",
+        "그러자 튼튼한 새 동아줄이 내려와 오누이는 하늘로 올라가 따뜻한 해님과 달님이 되었답니다."
+      ],
+      moral: "위험하고 무서울 때도 침착하게 생각하면 좋은 방법이 떠올라요.",
+      question: "오누이처럼 똑똑하게 대처한 경험이 있나요?"
+    },
+    {
+      id: "dino-picnic",
+      cat: "fun",
+      emoji: "🦕",
+      min: 2,
+      title: "공룡 유치원의 첫 소풍",
+      desc: "티라노와 브라키오가 함께 떠난 딸기밭 나들이",
+      body: [
+        "오늘은 둥근 숲 공룡 유치원의 첫 번째 소풍 날이에요!",
+        "아기 티라노 쿵이는 큰 도시락을, 목이 긴 브라키오 롱이는 수박 물통을 챙겼어요.",
+        "그런데 비가 보슬보슬 내리기 시작하자, 공룡 친구들은 시무룩해졌어요.",
+        "그때 브라키오 롱이가 커다란 나뭇잎을 머리에 이고 외쳤어요. “내가 우산이 되어 줄게!”",
+        "친구들은 롱이 아래 모여 앉아 김밥을 나눠 먹으며 깔깔 웃었어요.",
+        "비가 그치자 하늘에 큰 무지개가 떴어요. 공룡들은 “우와, 최고의 소풍이다!” 하고 소리쳤답니다."
+      ],
+      moral: "서로 도와주고 함께 웃으면 어떤 날도 최고의 하루가 돼요.",
+      question: "현균이가 소풍 갈 때 꼭 싸고 싶은 도시락 메뉴는 뭐예요?"
+    },
+    {
+      id: "ant-grasshopper",
+      cat: "wise",
+      emoji: "🐜",
+      min: 2,
+      title: "개미와 베짱이",
+      desc: "미리 준비하는 것과 쉬는 것의 지혜",
+      body: [
+        "따뜻한 여름날, 개미들은 땀을 뻘뻘 흘리며 겨울에 먹을 음식을 열심히 날랐어요.",
+        "그 옆에서 베짱이는 시원한 그늘에 앉아 신나게 바이올린을 켰어요.",
+        "“개미야, 이렇게 좋은 날 왜 일만 해? 같이 놀자!”",
+        "개미들은 미소 지으며 답했어요. “곧 추운 겨울이 오니까 미리 준비해야 해.”",
+        "어느새 흰 눈이 펑펑 내리는 겨울이 왔고, 베짱이는 배가 고파 덜덜 떨었어요.",
+        "개미들은 베짱이에게 따뜻한 수프를 나눠 주며 말했어요. “내년에는 같이 준비하고 같이 노래하자!”"
+      ],
+      moral: "할 일을 미리 챙겨 두면 나중에 훨씬 즐겁게 놀 수 있어요.",
+      question: "현균이가 미리 해 두면 마음이 편한 일은 무엇인가요?"
+    },
+    {
+      id: "cloud-factory",
+      cat: "fun",
+      emoji: "☁️",
+      min: 2,
+      title: "구름 공장 아저씨",
+      desc: "하늘의 토끼 구름과 공룡 구름이 만들어지는 곳",
+      body: [
+        "하늘 꼭대기에는 커다란 솜사탕 기계가 돌아가는 구름 공장이 있어요.",
+        "구름 공장 아저씨는 매일 아침 지구 어린이들을 위해 재미난 모양 구름을 만들어요.",
+        "월요일에는 방긋 웃는 강아지 구름, 화요일에는 커다란 고래 구름을 둥실 띄워요.",
+        "어느 날 실수로 구름을 너무 많이 넣어 공룡 모양이 하늘 가득 커져 버렸어요!",
+        "아저씨가 깜짝 놀란 사이, 땅 위 어린이들이 하늘을 보며 손뼉을 치며 웃었어요.",
+        "“우와! 저기 진짜 티라노 구름이야!” 그날부터 아저씨는 가끔 아주 큰 구름도 일부러 만든답니다."
+      ],
+      moral: "작은 실수도 마음을 열고 보면 멋진 선물이 될 수 있어요.",
+      question: "오늘 하늘에는 어떤 모양 구름이 떠 있으면 좋겠어요?"
+    },
+    {
+      id: "shepherd-boy",
+      cat: "wise",
+      emoji: "🐺",
+      min: 2,
+      title: "양치기 소년",
+      desc: "장난 거짓말이 불러온 소중한 교훈",
+      body: [
+        "마을 언덕에서 양을 돌보던 소년은 하루가 너무 심심했어요.",
+        "장난이 친 소년은 큰 소리로 외쳤어요. “늑대가 나타났다! 도와주세요!”",
+        "마을 사람들이 깜짝 놀라 달려왔지만, 소년은 배를 잡고 깔깔 웃으며 “장난이에요!” 했어요.",
+        "다음 날에도 소년이 똑같은 거짓말을 하자, 사람들은 크게 실망해 돌아갔어요.",
+        "그러던 어느 날, 진짜로 무서운 늑대가 나타났어요! 소년이 목청껏 외쳤지만 아무도 오지 않았어요.",
+        "소년은 그날 크게 반성하고, 다시는 장난으로도 거짓말을 하지 않기로 약속했답니다."
+      ],
+      moral: "거짓말을 자주 하면 진짜 도움이 필요할 때 아무도 믿어 주지 않아요.",
+      question: "장난이어도 하지 말아야 하는 말은 어떤 걸까요?"
+    },
+    {
+      id: "magic-bubble",
+      cat: "fun",
+      emoji: "🫧",
+      min: 2,
+      title: "칭찬 비눗방울",
+      desc: "좋은 말을 할 때마다 커지는 무지개 방울",
+      body: [
+        "어느 비 오는 오후, 현균이 집 베란다에 신비한 비눗방울 병이 하나 놓여 있었어요.",
+        "그냥 불면 작은 방울만 나오는데, 좋은 말을 한마디 하고 불면 무지개처럼 커지는 거예요!",
+        "“엄마 고마워요!” 하고 후 불자, 축구공만 한 반짝이 방울이 둥실 떠올랐어요.",
+        "“누나 멋져요!” 하니까 방울이 방 안을 가득 채우며 반짝반짝 춤을 췄어요.",
+        "아빠가 퇴근해 오셨을 때 “아빠 사랑해요!” 하고 불자, 온 집 안에 웃음소리가 퍼졌답니다."
+      ],
+      moral: "고마워, 멋져, 사랑해 같은 따뜻한 말은 주변을 행복하게 만들어요.",
+      question: "오늘 가족에게 꼭 들려주고 싶은 칭찬 한마디는 무엇인가요?"
+    }
+  ];
+
+  const CAT_LABEL = { folk: "전래동화", fun: "재밌는 글", wise: "지혜 이야기" };
+  const READ_KEY = "hg_read_stories_v1";
+  const SIZE_KEY = "hg_story_size_v1";
+
+  let activeCat = "all";
+  let currentId = null;
+  let bigSize = false;
+  try {
+    bigSize = localStorage.getItem(SIZE_KEY) === "big";
+  } catch (_) {}
+
+  function applySize() {
+    document.documentElement.style.setProperty("--story-size", bigSize ? "22px" : "18px");
+    const sb = document.getElementById("sizeBtn");
+    if (sb) sb.textContent = bigSize ? "글자 보통" : "글자 크게";
+  }
+
+  function loadRead() {
+    try {
+      const a = JSON.parse(localStorage.getItem(READ_KEY) || "[]");
+      return new Set(Array.isArray(a) ? a : []);
+    } catch (_) { return new Set(); }
+  }
+  function saveRead(set) {
+    try { localStorage.setItem(READ_KEY, JSON.stringify([...set])); } catch (_) {}
+  }
+
+  function getTodayStory() {
+    const d = new Date();
+    const dayNum = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+    return STORIES[dayNum % STORIES.length];
+  }
+
+  function updateStamp() {
+    const r = loadRead();
+    document.getElementById("stampPill").textContent = `⭐ ${r.size} / ${STORIES.length}`;
+  }
+
+  function renderHero() {
+    const s = getTodayStory();
+    const done = loadRead().has(s.id);
+    const el = document.getElementById("heroCard");
+    el.innerHTML =
+      `<div class="hero-badge">오늘의 추천 · ${CAT_LABEL[s.cat]}${done ? " · 읽음 ⭐" : ""}</div>` +
+      `<div class="hero-row">` +
+        `<div class="hero-emoji">${s.emoji}</div>` +
+        `<div><div class="hero-title">${s.title}</div><div class="hero-desc">${s.desc}</div></div>` +
+      `</div>` +
+      `<button type="button" class="hero-cta">${done ? "다시 읽어 보기" : "오늘 이야기 읽기"}</button>`;
+    el.onclick = () => openReader(s.id);
+  }
+
+  function renderList() {
+    const read = loadRead();
+    const filtered = activeCat === "all" ? STORIES : STORIES.filter((s) => s.cat === activeCat);
+    const el = document.getElementById("storyList");
+    el.innerHTML = filtered.map((s) => {
+      const done = read.has(s.id);
+      return `<div class="card" data-sid="${s.id}">` +
+        `<div class="c-emoji ${s.cat}">${s.emoji}</div>` +
+        `<div class="c-main">` +
+          `<div class="c-top"><span class="c-tag ${s.cat}">${CAT_LABEL[s.cat]}</span><span class="c-min">약 ${s.min}분</span></div>` +
+          `<div class="c-title">${s.title}</div>` +
+          `<div class="c-desc">${s.desc}</div>` +
+        `</div>` +
+        `<div class="c-star${done ? " done" : ""}">${done ? "⭐" : "☆"}</div>` +
+      `</div>`;
+    }).join("");
+    el.querySelectorAll("[data-sid]").forEach((n) => {
+      n.addEventListener("click", () => openReader(n.dataset.sid));
+    });
+  }
+
+  function stopSpeak() {
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+    const b = document.getElementById("speakBtn");
+    if (b) b.textContent = "🔊 읽어주기";
+  }
+
+  function toggleSpeak(story) {
+    const b = document.getElementById("speakBtn");
+    try {
+      if (!window.speechSynthesis) return;
+      if (window.speechSynthesis.speaking) { stopSpeak(); return; }
+      const full = `${story.title}. ${story.body.join(" ")} 오늘의 이야기 속 지혜: ${story.moral}`;
+      const u = new SpeechSynthesisUtterance(full);
+      u.lang = "ko-KR";
+      u.rate = 0.92;
+      u.onend = () => { b.textContent = "🔊 읽어주기"; };
+      u.onerror = () => { b.textContent = "🔊 읽어주기"; };
+      b.textContent = "⏹ 멈추기";
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+
+  function openReader(id) {
+    stopSpeak();
+    const idx = STORIES.findIndex((s) => s.id === id);
+    if (idx < 0) return;
+    currentId = id;
+    const s = STORIES[idx];
+    const read = loadRead();
+    const done = read.has(s.id);
+
+    document.getElementById("rmTitle").textContent = s.title;
+    document.getElementById("rmSub").textContent = `${CAT_LABEL[s.cat]} · 약 ${s.min}분`;
+    const bodyEl = document.getElementById("rmBody");
+    bodyEl.scrollTop = 0;
+    bodyEl.innerHTML =
+      `<div class="story-hero-icon">${s.emoji}</div>` +
+      `<div class="story-text">${s.body.map((p) => `<p>${p}</p>`).join("")}</div>` +
+      `<div class="moral-box">` +
+        `<div class="moral-label">💡 이야기 속 지혜</div>` +
+        `<div class="moral-txt">${s.moral}</div>` +
+        `<div class="q-txt">🤔 ${s.question}</div>` +
+      `</div>` +
+      `<button type="button" class="done-btn${done ? " already" : ""}" id="markDoneBtn">${done ? "⭐ 다 읽은 이야기예요!" : "⭐ 다 읽었어요! 별 도장 찍기"}</button>`;
+
+    document.getElementById("markDoneBtn").onclick = () => {
+      const r = loadRead();
+      r.add(s.id);
+      saveRead(r);
+      updateStamp();
+      renderHero();
+      renderList();
+      const btn = document.getElementById("markDoneBtn");
+      btn.className = "done-btn already";
+      btn.textContent = "⭐ 다 읽은 이야기예요! 참 잘했어요!";
+    };
+
+    document.getElementById("speakBtn").onclick = () => toggleSpeak(s);
+    document.getElementById("prevBtn").disabled = idx === 0;
+    document.getElementById("nextBtn").disabled = idx === STORIES.length - 1;
+    document.getElementById("prevBtn").onclick = () => { if (idx > 0) openReader(STORIES[idx - 1].id); };
+    document.getElementById("nextBtn").onclick = () => { if (idx < STORIES.length - 1) openReader(STORIES[idx + 1].id); };
+
+    document.getElementById("readerModal").classList.remove("hidden");
+  }
+
+  function closeReader() {
+    stopSpeak();
+    document.getElementById("readerModal").classList.add("hidden");
+  }
+
+  document.getElementById("rmClose").addEventListener("click", closeReader);
+  document.getElementById("readerModal").addEventListener("click", (e) => {
+    if (e.target.id === "readerModal") closeReader();
+  });
+  document.getElementById("sizeBtn").addEventListener("click", () => {
+    bigSize = !bigSize;
+    try { localStorage.setItem(SIZE_KEY, bigSize ? "big" : "normal"); } catch (_) {}
+    applySize();
+  });
+  document.querySelectorAll(".cat-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".cat-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCat = btn.dataset.cat;
+      renderList();
+    });
+  });
+
+  applySize();
+  updateStamp();
+  renderHero();
+  renderList();
+})();
+</script>
+</body>
+</html>
