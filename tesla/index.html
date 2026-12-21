@@ -812,15 +812,15 @@
   /* Sector Treemap Heatmap */
   .hm-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
   .hm-bar-left, .hm-bar-right { display: flex; align-items: center; gap: 5px; }
-  .hm-canvas { position: relative; width: 100%; height: 460px; background: #111827; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); user-select: none; -webkit-user-select: none; }
-  @media (max-width: 700px) { .hm-canvas { height: 430px; } }
+  .hm-canvas { position: relative; width: 100%; height: 680px; background: #111827; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); user-select: none; -webkit-user-select: none; }
+  @media (max-width: 700px) { .hm-canvas { height: 740px; } }
   .hm-sector { position: absolute; box-sizing: border-box; border: 1.5px solid #0b0f17; background: #111827; overflow: hidden; }
-  .hm-sector-head { position: absolute; top: 0; left: 0; right: 0; height: 20px; line-height: 20px; padding: 0 5px; font-size: 11px; font-weight: 700; color: #f8fafc; background: rgba(15,23,42,0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; z-index: 2; border-bottom: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .hm-sector-head:hover { background: rgba(30,41,59,0.96); }
-  .hm-tile { position: absolute; box-sizing: border-box; border: 1px solid rgba(11,15,23,0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; cursor: pointer; overflow: hidden; padding: 2px; line-height: 1.15; transition: filter 0.12s; }
+  .hm-sector-head { position: absolute; top: 0; left: 0; right: 0; height: 19px; line-height: 19px; padding: 0 5px; font-size: 10.5px; font-weight: 700; color: #f8fafc; background: rgba(15,23,42,0.92); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; z-index: 2; border-bottom: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .hm-sector-head:hover { background: rgba(30,41,59,0.98); }
+  .hm-tile { position: absolute; box-sizing: border-box; border: 1px solid rgba(11,15,23,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; cursor: pointer; overflow: hidden; padding: 1px 2px; line-height: 1.08; transition: filter 0.12s; }
   .hm-tile:hover, .hm-tile.selected { filter: brightness(1.18); outline: 2px solid #fff; outline-offset: -2px; z-index: 3; }
-  .hm-t-name { font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
-  .hm-t-pct { font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; opacity: 0.96; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+  .hm-t-name { font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+  .hm-t-pct { font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 1px; white-space: nowrap; opacity: 0.96; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
   .hm-detail { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--card-bg, rgba(15,23,42,0.06)); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .hm-detail-left { min-width: 0; flex: 1; }
   .hm-detail-title { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 800; flex-wrap: wrap; }
@@ -3769,7 +3769,7 @@ function normalizeRankItem(r, isUs) {
     name: r.stockName || r.symbolCode || "",
     ticker: isUs ? (r.symbolCode || "") : (r.itemCode || ""),
     sector: isUs ? classifyUsSector(r) : classifyKrSector(r),
-    value: Math.max(isFinite(mcap) && mcap > 0 ? mcap : 1, 1),
+    value: Math.pow(Math.max(isFinite(mcap) && mcap > 0 ? mcap : 1, 1), 0.72),
     mcapTxt: isUs ? fmtUsMcap(r.marketValue) : fmtKrMcap(r.marketValue),
     activePrice,
     activeRatio,
@@ -3881,7 +3881,7 @@ function renderHeatmap(box, rows, isUs) {
   box.appendChild(canvas);
 
   const W = Math.max(box.clientWidth || 340, 260);
-  const H = window.innerWidth <= 700 ? 430 : 460;
+  const H = window.innerWidth <= 700 ? 740 : 680;
   canvas.style.height = H + "px";
 
   const detailHost = document.createElement("div");
@@ -3915,10 +3915,10 @@ function renderHeatmap(box, rows, isUs) {
 
     const minDim = Math.min(rect.w, rect.h);
     const label = it.isUs ? (it.ticker || it.name) : it.name;
-    if (rect.w >= 36 && rect.h >= 24) {
-      const fSize = Math.max(9.5, Math.min(18, Math.floor(minDim / 4.2)));
-      const pSize = Math.max(9, Math.min(13.5, Math.floor(fSize * 0.8)));
-      const showPct = rect.h >= 38 && rect.w >= 46;
+    if (rect.w >= 24 && rect.h >= 16) {
+      const fSize = Math.max(8, Math.min(20, Math.floor(minDim / 3.9)));
+      const pSize = Math.max(7.5, Math.min(14, Math.floor(fSize * 0.78)));
+      const showPct = rect.h >= 30 && rect.w >= 34;
       const pctStr = isFinite(it.activeRatio) ? `${signOf(it.activeRatio)}${Math.abs(it.activeRatio).toFixed(2)}%` : "";
       el.innerHTML =
         `<div class="hm-t-name" style="font-size:${fSize}px">${escapeHtml(label)}</div>` +
