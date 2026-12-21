@@ -3341,6 +3341,19 @@ function renderStockRank() {
   }
 }
 
+let rankFetching = false;
+function loadStockRank(tab) {
+  if (rankFetching) return;
+  rankFetching = true;
+  renderStockRank();
+  fetchOneFeed(tab)
+    .catch(() => {})
+    .finally(() => {
+      rankFetching = false;
+      renderStockRank();
+    });
+}
+
 document.querySelectorAll(".stock-tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
     stockTab = btn.dataset.stab;
@@ -3348,13 +3361,21 @@ document.querySelectorAll(".stock-tab-btn").forEach((btn) => {
     hmZoomSector = null;
     hmSelectedKey = null;
     applyStockTabUI();
-    if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) fetchOneFeed("rank_us").then(() => renderStockRank()).catch(() => {});
+    if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) loadStockRank("rank_us");
     if (stockTab === "rank_kr") {
       const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
-      if (!(feedCache[k] || []).length) fetchOneFeed("rank_kr").then(() => renderStockRank()).catch(() => {});
+      if (!(feedCache[k] || []).length) loadStockRank("rank_kr");
     }
   });
 });
+
+// Sync stock tab UI on initial load
+applyStockTabUI();
+if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) loadStockRank("rank_us");
+if (stockTab === "rank_kr") {
+  const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
+  if (!(feedCache[k] || []).length) loadStockRank("rank_kr");
+}
 
 let feedSource = "aagag";
 let krRankMarket = "KOSPI";
@@ -3668,7 +3689,7 @@ function buildAagagViewList() {
 
 function renderRankRows(box, rows, isUs) {
   if (!rows.length) {
-    box.innerHTML = `<div class="empty">${issuesFetching ? "시총 순위 불러오는 중…" : "순위를 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
+    box.innerHTML = `<div class="empty">${(issuesFetching || rankFetching) ? "시총 순위 불러오는 중…" : "순위를 불러오지 못했어요 · <button type=\"button\" class=\"toggle-btn\" onclick=\"loadStockRank(stockTab)\">다시 시도</button>"}</div>`;
     return;
   }
   const wrap = document.createElement("div");
