@@ -473,23 +473,23 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 3px 2px;
+    gap: 8px;
+    padding: 9px 3px;
     border-bottom: 1px solid var(--border);
   }
   .stock-row:last-child { border-bottom: none; }
   .stock-left { min-width: 0; flex: 1; }
-  .stock-name-line { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
-  .stock-name { font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stock-name-line { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; line-height: 1.3; }
+  .stock-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
   .sess-badge {
     font-size: 9px; color: var(--muted);
     background: var(--surface-2);
-    padding: 0 4px; border-radius: 4px; white-space: nowrap; flex-shrink: 0;
+    padding: 1px 5px; border-radius: 4px; white-space: nowrap; flex-shrink: 0;
   }
-  .stock-sub { font-size: 9.5px; color: var(--muted); margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stock-sub { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stock-right { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
-  .stock-ratio { font-size: 11.5px; font-weight: 600; }
-  .stock-price { font-size: 9.5px; color: var(--muted); margin-top: 0; }
+  .stock-ratio { font-size: 12px; font-weight: 700; line-height: 1.3; }
+  .stock-price { font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
   .up { color: var(--up); }
   .down { color: var(--down); }
   .flat { color: var(--flat); }
@@ -934,6 +934,12 @@
           </div>
         </div>
         <div class="watch-body collapsed" id="watchBody">
+          <div style="display:flex;align-items:center;gap:4px;margin-bottom:8px">
+            <button type="button" class="cal-nav-btn stock-tab-btn active" data-stab="my">내 종목</button>
+            <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="rank_us">미국</button>
+            <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="rank_kr">한국</button>
+          </div>
+          <div id="stockRankBox" style="display:none"></div>
           <div class="edit-panel" id="editPanel">
             <div class="search-row">
               <input type="text" class="search-input" id="searchInput" placeholder="종목명 또는 티커 (예: 테슬라, NVDA, 005930)" autocomplete="off" />
@@ -962,8 +968,6 @@
         <div class="panel-head" id="newsHead">
           <div style="display:flex;align-items:center;gap:4px">
             <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티</button>
-            <button type="button" class="cal-nav-btn feed-btn" data-feed="rank_us">미국</button>
-            <button type="button" class="cal-nav-btn feed-btn" data-feed="rank_kr">한국</button>
           </div>
           <div class="head-actions">
             <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
@@ -3298,11 +3302,61 @@ async function refreshFx() {
 /* ================= 커뮤니티 / 미국·한국 시총 순위 ================= */
 const AAGAG_LIST = "https://aagag.com/mirror";
 const TG_CHANNELS = {};
-let feedSource = "aagag";
+let stockTab = "my";
 try {
-  const savedFeed = localStorage.getItem("tesla_feed_source");
-  if (savedFeed === "aagag" || savedFeed === "rank_us" || savedFeed === "rank_kr") feedSource = savedFeed;
+  const savedSt = localStorage.getItem("tesla_stock_tab");
+  if (savedSt === "my" || savedSt === "rank_us" || savedSt === "rank_kr") stockTab = savedSt;
 } catch (_) {}
+
+function applyStockTabUI() {
+  document.querySelectorAll(".stock-tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.stab === stockTab);
+  });
+  const ws = document.getElementById("watchSections");
+  const rb = document.getElementById("stockRankBox");
+  const ep = document.getElementById("editPanel");
+  const eb = document.getElementById("editBtn");
+  if (stockTab === "my") {
+    if (ws) ws.style.display = "flex";
+    if (rb) rb.style.display = "none";
+    if (eb) eb.disabled = false;
+  } else {
+    if (ws) ws.style.display = "none";
+    if (ep) ep.classList.remove("open");
+    if (rb) rb.style.display = "block";
+    renderStockRank();
+  }
+}
+
+function renderStockRank() {
+  const box = document.getElementById("stockRankBox");
+  if (!box) return;
+  if (stockTab === "rank_us") {
+    box.innerHTML = "";
+    renderRankPanel(box, feedCache.rank_us || [], true);
+  } else if (stockTab === "rank_kr") {
+    box.innerHTML = "";
+    const rows = krRankMarket === "KOSDAQ" ? (feedCache.rank_kr_KOSDAQ || []) : (feedCache.rank_kr_KOSPI || []);
+    renderRankPanel(box, rows, false);
+  }
+}
+
+document.querySelectorAll(".stock-tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    stockTab = btn.dataset.stab;
+    try { localStorage.setItem("tesla_stock_tab", stockTab); } catch (_) {}
+    hmZoomSector = null;
+    hmSelectedKey = null;
+    applyStockTabUI();
+    if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) fetchOneFeed("rank_us").then(() => renderStockRank()).catch(() => {});
+    if (stockTab === "rank_kr") {
+      const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
+      if (!(feedCache[k] || []).length) fetchOneFeed("rank_kr").then(() => renderStockRank()).catch(() => {});
+    }
+  });
+});
+
+let feedSource = "aagag";
 let krRankMarket = "KOSPI";
 try {
   const savedKm = localStorage.getItem("tesla_kr_rank_mkt");
@@ -3678,18 +3732,9 @@ function renderRankRows(box, rows, isUs) {
 }
 
 function renderIssues() {
+  if (stockTab === "rank_us" || stockTab === "rank_kr") renderStockRank();
   const box = document.getElementById("newsList");
-  if (feedSource === "rank_us") {
-    box.innerHTML = "";
-    renderRankPanel(box, feedCache.rank_us || [], true);
-    return;
-  }
-  if (feedSource === "rank_kr") {
-    box.innerHTML = "";
-    renderRankPanel(box, feedCache["rank_kr_" + krRankMarket] || [], false);
-    return;
-  }
-  const list = feedCache[feedSource] || [];
+  const list = feedCache.aagag || [];
   if (!list.length) {
     box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : "글을 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
     return;
@@ -4090,10 +4135,10 @@ function renderRankPanel(box, rows, isUs) {
 
 let hmResizeTimer = null;
 window.addEventListener("resize", () => {
-  if (feedSource !== "rank_us" && feedSource !== "rank_kr") return;
+  if (stockTab !== "rank_us" && stockTab !== "rank_kr") return;
   if (rankViewMode !== "heatmap") return;
   clearTimeout(hmResizeTimer);
-  hmResizeTimer = setTimeout(() => renderIssues(), 150);
+  hmResizeTimer = setTimeout(() => renderStockRank(), 150);
 });
 
 async function fetchOneFeed(src) {
