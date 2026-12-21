@@ -2859,11 +2859,10 @@ document.getElementById("todayMonthBtn").addEventListener("click", () => {
   renderDayDetail();
 });
 
-/* ================= 네트워크 (r.jina.ai + 프록시) ================= */
+/* ================= 네트워크 (auth.oioeh.com/proxy 우선 + r.jina.ai 예비) ================= */
 const PROXIES = [
-  (u) => "https://r.jina.ai/" + u,
-  (u) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
-  (u) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(u)
+  (u) => "https://auth.oioeh.com/proxy?url=" + encodeURIComponent(u),
+  (u) => "https://r.jina.ai/" + u
 ];
 
 window.__dbg = { tries: {} };
@@ -2874,7 +2873,8 @@ async function fetchAny(url, headers, timeoutMs, accept, tag) {
     try {
       const ctl = new AbortController();
       const tid = setTimeout(() => ctl.abort(), timeoutMs || 16000);
-      const r = await fetch(PROXIES[i](url), { signal: ctl.signal, cache: "no-store", headers: headers || {} });
+      const reqHeaders = i === 0 ? {} : (headers || {});
+      const r = await fetch(PROXIES[i](url), { signal: ctl.signal, cache: "no-store", headers: reqHeaders });
       clearTimeout(tid);
       const t = await r.text();
       tries.push({ i, status: r.status, len: (t || "").length });
@@ -4989,9 +4989,9 @@ if (refreshFeedBtn) {
   });
 }
 
-setInterval(() => { if (!document.hidden && watchOpen && stockTab === "watch") refreshQuotes(); }, 30000);
-setInterval(() => { if (!document.hidden) refreshFx(); }, 120000);
-setInterval(() => { if (!document.hidden) refreshIssues(); }, 180000);
+setInterval(() => { if (!document.hidden && watchOpen && stockTab === "my") refreshQuotes(); }, 15000);
+setInterval(() => { if (!document.hidden) refreshFx(); }, 60000);
+setInterval(() => { if (!document.hidden) refreshIssues(); }, 120000);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   renderClock();
