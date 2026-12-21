@@ -103,8 +103,8 @@
   /* Tabs */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 4px;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 3px;
     background: var(--card-2);
     padding: 4px;
     border-radius: 12px;
@@ -410,6 +410,18 @@
   .news-card:first-child { padding-top: 2px; }
   .news-title { font-size: 14px; font-weight: 700; line-height: 1.38; color: var(--text); word-break: keep-all; }
   .news-meta { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  /* Word Quiz Game */
+  .quiz-word { font-size: 28px; font-weight: 800; text-align: center; padding: 14px 8px 6px; letter-spacing: -0.02em; word-break: keep-all; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .quiz-opt {
+    width: 100%; border: 1.5px solid var(--border); background: var(--bg); color: var(--text);
+    border-radius: 12px; padding: 12px 13px; font-size: 15px; font-weight: 700; text-align: left;
+    cursor: pointer; font-family: inherit; transition: all 0.12s;
+  }
+  .quiz-opt:active { transform: scale(0.985); }
+  .quiz-opt.ok { border-color: var(--live); background: var(--live-soft); color: var(--live); }
+  .quiz-opt.bad { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+  .quiz-top { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
   .hidden { display: none !important; }
   footer { margin-top: 10px; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.45; }
 </style>
@@ -429,6 +441,7 @@
     <button type="button" class="tab" data-tab="week">급식</button>
     <button type="button" class="tab" data-tab="month">달력</button>
     <button type="button" class="tab" data-tab="news">뉴스</button>
+    <button type="button" class="tab" data-tab="game">게임</button>
   </div>
 
   <div id="viewToday"></div>
@@ -436,6 +449,7 @@
   <div id="viewWeek" class="hidden"></div>
   <div id="viewMonth" class="hidden"></div>
   <div id="viewNews" class="hidden"></div>
+  <div id="viewGame" class="hidden"></div>
 
   <div class="alg-panel" id="algPanel">
     <div class="alg-toggle-row" id="algToggleRow">
@@ -528,11 +542,40 @@
     const w = Number(localStorage.getItem("hs_weight_v1") || "38");
     if (isFinite(w) && w >= 15 && w <= 120) hsWeight = w;
   } catch (_) {}
+  let hsHeight = 145;
+  try {
+    const h = Number(localStorage.getItem("hs_height_v1") || "145");
+    if (isFinite(h) && h >= 100 && h <= 200) hsHeight = h;
+  } catch (_) {}
 
-  function calcStepStats(steps, weightKg) {
-    const km = steps * 0.0006; // 초5 평균 보폭 약 60cm
-    const kcal = Math.round(km * weightKg * 0.75); // 걷기 추정 (체중 기반)
-    return { km, kcal };
+  function calcStepStats(steps, weightKg, heightCm) {
+    const strideM = Math.max(0.45, Math.min(0.85, (heightCm * 0.415) / 100));
+    const km = (steps * strideM) / 1000;
+    const kcal = Math.round(km * weightKg * 0.75);
+    return { km, kcal, strideCm: Math.round(strideM * 100) };
+  }
+
+  function funActivityTip(steps, kcal, weightKg, heightCm) {
+    const goal = 8000;
+    const left = Math.max(0, goal - steps);
+    const snacks = [
+      [300, "라면 반 그릇"],
+      [200, "초코우유 1팩"],
+      [150, "아이스크림 1개"],
+      [100, "바나나 1개"],
+      [50, "사과 반 개"]
+    ];
+    const hit = snacks.find(([k]) => kcal >= k);
+    const snackTxt = hit ? `${hit[1]} 정도 에너지 사용!` : `조금만 더 걸으면 사과 반 개(50kcal) 돌파!`;
+    let badge = "🌱 몸 풀기 시작!";
+    if (steps >= 10000) badge = "🏆 오늘의 만보왕!";
+    else if (steps >= 8000) badge = "🌟 건강 목표 달성!";
+    else if (steps >= 6000) badge = "⚡ 튼튼 에너지 충전!";
+    else if (steps >= 3000) badge = "🚶‍♀️ 가벼운 산책 완료!";
+    const nextTxt = left > 0
+      ? `건강 목표(8,000걸음)까지 ${left.toLocaleString()}걸음 (약 ${Math.round(left * 0.01)}분 걷기)`
+      : `성장기 하루 추천 걸음수 달성! 물도 꼭 마셔요`;
+    return { badge, snackTxt, nextTxt };
   }
 
   function parseMealKcal(calStr) {
@@ -541,27 +584,40 @@
   }
 
   function renderStepsCard(mealCalStr) {
-    const { km, kcal } = calcStepStats(todaySteps, hsWeight);
+    const { km, kcal, strideCm } = calcStepStats(todaySteps, hsWeight, hsHeight);
+    const tip = funActivityTip(todaySteps, kcal, hsWeight, hsHeight);
     const mealKcal = parseMealKcal(mealCalStr);
     const pct = mealKcal > 0 ? Math.min(100, Math.round((kcal / mealKcal) * 100)) : 0;
+    const goalPct = Math.min(100, Math.round((todaySteps / 8000) * 100));
     return `<div class="card" id="stepsCard">` +
       `<div class="card-head" style="margin-bottom:8px">` +
         `<div class="date-badge" style="color:var(--text)">👟 오늘 걸음수 · 칼로리</div>` +
-        `<div class="cal-kcal">${hsWeight}kg 기준</div>` +
+        `<div class="cal-kcal">${hsHeight}cm · ${hsWeight}kg</div>` +
       `</div>` +
       `<div class="step-grid">` +
-        `<div class="step-stat"><div class="step-val">${todaySteps.toLocaleString()}</div><div class="step-lbl">걸음 (${km.toFixed(1)} km)</div></div>` +
-        `<div class="step-stat"><div class="step-val accent">${kcal.toLocaleString()} kcal</div><div class="step-lbl">추정 소모 칼로리</div></div>` +
+        `<div class="step-stat"><div class="step-val">${todaySteps.toLocaleString()}</div><div class="step-lbl">걸음 (${km.toFixed(1)} km · 보폭 ${strideCm}cm)</div></div>` +
+        `<div class="step-stat"><div class="step-val accent">${kcal.toLocaleString()} kcal</div><div class="step-lbl">추정 활동 에너지</div></div>` +
+      `</div>` +
+      `<div style="background:var(--accent-soft);border-radius:10px;padding:8px 10px;margin-bottom:8px">` +
+        `<div style="font-size:12.5px;font-weight:800;color:var(--accent)">${tip.badge} <span style="font-weight:600;color:var(--text)">· ${tip.snackTxt}</span></div>` +
+        `<div style="font-size:11px;color:var(--muted);margin-top:2px">${tip.nextTxt}</div>` +
+        `<div class="step-bar-wrap" style="margin:6px 0 0;background:rgba(255,255,255,0.6)"><div class="step-bar" style="width:${goalPct}%"></div></div>` +
       `</div>` +
       (mealKcal > 0
-        ? `<div class="step-bar-wrap"><div class="step-bar" style="width:${pct}%"></div></div>` +
-          `<div style="font-size:11.5px;color:var(--muted);text-align:right">오늘 급식 ${mealKcal.toLocaleString()}kcal의 <strong style="color:var(--text)">${pct}%</strong> 소모</div>`
+        ? `<div class="step-bar-wrap"><div class="step-bar" style="width:${pct}%;background:var(--hg)"></div></div>` +
+          `<div style="font-size:11px;color:var(--muted);text-align:right">오늘 급식 ${mealKcal.toLocaleString()}kcal 중 <strong style="color:var(--text)">${pct}%</strong> 활동 에너지</div>`
         : "") +
       `<div class="step-form">` +
-        `<input type="number" inputmode="numeric" id="stepInput" class="step-input" placeholder="걸음수 입력" value="${todaySteps > 0 ? todaySteps : ""}">` +
+        `<input type="number" inputmode="numeric" id="stepInput" class="step-input" placeholder="걸음수" value="${todaySteps > 0 ? todaySteps : ""}">` +
+        `<button type="button" class="icon-btn" id="stepSaveBtn">적용</button>` +
+      `</div>` +
+      `<div class="step-form" style="margin-top:6px">` +
+        `<span style="font-size:11.5px;color:var(--muted);font-weight:700">키</span>` +
+        `<input type="number" inputmode="decimal" id="heightInput" class="step-input step-w-input" value="${hsHeight}" title="키(cm)">` +
+        `<span style="font-size:11.5px;color:var(--muted);font-weight:700;margin-right:4px">cm</span>` +
+        `<span style="font-size:11.5px;color:var(--muted);font-weight:700">몸무게</span>` +
         `<input type="number" inputmode="decimal" id="weightInput" class="step-input step-w-input" value="${hsWeight}" title="체중(kg)">` +
         `<span style="font-size:11.5px;color:var(--muted);font-weight:700">kg</span>` +
-        `<button type="button" class="icon-btn" id="stepSaveBtn">적용</button>` +
       `</div>` +
       `<details class="extra"><summary>아이폰 단축어로 자동 입력하기 ▾</summary>` +
         `<div class="extra-body">단축어 앱에서 2단계만 만들면 돼요.\n1) 건강 → 오늘 걸음 수 찾기\n2) URL 열기 → https://oioeh.com/hs/?steps=[걸음수]</div>` +
@@ -574,10 +630,15 @@
     if (!btn) return;
     const apply = () => {
       const sVal = Math.floor(Number(document.getElementById("stepInput").value || "0"));
+      const hVal = Number(document.getElementById("heightInput").value || "145");
       const wVal = Number(document.getElementById("weightInput").value || "38");
       if (isFinite(sVal) && sVal >= 0) {
         todaySteps = sVal;
         try { localStorage.setItem(STEP_KEY, String(todaySteps)); } catch (_) {}
+      }
+      if (isFinite(hVal) && hVal >= 100 && hVal <= 200) {
+        hsHeight = Math.round(hVal * 10) / 10;
+        try { localStorage.setItem("hs_height_v1", String(hsHeight)); } catch (_) {}
       }
       if (isFinite(wVal) && wVal >= 15 && wVal <= 120) {
         hsWeight = Math.round(wVal * 10) / 10;
@@ -658,6 +719,88 @@
     });
     card.querySelectorAll("[data-ko]").forEach((el) => {
       el.addEventListener("click", () => el.classList.remove("blurred"));
+    });
+  }
+
+  // 오늘의 건전한 미션 (날짜별 자동 변경 + 엄마/아빠 문자 자랑)
+  const DAILY_MISSIONS = [
+    ["물 5컵 이상 마시기", "💧"],
+    ["현균이에게 칭찬 한 마디 해 주기", "💬"],
+    ["방 책상 위 5분 정리하기", "🧹"],
+    ["자기 전 스트레칭 10분 하기", "🤸‍♀️"],
+    ["엄마·아빠께 먼저 안아 드리기", "💛"],
+    ["오늘의 영단어 퀴즈 1판 풀기", "🎯"],
+    ["좋아하는 책 15분 읽기", "📖"],
+    ["신발장 내 신발 나란히 정리하기", "👟"],
+    ["식사 후 내 그릇 싱크대에 놓기", "🍽️"],
+    ["오늘 고마웠던 일 1가지 떠올리기", "✨"],
+    ["거실에서 신나는 춤 1곡 추기", "💃"],
+    ["밖에 나가 10분 햇빛 쬐며 걷기", "☀️"],
+    ["이불 반듯하게 개어 놓기", "🛏️"],
+    ["친구에게 다정한 인사 먼저 하기", "😊"],
+    ["간식 먹고 양치 바로 하기", "🪥"],
+    ["뉴스 탭에서 재미있는 기사 1개 읽기", "📰"],
+    ["엄마·아빠께 오늘 있었던 일 들려주기", "🗣️"],
+    ["물통 씻어서 다음 날 준비하기", "🥤"],
+    ["휴대폰 내려놓고 눈 5분 쉬기", "👀"],
+    ["현균이랑 같이 웃는 시간 만들기", "😄"],
+    ["오늘의 영단어 2개 큰 소리로 읽기", "🔊"],
+    ["내일 입을 옷 미리 챙겨 두기", "👕"],
+    ["거실 쿠션·리모컨 제자리에 두기", "🛋️"],
+    ["가족에게 '사랑해요' 문자 보내기", "💌"]
+  ];
+  const MISSION_KEY = `hs_mission_done_${TODAY_YMD}`;
+  const MISSION_TOTAL_KEY = "hs_mission_total_v1";
+  let missionOffset = 0;
+  function getTodayMission() {
+    const y = Number(TODAY_YMD.slice(0, 4));
+    const m = Number(TODAY_YMD.slice(4, 6));
+    const d = Number(TODAY_YMD.slice(6, 8));
+    const idx = Math.abs((y * 13 + m * 31 + d) + missionOffset) % DAILY_MISSIONS.length;
+    return DAILY_MISSIONS[idx];
+  }
+  function isMissionDone() {
+    try { return localStorage.getItem(MISSION_KEY) === "1"; } catch (_) { return false; }
+  }
+  function getMissionTotal() {
+    try { return Number(localStorage.getItem(MISSION_TOTAL_KEY) || "0") || 0; } catch (_) { return 0; }
+  }
+  function renderMissionCard() {
+    const [text, emoji] = getTodayMission();
+    const done = isMissionDone();
+    const total = getMissionTotal();
+    const smsText = `[현서의 하루] 오늘의 미션 완료! 🎉\n"${text}" 해냈어요! 칭찬해 주세요~`;
+    const smsHref = `sms:&body=${encodeURIComponent(smsText)}`;
+    return `<div class="card" id="missionCard" style="${done ? "border-color:var(--live);background:var(--live-soft)" : ""}">` +
+      `<div class="card-head" style="margin-bottom:8px">` +
+        `<div class="date-badge" style="color:${done ? "var(--live)" : "var(--text)"}">🏅 오늘의 미션</div>` +
+        `<div class="cal-kcal">누적 ${total}개 완료</div>` +
+      `</div>` +
+      `<div style="font-size:15.5px;font-weight:800;line-height:1.35;margin-bottom:10px;word-break:keep-all">${emoji} ${escapeHtml(text)}</div>` +
+      `<div style="display:flex;gap:6px;flex-wrap:wrap">` +
+        `<button type="button" class="icon-btn" id="missionDoneBtn" style="flex:1;padding:9px 10px;${done ? "background:var(--live);color:#fff;border-color:var(--live)" : "background:var(--accent);color:#fff;border-color:var(--accent)"}">${done ? "✓ 완료했어요!" : "미션 완료!"}</button>` +
+        `<a class="icon-btn" href="${escapeHtml(smsHref)}" style="flex:1;padding:9px 10px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px">💬 엄마·아빠 자랑</a>` +
+        `<button type="button" class="icon-btn" id="missionSwapBtn" style="padding:9px 10px" title="다른 미션">↻</button>` +
+      `</div>` +
+    `</div>`;
+  }
+  function bindMissionCard() {
+    const card = document.getElementById("missionCard");
+    if (!card) return;
+    card.querySelector("#missionDoneBtn").addEventListener("click", () => {
+      const wasDone = isMissionDone();
+      const total = getMissionTotal();
+      try {
+        localStorage.setItem(MISSION_KEY, wasDone ? "0" : "1");
+        localStorage.setItem(MISSION_TOTAL_KEY, String(Math.max(0, total + (wasDone ? -1 : 1))));
+      } catch (_) {}
+      card.outerHTML = renderMissionCard();
+      bindMissionCard();
+    });
+    card.querySelector("#missionSwapBtn").addEventListener("click", () => {
+      missionOffset++;
+      card.outerHTML = renderMissionCard();
+      bindMissionCard();
     });
   }
 
@@ -818,17 +961,19 @@
   async function renderToday() {
     const el = document.getElementById("viewToday");
     const todaySched = renderScheduleBlock(todayObj.getDay(), TODAY_YMD, `🗓 ${fmtDateLabel(TODAY_YMD)} 시간표`, true, true, "all");
-    el.innerHTML = renderVocabCard() + renderStepsCard("") + todaySched + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>`;
+    el.innerHTML = renderVocabCard() + `<div class="card"><div class="empty">급식표 불러오는 중…</div></div>` + renderStepsCard("") + renderMissionCard() + todaySched;
     bindVocabCard();
     bindStepsCard("");
+    bindMissionCard();
 
     const y = todayObj.getFullYear(), m = todayObj.getMonth() + 1;
     const map = await loadMonth(y, m);
     const todayMeal = map[TODAY_YMD];
     if (todayMeal) {
-      el.innerHTML = renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderStepsCard(todayMeal.cal) + todaySched;
+      el.innerHTML = renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderStepsCard(todayMeal.cal) + renderMissionCard() + todaySched;
       bindVocabCard();
       bindStepsCard(todayMeal.cal);
+      bindMissionCard();
       return;
     }
     const futureKeys = Object.keys(map).filter((k) => k > TODAY_YMD).sort();
@@ -846,9 +991,11 @@
       `<div class="card"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}</div></div>` +
       (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "") +
       renderStepsCard("") +
+      renderMissionCard() +
       todaySched;
     bindVocabCard();
     bindStepsCard("");
+    bindMissionCard();
   }
 
   function renderSched() {
@@ -1026,13 +1173,128 @@
     });
   }
 
+  // Word Quiz Game (10-question round)
+  let quizMode = "ek"; // ek | ke
+  let quizState = null;
+  function getQuizBest() {
+    try { return Number(localStorage.getItem("hs_quiz_best_v1") || "0") || 0; } catch (_) { return 0; }
+  }
+  function saveQuizBest(score) {
+    try { if (score > getQuizBest()) localStorage.setItem("hs_quiz_best_v1", String(score)); } catch (_) {}
+  }
+  function startQuiz() {
+    const list = Array.isArray(window.HS_VOCAB) ? window.HS_VOCAB : [];
+    if (list.length < 4) { quizState = null; renderGame(); return; }
+    const pool = list.slice();
+    const qs = [];
+    for (let i = 0; i < 10; i++) {
+      const idx = Math.floor(Math.random() * pool.length);
+      const ans = pool.splice(idx, 1)[0];
+      const opts = [ans];
+      while (opts.length < 4) {
+        const pick = list[Math.floor(Math.random() * list.length)];
+        if (pick && !opts.some((o) => o.e === pick.e)) opts.push(pick);
+      }
+      for (let j = opts.length - 1; j > 0; j--) {
+        const k = Math.floor(Math.random() * (j + 1));
+        [opts[j], opts[k]] = [opts[k], opts[j]];
+      }
+      qs.push({ ans, opts });
+    }
+    quizState = { qs, i: 0, score: 0, combo: 0, maxCombo: 0, locked: false, pickedIdx: -1, done: false };
+    renderGame();
+  }
+  function renderGame() {
+    const el = document.getElementById("viewGame");
+    const modeBar = `<div class="filter-bar">` +
+      [["ek", "영 → 한"], ["ke", "한 → 영"]].map(([m, label]) =>
+        `<button type="button" class="chip-btn${quizMode === m ? " active" : ""}" data-qm="${m}">${label}</button>`
+      ).join("") +
+      `<span style="margin-left:auto;font-size:12px;font-weight:700;color:var(--muted);align-self:center">🏆 최고 ${getQuizBest()}점</span>` +
+    `</div>`;
+    const bindMode = () => {
+      el.querySelectorAll("[data-qm]").forEach((b) => {
+        b.addEventListener("click", () => { quizMode = b.dataset.qm; startQuiz(); });
+      });
+    };
+    if (!quizState) { startQuiz(); return; }
+    if (quizState.done) {
+      saveQuizBest(quizState.score);
+      const msg = quizState.score >= 100 ? "퍼펙트!! 최고예요! 🎉" : quizState.score >= 80 ? "우와, 정말 잘했어요! 🌟" : quizState.score >= 50 ? "좋아요! 한 번 더 도전해 볼까요? 💪" : "천천히 다시 해 보면 금방 늘어요! 🌱";
+      el.innerHTML = modeBar +
+        `<div class="card" style="text-align:center;padding:24px 16px">` +
+          `<div style="font-size:13px;font-weight:700;color:var(--muted)">10문제 완료!</div>` +
+          `<div style="font-size:38px;font-weight:800;color:var(--accent);margin:8px 0">${quizState.score}점</div>` +
+          `<div style="font-size:14px;font-weight:700;margin-bottom:6px">${msg}</div>` +
+          `<div style="font-size:12px;color:var(--muted);margin-bottom:16px">최대 연속 정답: ${quizState.maxCombo}개</div>` +
+          `<button type="button" class="icon-btn" id="quizRestartBtn" style="background:var(--accent);color:#fff;border-color:var(--accent);padding:10px 20px;font-size:14px">다시 도전하기</button>` +
+        `</div>`;
+      bindMode();
+      el.querySelector("#quizRestartBtn").addEventListener("click", startQuiz);
+      return;
+    }
+    const q = quizState.qs[quizState.i];
+    const promptTxt = quizMode === "ek" ? q.ans.e : q.ans.k;
+    const progressPct = Math.round((quizState.i / quizState.qs.length) * 100);
+    el.innerHTML = modeBar +
+      `<div class="card">` +
+        `<div class="quiz-top">` +
+          `<span>${quizState.i + 1} / ${quizState.qs.length}</span>` +
+          `<span>${quizState.combo >= 2 ? `🔥 ${quizState.combo}연속 · ` : ""}${quizState.score}점</span>` +
+        `</div>` +
+        `<div class="step-bar-wrap" style="margin:8px 0 6px"><div class="step-bar" style="width:${progressPct}%"></div></div>` +
+        `<div class="quiz-word" style="${quizMode === "ke" ? "font-size:21px" : ""}">${escapeHtml(promptTxt)}</div>` +
+        (quizMode === "ek" ? `<div style="text-align:center"><button type="button" class="icon-btn" id="quizSpeakBtn" style="padding:4px 10px;font-size:12px">🔊 발음 듣기</button></div>` : "") +
+        `<div class="quiz-opts">` +
+          q.opts.map((opt, idx) => {
+            let cls = "quiz-opt";
+            if (quizState.locked) {
+              if (opt.e === q.ans.e) cls += " ok";
+              else if (idx === quizState.pickedIdx) cls += " bad";
+            }
+            const label = quizMode === "ek" ? opt.k : opt.e;
+            return `<button type="button" class="${cls}" data-qopt="${idx}" ${quizState.locked ? "disabled" : ""}>${escapeHtml(label)}</button>`;
+          }).join("") +
+        `</div>` +
+      `</div>`;
+    bindMode();
+    const spk = el.querySelector("#quizSpeakBtn");
+    if (spk) spk.addEventListener("click", () => speakWord(q.ans.e));
+    el.querySelectorAll("[data-qopt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (quizState.locked) return;
+        const idx = Number(btn.dataset.qopt);
+        quizState.locked = true;
+        quizState.pickedIdx = idx;
+        const right = q.opts[idx].e === q.ans.e;
+        if (right) {
+          quizState.combo++;
+          quizState.maxCombo = Math.max(quizState.maxCombo, quizState.combo);
+          quizState.score += 10;
+        } else {
+          quizState.combo = 0;
+        }
+        renderGame();
+        setTimeout(() => {
+          if (!quizState) return;
+          quizState.i++;
+          quizState.locked = false;
+          quizState.pickedIdx = -1;
+          if (quizState.i >= quizState.qs.length) quizState.done = true;
+          renderGame();
+        }, right ? 550 : 1000);
+      });
+    });
+  }
+
   function renderActive(force = false) {
     document.getElementById("viewToday").classList.toggle("hidden", activeTab !== "today");
     document.getElementById("viewSched").classList.toggle("hidden", activeTab !== "sched");
     document.getElementById("viewWeek").classList.toggle("hidden", activeTab !== "week");
     document.getElementById("viewMonth").classList.toggle("hidden", activeTab !== "month");
     document.getElementById("viewNews").classList.toggle("hidden", activeTab !== "news");
-    document.getElementById("algPanel").classList.toggle("hidden", activeTab === "sched" || activeTab === "news");
+    document.getElementById("viewGame").classList.toggle("hidden", activeTab !== "game");
+    document.getElementById("algPanel").classList.toggle("hidden", activeTab === "sched" || activeTab === "news" || activeTab === "game");
     if (force) {
       Object.keys(monthCache).forEach((k) => {
         delete monthCache[k];
@@ -1043,7 +1305,8 @@
     else if (activeTab === "sched") renderSched();
     else if (activeTab === "week") renderWeek();
     else if (activeTab === "month") renderMonth();
-    else renderNews(force);
+    else if (activeTab === "news") renderNews(force);
+    else renderGame();
   }
 
   document.querySelectorAll(".tab").forEach((b) => {
