@@ -2885,16 +2885,21 @@ function renderKrRow(it) {
   const prev = (isFinite(price) && isFinite(signedChg)) ? price - signedChg : NaN;
   const cls = clsOf(signedRate);
   const ms = d.marketStatus || "";
-  const badge = ms === "OPEN" ? "장중" : ms === "CLOSE" ? "장마감" : "휴장";
+  const isIdx = !!it.isIndex;
+  const badge = isIdx ? "지수" : (ms === "OPEN" ? "장중" : ms === "CLOSE" ? "장마감" : "휴장");
+  const priceStr = isIdx ? (isFinite(price) ? price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-") : (fmtInt(price) + "원");
+  const subStr = isIdx
+    ? `전일 ${isFinite(prev) ? prev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"} · ${isFinite(signedChg) ? signOf(signedChg) + Math.abs(signedChg).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}`
+    : `전일 ${fmtInt(prev)} · ${isFinite(signedChg) ? signOf(signedChg) + fmtInt(Math.abs(signedChg)) : "-"}`;
   return `<div class="stock-row">` +
     `<div class="stock-left">` +
       `<div class="stock-name-line"><span class="stock-name">${escapeHtml(name)}</span>` +
       `<span class="sess-badge">${badge}</span></div>` +
-      `<div class="stock-sub">전일 ${fmtInt(prev)} · ${isFinite(signedChg) ? signOf(signedChg) + fmtInt(Math.abs(signedChg)) : "-"}</div>` +
+      `<div class="stock-sub">${subStr}</div>` +
     `</div>` +
     `<div class="stock-right">` +
       `<div class="stock-ratio ${cls}">${isFinite(signedRate) ? signOf(signedRate) + Math.abs(signedRate).toFixed(2) + "%" : "-"}</div>` +
-      `<div class="stock-price">${fmtInt(price)}원</div>` +
+      `<div class="stock-price">${priceStr}</div>` +
     `</div>${del}</div>`;
 }
 
@@ -3027,17 +3032,28 @@ function usTick() {
 
 async function refreshKr() {
   if (krFetching || document.hidden) return;
-  const codes = krItems().map((it) => it.code || it.reutersCode);
-  if (!codes.length) { krQuotes = {}; renderStockRows(); return; }
+  const list = krItems();
+  const stockCodes = list.filter((it) => !it.isIndex).map((it) => it.code || it.reutersCode);
+  const idxCodes = list.filter((it) => it.isIndex).map((it) => it.code || it.reutersCode);
+  if (!stockCodes.length && !idxCodes.length) { krQuotes = {}; renderStockRows(); return; }
   krFetching = true;
   try {
-    const url = "https://polling.finance.naver.com/api/realtime/domestic/stock/" +
-      codes.join(",") + "?t=" + Date.now();
-    const data = jsonFromText(await fetchText(url, null, 12000));
-    const rows = (data && data.datas) || [];
-    if (!rows.length) throw new Error("empty");
     const map = {};
-    rows.forEach((r) => { if (r.itemCode) map[r.itemCode] = r; });
+    const jobs = [];
+    if (stockCodes.length) {
+      const url = "https://polling.finance.naver.com/api/realtime/domestic/stock/" + stockCodes.join(",") + "?t=" + Date.now();
+      jobs.push(fetchText(url, null, 12000).then((t) => {
+        ((jsonFromText(t) && jsonFromText(t).datas) || []).forEach((r) => { if (r.itemCode) map[r.itemCode] = r; });
+      }).catch(() => {}));
+    }
+    if (idxCodes.length) {
+      const url = "https://polling.finance.naver.com/api/realtime/domestic/index/" + idxCodes.join(",") + "?t=" + Date.now();
+      jobs.push(fetchText(url, null, 12000).then((t) => {
+        ((jsonFromText(t) && jsonFromText(t).datas) || []).forEach((r) => { if (r.itemCode) map[r.itemCode] = r; });
+      }).catch(() => {}));
+    }
+    await Promise.all(jobs);
+    if (!Object.keys(map).length) throw new Error("empty");
     krQuotes = map;
     krHasData = true;
     lastKrAt = Date.now();
@@ -3054,17 +3070,33 @@ async function refreshKr() {
 
 async function refreshUs() {
   if (usFetching || document.hidden) return;
-  const codes = usItems().map(usCode);
-  if (!codes.length) { usQuotes = {}; renderStockRows(); return; }
+  const list = usItems();
+  const stockCodes = list.filter((it) => !it.isIndex).map(usCode);
+  const idxCodes = list.filter((it) => it.isIndex).map(usCode);
+  if (!stockCodes.length && !idxCodes.length) { usQuotes = {}; renderStockRows(); return; }
   usFetching = true;
   try {
-    const url = "https://polling.finance.naver.com/api/realtime/worldstock/stock/" +
-      codes.join(",") + "?t=" + Date.now();
-    const data = jsonFromText(await fetchText(url, null, 12000));
-    const rows = (data && data.datas) || [];
-    if (!rows.length) throw new Error("empty");
     const map = {};
-    rows.forEach((r) => { if (r.reutersCode) map[r.reutersCode] = r; });
+    const jobs = [];
+    if (stockCodes.length) {
+      const url = "https://polling.finance.naver.com/api/realtime/worldstock/stock/" + stockCodes.join(",") + "?t=" + Date.now();
+      jobs.push(fetchText(url, null, 12000).then((t) => {
+        ((jsonFromText(t) && jsonFromText(t).datas) || []).forEach((r) => { if (r.reutersCode) map[r.reutersCode] = r; });
+      }).catch(() => {}));
+    }
+    if (idxCodes.length) {
+      const url = "https://polling.finance.naver.com/api/realtime/worldstock/index/" + idxCodes.join(",") + "?t=" + Date.now();
+      jobs.push(fetchText(url, null, 12000).then((t) => {
+        ((jsonFromText(t) && jsonFromText(t).datas) || []).forEach((r) => {
+          if (r.reutersCode) {
+            if (!r.stockName && r.indexName) r.stockName = r.indexName;
+            map[r.reutersCode] = r;
+          }
+        });
+      }).catch(() => {}));
+    }
+    await Promise.all(jobs);
+    if (!Object.keys(map).length) throw new Error("empty");
     usQuotes = map;
     usHasData = true;
     lastUsAt = Date.now();
@@ -3176,31 +3208,61 @@ function renderSearchRows(items, q) {
   });
 }
 
+const BUILTIN_INDICES = [
+  { code: "KOSPI", reutersCode: "KOSPI", name: "코스피", nationCode: "KOR", isIndex: true, kw: "kospi 코스피 종합주가지수 지수" },
+  { code: "KOSDAQ", reutersCode: "KOSDAQ", name: "코스닥", nationCode: "KOR", isIndex: true, kw: "kosdaq 코스닥 지수" },
+  { code: "KPI200", reutersCode: "KPI200", name: "코스피 200", nationCode: "KOR", isIndex: true, kw: "kospi200 kpi200 코스피200 지수" },
+  { code: ".IXIC", reutersCode: ".IXIC", name: "나스닥 종합", nationCode: "USA", isIndex: true, kw: "nasdaq ixic 나스닥 지수" },
+  { code: ".INX", reutersCode: ".INX", name: "S&P 500", nationCode: "USA", isIndex: true, kw: "s&p sp500 spx inx 에스앤피 지수" },
+  { code: ".DJI", reutersCode: ".DJI", name: "다우존스", nationCode: "USA", isIndex: true, kw: "dow dji 다우 지수" },
+  { code: ".NDX", reutersCode: ".NDX", name: "나스닥 100", nationCode: "USA", isIndex: true, kw: "ndx nasdaq100 나스닥100 지수" },
+  { code: ".SOX", reutersCode: ".SOX", name: "필라델피아 반도체", nationCode: "USA", isIndex: true, kw: "sox 반도체 필라델피아 지수" }
+];
+
 async function searchStocks(q) {
+  const ql = String(q || "").trim().toLowerCase();
+  const idxHits = BUILTIN_INDICES
+    .filter((x) => x.kw.includes(ql) || x.name.toLowerCase().includes(ql) || x.code.toLowerCase().includes(ql))
+    .map(({ kw, ...rest }) => rest);
   try {
     const raw = await fetchAny(SEARCH_URL(q) + "&ts=" + Date.now(), null, 14000, (t) => t.indexOf("items") >= 0, "search");
     const data = jsonFromText(raw);
     const items = ((data && data.result && data.result.items) || [])
-      .filter((it) => it && it.reutersCode && it.category !== "index" && it.nationCode)
+      .filter((it) => it && it.reutersCode && it.nationCode)
       .slice(0, 12)
       .map((it) => ({
         code: it.code,
         reutersCode: it.reutersCode,
         name: it.name,
         nationCode: it.nationCode,
-        isEtf: !!it.isEtf
+        isEtf: !!it.isEtf,
+        isIndex: it.category === "index"
       }));
-    renderSearchRows(items, q);
+    const seen = new Set();
+    const merged = [...idxHits, ...items].filter((it) => {
+      const k = it.reutersCode || it.code;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    }).slice(0, 12);
+    renderSearchRows(merged, q);
   } catch (e) {
-    renderSearchRows([], q);
+    renderSearchRows(idxHits, q);
   }
 }
 
 async function probeSymbol(item) {
   try {
-    const url = item.nationCode === "KOR"
-      ? "https://polling.finance.naver.com/api/realtime/domestic/stock/" + encodeURIComponent(item.code) + "?t=" + Date.now()
-      : "https://polling.finance.naver.com/api/realtime/worldstock/stock/" + encodeURIComponent(usCode(item)) + "?t=" + Date.now();
+    let url = "";
+    if (item.isIndex) {
+      url = item.nationCode === "KOR"
+        ? "https://polling.finance.naver.com/api/realtime/domestic/index/" + encodeURIComponent(item.code) + "?t=" + Date.now()
+        : "https://polling.finance.naver.com/api/realtime/worldstock/index/" + encodeURIComponent(usCode(item)) + "?t=" + Date.now();
+    } else {
+      url = item.nationCode === "KOR"
+        ? "https://polling.finance.naver.com/api/realtime/domestic/stock/" + encodeURIComponent(item.code) + "?t=" + Date.now()
+        : "https://polling.finance.naver.com/api/realtime/worldstock/stock/" + encodeURIComponent(usCode(item)) + "?t=" + Date.now();
+    }
     const data = jsonFromText(await fetchText(url, null, 12000));
     return !!((data && data.datas) || []).length;
   } catch (_) {
