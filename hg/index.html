@@ -274,6 +274,66 @@
   const CAT_LABEL = { folk: "전래동화", world: "세계명작", fun: "재밌는 글", wise: "지혜 이야기" };
   const READ_KEY = "hg_read_stories_v1";
   const SIZE_KEY = "hg_story_size_v1";
+  const STARS_API = "https://auth.oioeh.com/hg/stars";
+  const MIN_READ_SEC = 15;
+
+  let readTimer = null;
+  let reachedBottom = false;
+  let ttsFinished = false;
+  let openedAt = 0;
+
+  async function syncStarsFromServer() {
+    try {
+      const r = await fetch(STARS_API, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      const serverIds = Array.isArray(d && d.ids) ? d.ids : [];
+      const local = loadRead();
+      const missingOnServer = [];
+      let changedLocal = false;
+      local.forEach((id) => {
+        if (!serverIds.includes(id)) missingOnServer.push(id);
+      });
+      serverIds.forEach((id) => {
+        if (!local.has(id)) {
+          local.add(id);
+          changedLocal = true;
+        }
+      });
+      if (changedLocal) {
+        saveRead(local);
+        updateStamp();
+        renderHero();
+        renderList();
+      }
+      if (missingOnServer.length) {
+        fetch(STARS_API, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ add: missingOnServer })
+        }).catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function pushStarToServer(id) {
+    fetch(STARS_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ add: [id] })
+    }).then(async (r) => {
+      if (!r.ok) return;
+      const d = await r.json();
+      if (Array.isArray(d && d.ids)) {
+        const merged = loadRead();
+        d.ids.forEach((x) => merged.add(x));
+        saveRead(merged);
+        updateStamp();
+        renderHero();
+        renderList();
+      }
+    }).catch(() => {});
+  }
 
   let activeCat = "all";
   let currentId = null;
@@ -359,7 +419,11 @@
       const u = new SpeechSynthesisUtterance(full);
       u.lang = "ko-KR";
       u.rate = 0.92;
-      u.onend = () => { b.textContent = "🔊 읽어주기"; };
+      u.onend = () => {
+        b.textContent = "🔊 읽어주기";
+        ttsFinished = true;
+        if (window.__hgUpdateDoneBtn) window.__hgUpdateDoneBtn();
+      };
       u.onerror = () => { b.textContent = "🔊 읽어주기"; };
       b.textContent = "⏹ 멈추기";
       window.speechSynthesis.speak(u);
@@ -379,6 +443,12 @@
     document.getElementById("rmSub").textContent = `${CAT_LABEL[s.cat]} · 약 ${s.min}분`;
     const bodyEl = document.getElementById("rmBody");
     bodyEl.scrollTop = 0;
+    if (readTimer) { clearInterval(readTimer); readTimer = null; }
+    reachedBottom = false;
+    ttsFinished = false;
+    openedAt = Date.now();
+    window.__hgUpdateDoneBtn = null;
+
     bodyEl.innerHTML =
       `<div class="story-hero-icon">${s.emoji}</div>` +
       `<div class="story-text">${s.body.map((p) => `<p>${p}</p>`).join("")}</div>` +
@@ -387,18 +457,59 @@
         `<div class="moral-txt">${s.moral}</div>` +
         `<div class="q-txt">🤔 ${s.question}</div>` +
       `</div>` +
-      `<button type="button" class="done-btn${done ? " already" : ""}" id="markDoneBtn">${done ? "⭐ 다 읽은 이야기예요!" : "⭐ 다 읽었어요! 별 도장 찍기"}</button>`;
+      `<button type="button" class="done-btn${done ? " already" : ""}" id="markDoneBtn"${done ? "" : " disabled"}>${done ? "⭐ 다 읽은 이야기예요!" : "🔒 끝까지 읽어 보세요!"}</button>`;
 
-    document.getElementById("markDoneBtn").onclick = () => {
+    const markBtn = document.getElementById("markDoneBtn");
+    function checkBottom() {
+      if (bodyEl.scrollHeight <= bodyEl.clientHeight + 24) {
+        reachedBottom = true;
+      } else if (bodyEl.scrollTop + bodyEl.clientHeight >= bodyEl.scrollHeight - 60) {
+        reachedBottom = true;
+      }
+    }
+    function updateDoneBtn() {
+      if (!markBtn || markBtn.classList.contains("already")) return;
+      checkBottom();
+      const elapsed = Math.floor((Date.now() - openedAt) / 1000);
+      const remain = Math.max(0, MIN_READ_SEC - elapsed);
+      const unlocked = (reachedBottom && remain === 0) || ttsFinished;
+      if (unlocked) {
+        markBtn.disabled = false;
+        markBtn.style.opacity = "1";
+        markBtn.style.cursor = "pointer";
+        markBtn.textContent = "⭐ 다 읽었어요! 별 도장 찍기";
+        if (readTimer) { clearInterval(readTimer); readTimer = null; }
+      } else {
+        markBtn.disabled = true;
+        markBtn.style.opacity = "0.55";
+        markBtn.style.cursor = "not-allowed";
+        if (!reachedBottom) {
+          markBtn.textContent = "👇 끝까지 내려서 읽어 보세요!";
+        } else {
+          markBtn.textContent = `🔒 천천히 읽어 보세요 (${remain}초 남음)`;
+        }
+      }
+    }
+    window.__hgUpdateDoneBtn = updateDoneBtn;
+    if (!done) {
+      updateDoneBtn();
+      bodyEl.onscroll = () => updateDoneBtn();
+      readTimer = setInterval(updateDoneBtn, 500);
+    } else {
+      bodyEl.onscroll = null;
+    }
+
+    markBtn.onclick = () => {
+      if (markBtn.disabled) return;
       const r = loadRead();
       r.add(s.id);
       saveRead(r);
+      pushStarToServer(s.id);
       updateStamp();
       renderHero();
       renderList();
-      const btn = document.getElementById("markDoneBtn");
-      btn.className = "done-btn already";
-      btn.textContent = "⭐ 다 읽은 이야기예요! 참 잘했어요!";
+      markBtn.className = "done-btn already";
+      markBtn.textContent = "⭐ 다 읽은 이야기예요! 참 잘했어요!";
     };
 
     document.getElementById("speakBtn").onclick = () => toggleSpeak(s);
@@ -412,8 +523,14 @@
 
   function closeReader() {
     stopSpeak();
+    if (readTimer) { clearInterval(readTimer); readTimer = null; }
     document.getElementById("readerModal").classList.add("hidden");
   }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) syncStarsFromServer();
+  });
+  syncStarsFromServer();
 
   document.getElementById("rmClose").addEventListener("click", closeReader);
   document.getElementById("readerModal").addEventListener("click", (e) => {
