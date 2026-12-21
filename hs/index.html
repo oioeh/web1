@@ -682,9 +682,15 @@
     btn.addEventListener("click", apply);
   }
 
-  // 내 단어장 (오늘의 단어 저장 + 직접 추가)
+  // 내 단어장 (오늘의 단어 저장 + 영어 단어만 입력하면 auth.oioeh.com 사전 자동 조회)
+  const DICT_API_URL = "https://auth.oioeh.com/reading/ask";
   const WORDBOOK_KEY = "hs_wordbook_v1";
+  const EX_CACHE_KEY = "hs_ex_cache_v1";
   let wordbookHideKo = false;
+  let wbBusy = false;
+  let wbStatus = "";
+  const wbOpenEx = {};
+
   function loadWordbook() {
     try {
       const arr = JSON.parse(localStorage.getItem(WORDBOOK_KEY) || "[]");
@@ -694,23 +700,85 @@
   function saveWordbook(arr) {
     try { localStorage.setItem(WORDBOOK_KEY, JSON.stringify(arr)); } catch (_) {}
   }
+  function loadExCache() {
+    try { return JSON.parse(localStorage.getItem(EX_CACHE_KEY) || "{}") || {}; } catch (_) { return {}; }
+  }
+  function saveExCache(word, entry) {
+    try {
+      const c = loadExCache();
+      c[String(word || "").trim().toLowerCase()] = entry;
+      localStorage.setItem(EX_CACHE_KEY, JSON.stringify(c));
+    } catch (_) {}
+  }
+  function parseDictReply(reply) {
+    const txt = String(reply || "");
+    let meaning = "";
+    const mm = txt.match(/📌\s*\*\*주요 뜻\*\*:\s*([\s\S]*?)(?=\n\s*✏️|\n\s*🔗|$)/);
+    if (mm) {
+      meaning = mm[1].replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+    }
+    let phonetic = "";
+    const pm = txt.match(/\[([^\]]+)\]/);
+    if (pm) phonetic = `[${pm[1]}]`;
+    let exEn = "", exKo = "";
+    const em = txt.match(/✏️\s*\*\*예문\*\*:\s*([\s\S]*?)(?=\n\s*🔗|$)/);
+    if (em) {
+      const lines = em[1].split(/\r?\n/).map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean);
+      if (lines.length) {
+        const parts = lines[0].split(/\s+[—–-]\s+/);
+        exEn = (parts[0] || "").replace(/\*\*/g, "").trim();
+        exKo = (parts.slice(1).join(" - ") || "").replace(/\*\*/g, "").trim();
+      }
+    }
+    return { meaning, phonetic, exEn, exKo };
+  }
+  async function lookupDict(rawWord) {
+    const key = String(rawWord || "").trim().toLowerCase();
+    if (!key) return null;
+    const cache = loadExCache();
+    if (cache[key] && (cache[key].meaning || cache[key].exEn)) return cache[key];
+    try {
+      const res = await fetch(DICT_API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "dict_lookup", query: key })
+      });
+      const d = await res.json();
+      if (d && d.ok && d.reply) {
+        const parsed = parseDictReply(d.reply);
+        if (parsed.meaning || parsed.exEn) {
+          saveExCache(key, parsed);
+          return parsed;
+        }
+      }
+    } catch (_) {}
+    // 오프라인/오류 시 로컬 초등 영단어 1400 fallback
+    const local = (Array.isArray(window.HS_VOCAB) ? window.HS_VOCAB : []).find((x) => String(x.e || "").toLowerCase() === key);
+    if (local) return { meaning: local.k, phonetic: "", exEn: "", exKo: "" };
+    return null;
+  }
+
   function isInWordbook(en) {
     const key = String(en || "").trim().toLowerCase();
     return loadWordbook().some((x) => String(x.e || "").trim().toLowerCase() === key);
   }
-  function addToWordbook(e, k, src) {
+  function addToWordbook(e, k, src, extra) {
     const en = String(e || "").trim();
     const ko = String(k || "").trim();
     if (!en || !ko) return false;
     const arr = loadWordbook();
     if (arr.some((x) => String(x.e || "").trim().toLowerCase() === en.toLowerCase())) return false;
-    arr.unshift({ e: en, k: ko, src: src || "직접 추가", date: `${TODAY_YMD.slice(4, 6)}/${TODAY_YMD.slice(6, 8)}` });
+    const item = { e: en, k: ko, src: src || "사전 추가", date: `${TODAY_YMD.slice(4, 6)}/${TODAY_YMD.slice(6, 8)}` };
+    if (extra && extra.exEn) { item.exEn = extra.exEn; item.exKo = extra.exKo || ""; }
+    if (extra && extra.phonetic) item.phonetic = extra.phonetic;
+    arr.unshift(item);
     saveWordbook(arr);
     return true;
   }
 
   let vocabOffset = 0;
   let vocabHideKo = false;
+  const dailyOpenEx = {};
   function getDailyWords(offset = 0) {
     const list = Array.isArray(window.HS_VOCAB) ? window.HS_VOCAB : [];
     if (!list.length) return [];
@@ -732,9 +800,21 @@
       window.speechSynthesis.speak(u);
     } catch (_) {}
   }
+  function renderExampleBox(ex, word) {
+    if (!ex) return `<div style="margin-top:6px;padding:7px 9px;border-radius:8px;background:var(--card-2);font-size:12px;color:var(--muted)">예문 불러오는 중…</div>`;
+    if (!ex.exEn) return `<div style="margin-top:6px;padding:7px 9px;border-radius:8px;background:var(--card-2);font-size:12px;color:var(--muted)">예문을 찾지 못했어요.</div>`;
+    return `<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--card-2);font-size:12.5px;line-height:1.45">` +
+      `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px">` +
+        `<strong style="color:var(--text)">${escapeHtml(ex.exEn)}</strong>` +
+        `<button type="button" class="icon-btn" data-ex-speak="${escapeHtml(ex.exEn)}" style="padding:2px 6px;font-size:11px;flex-shrink:0">🔊</button>` +
+      `</div>` +
+      (ex.exKo ? `<div style="color:var(--muted);margin-top:2px;font-size:12px">${escapeHtml(ex.exKo)}</div>` : "") +
+    `</div>`;
+  }
   function renderVocabCard() {
     const words = getDailyWords(vocabOffset);
     if (!words.length) return "";
+    const cache = loadExCache();
     return `<div class="card" id="vocabCard">` +
       `<div class="card-head" style="margin-bottom:8px">` +
         `<div class="date-badge" style="color:var(--text)">📚 오늘의 영단어</div>` +
@@ -746,15 +826,21 @@
       `<div class="vocab-list">` +
         words.map((w) => {
           const saved = isInWordbook(w.e);
-          return `<div class="vocab-item">` +
-            `<div class="vocab-main">` +
-              `<div class="vocab-en">${escapeHtml(w.e)} <span class="vocab-unit">${escapeHtml(w.l || "")}</span></div>` +
-              `<div class="vocab-ko${vocabHideKo ? " blurred" : ""}" data-ko="1">${escapeHtml(w.k)}</div>` +
+          const key = String(w.e || "").toLowerCase();
+          const exOpen = !!dailyOpenEx[key];
+          return `<div class="vocab-item" style="flex-direction:column;align-items:stretch">` +
+            `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">` +
+              `<div class="vocab-main">` +
+                `<div class="vocab-en">${escapeHtml(w.e)} <span class="vocab-unit">${escapeHtml(w.l || "")}</span></div>` +
+                `<div class="vocab-ko${vocabHideKo ? " blurred" : ""}" data-ko="1">${escapeHtml(w.k)}</div>` +
+              `</div>` +
+              `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">` +
+                `<button type="button" class="icon-btn" data-daily-ex="${escapeHtml(w.e)}" style="padding:5px 7px;font-size:11px">${exOpen ? "접기" : "예문"}</button>` +
+                `<button type="button" class="icon-btn" data-save-en="${escapeHtml(w.e)}" data-save-ko="${escapeHtml(w.k)}" style="padding:5px 7px;font-size:11px;${saved ? "color:var(--live);border-color:var(--live);background:var(--live-soft)" : ""}">${saved ? "✓" : "+ 담기"}</button>` +
+                `<button type="button" class="speak-btn" data-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
+              `</div>` +
             `</div>` +
-            `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">` +
-              `<button type="button" class="icon-btn" data-save-en="${escapeHtml(w.e)}" data-save-ko="${escapeHtml(w.k)}" style="padding:5px 8px;font-size:11px;${saved ? "color:var(--live);border-color:var(--live);background:var(--live-soft)" : ""}">${saved ? "✓ 저장됨" : "+ 단어장"}</button>` +
-              `<button type="button" class="speak-btn" data-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
-            `</div>` +
+            (exOpen ? renderExampleBox(cache[key], w.e) : "") +
           `</div>`;
         }).join("") +
       `</div>` +
@@ -774,15 +860,33 @@
       card.outerHTML = renderVocabCard();
       bindVocabCard();
     });
+    card.querySelectorAll("[data-daily-ex]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const w = b.dataset.dailyEx;
+        const key = w.toLowerCase();
+        dailyOpenEx[key] = !dailyOpenEx[key];
+        card.outerHTML = renderVocabCard();
+        bindVocabCard();
+        if (dailyOpenEx[key] && !loadExCache()[key]) {
+          await lookupDict(w);
+          const cur = document.getElementById("vocabCard");
+          if (cur) { cur.outerHTML = renderVocabCard(); bindVocabCard(); }
+        }
+      });
+    });
     card.querySelectorAll("[data-save-en]").forEach((b) => {
       b.addEventListener("click", () => {
-        addToWordbook(b.dataset.saveEn, b.dataset.saveKo, "오늘의 단어");
+        const w = b.dataset.saveEn;
+        addToWordbook(w, b.dataset.saveKo, "오늘의 단어", loadExCache()[w.toLowerCase()]);
         card.outerHTML = renderVocabCard();
         bindVocabCard();
       });
     });
     card.querySelectorAll("[data-speak]").forEach((b) => {
       b.addEventListener("click", () => speakWord(b.dataset.speak));
+    });
+    card.querySelectorAll("[data-ex-speak]").forEach((b) => {
+      b.addEventListener("click", () => speakWord(b.dataset.exSpeak));
     });
     card.querySelectorAll("[data-ko]").forEach((el) => {
       el.addEventListener("click", () => el.classList.remove("blurred"));
@@ -792,19 +896,18 @@
   function renderWordbook() {
     const el = document.getElementById("viewWordbook");
     const list = loadWordbook();
+    const cache = loadExCache();
     el.innerHTML =
       `<div class="card">` +
         `<div class="card-head" style="margin-bottom:8px">` +
-          `<div class="date-badge" style="color:var(--text)">✍️ 새 단어 추가</div>` +
+          `<div class="date-badge" style="color:var(--text)">✍️ 영어 단어 자동 검색 · 추가</div>` +
           `<div class="cal-kcal">총 ${list.length}개</div>` +
         `</div>` +
-        `<div class="step-form" style="margin-top:0;flex-direction:column;align-items:stretch">` +
-          `<input type="text" id="wbEn" class="step-input" placeholder="영어 단어 (예: happy)">` +
-          `<div style="display:flex;gap:6px">` +
-            `<input type="text" id="wbKo" class="step-input" placeholder="한글 뜻 (예: 행복한)">` +
-            `<button type="button" class="icon-btn" id="wbAddBtn" style="background:var(--accent);color:#fff;border-color:var(--accent);padding:0 14px">추가</button>` +
-          `</div>` +
+        `<div style="display:flex;gap:6px">` +
+          `<input type="text" id="wbEn" class="step-input" placeholder="영어 단어만 입력 (예: happy)" autocomplete="off" autocapitalize="none">` +
+          `<button type="button" class="icon-btn" id="wbAddBtn" style="background:var(--accent);color:#fff;border-color:var(--accent);padding:0 13px;white-space:nowrap" ${wbBusy ? "disabled" : ""}>${wbBusy ? "찾는중…" : "뜻 찾아 추가"}</button>` +
         `</div>` +
+        (wbStatus ? `<div style="font-size:12px;color:var(--muted);margin-top:6px">${escapeHtml(wbStatus)}</div>` : "") +
       `</div>` +
       `<div class="card">` +
         `<div class="card-head" style="margin-bottom:8px">` +
@@ -813,31 +916,75 @@
         `</div>` +
         (list.length
           ? `<div class="vocab-list">` +
-              list.map((w, idx) =>
-                `<div class="vocab-item">` +
-                  `<div class="vocab-main">` +
-                    `<div class="vocab-en">${escapeHtml(w.e)} <span class="vocab-unit">${escapeHtml(w.src || "")} ${escapeHtml(w.date || "")}</span></div>` +
-                    `<div class="vocab-ko${wordbookHideKo ? " blurred" : ""}" data-wb-ko="1">${escapeHtml(w.k)}</div>` +
+              list.map((w, idx) => {
+                const key = String(w.e || "").toLowerCase();
+                const exOpen = !!wbOpenEx[key];
+                const exObj = w.exEn ? { exEn: w.exEn, exKo: w.exKo || "" } : cache[key];
+                return `<div class="vocab-item" style="flex-direction:column;align-items:stretch">` +
+                  `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px">` +
+                    `<div class="vocab-main">` +
+                      `<div class="vocab-en">${escapeHtml(w.e)} ${w.phonetic ? `<span style="font-size:11px;font-weight:500;color:var(--muted)">${escapeHtml(w.phonetic)}</span>` : ""} <span class="vocab-unit">${escapeHtml(w.src || "")} ${escapeHtml(w.date || "")}</span></div>` +
+                      `<div class="vocab-ko${wordbookHideKo ? " blurred" : ""}" data-wb-ko="1">${escapeHtml(w.k)}</div>` +
+                    `</div>` +
+                    `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">` +
+                      `<button type="button" class="icon-btn" data-wb-ex="${escapeHtml(w.e)}" style="padding:5px 7px;font-size:11px">${exOpen ? "접기" : "예문"}</button>` +
+                      `<button type="button" class="speak-btn" data-wb-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
+                      `<button type="button" class="icon-btn" data-wb-del="${idx}" style="padding:5px 7px;font-size:11px;color:var(--danger)">삭제</button>` +
+                    `</div>` +
                   `</div>` +
-                  `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">` +
-                    `<button type="button" class="speak-btn" data-wb-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
-                    `<button type="button" class="icon-btn" data-wb-del="${idx}" style="padding:6px 8px;font-size:11px;color:var(--danger)">삭제</button>` +
-                  `</div>` +
-                `</div>`
-              ).join("") +
+                  (exOpen ? renderExampleBox(exObj, w.e) : "") +
+                `</div>`;
+              }).join("") +
             `</div>`
-          : `<div class="empty">아직 저장된 단어가 없어요.<br><strong>오늘의 영단어</strong>에서 <strong>+ 단어장</strong>을 누르거나<br>위에서 직접 추가해 보세요!</div>`) +
+          : `<div class="empty">아직 저장된 단어가 없어요.<br>위에서 <strong>영어 단어만 입력</strong>하면 뜻과 예문까지 자동으로 찾아 넣어 드려요!</div>`) +
       `</div>`;
 
-    el.querySelector("#wbAddBtn").addEventListener("click", () => {
-      const en = el.querySelector("#wbEn").value;
-      const ko = el.querySelector("#wbKo").value;
-      if (addToWordbook(en, ko, "직접 추가")) renderWordbook();
+    const doLookupAdd = async () => {
+      const inp = el.querySelector("#wbEn");
+      const raw = (inp.value || "").trim();
+      if (!raw || wbBusy) return;
+      if (isInWordbook(raw)) {
+        wbStatus = `"${raw}"는 이미 단어장에 있어요!`;
+        renderWordbook();
+        return;
+      }
+      wbBusy = true;
+      wbStatus = `"${raw}" 뜻과 예문을 사전에서 찾는 중…`;
+      renderWordbook();
+      const found = await lookupDict(raw);
+      wbBusy = false;
+      if (!found || !found.meaning) {
+        wbStatus = `"${raw}" 뜻을 찾지 못했어요. 철자를 다시 확인해 주세요.`;
+      } else {
+        addToWordbook(raw, found.meaning, "사전", found);
+        wbOpenEx[raw.toLowerCase()] = true;
+        wbStatus = `"${raw}" 추가 완료!`;
+      }
+      renderWordbook();
+    };
+    el.querySelector("#wbAddBtn").addEventListener("click", doLookupAdd);
+    el.querySelector("#wbEn").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") doLookupAdd();
     });
     const tBtn = el.querySelector("#wbToggleBtn");
     if (tBtn) tBtn.addEventListener("click", () => { wordbookHideKo = !wordbookHideKo; renderWordbook(); });
+    el.querySelectorAll("[data-wb-ex]").forEach((b) => {
+      b.addEventListener("click", async () => {
+        const w = b.dataset.wbEx;
+        const key = w.toLowerCase();
+        wbOpenEx[key] = !wbOpenEx[key];
+        renderWordbook();
+        if (wbOpenEx[key] && !loadExCache()[key]) {
+          await lookupDict(w);
+          renderWordbook();
+        }
+      });
+    });
     el.querySelectorAll("[data-wb-speak]").forEach((b) => {
       b.addEventListener("click", () => speakWord(b.dataset.wbSpeak));
+    });
+    el.querySelectorAll("[data-ex-speak]").forEach((b) => {
+      b.addEventListener("click", () => speakWord(b.dataset.exSpeak));
     });
     el.querySelectorAll("[data-wb-ko]").forEach((n) => {
       n.addEventListener("click", () => n.classList.remove("blurred"));
