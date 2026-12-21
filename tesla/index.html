@@ -1641,11 +1641,14 @@ function onUnlocked() {
   todos = loadTodos();
   renderTodos();
   fetchLiveCalendarEvents();
-  if (!document.hidden) {
-    refreshQuotes();
-    refreshFx();
-    refreshIssues();
-  }
+  refreshQuotes(true);
+  refreshFx(true);
+  refreshIssues(true);
+  setTimeout(() => {
+    refreshQuotes(true);
+    refreshFx(true);
+    if (!(feedCache.aagag || []).length) refreshIssues(true);
+  }, 1500);
   const addBtn = document.getElementById("addPasskeyBtn");
   if (addBtn) addBtn.hidden = false;
 }
@@ -3128,8 +3131,8 @@ function usTick() {
   el.textContent = s < 2 ? "방금 갱신" : `${s}초 전 갱신`;
 }
 
-async function refreshKr() {
-  if (krFetching || document.hidden) return;
+async function refreshKr(force) {
+  if (krFetching || (!force && document.hidden)) return;
   const list = krItems();
   const stockCodes = list.filter((it) => !it.isIndex).map((it) => it.code || it.reutersCode);
   const idxCodes = list.filter((it) => it.isIndex).map((it) => it.code || it.reutersCode);
@@ -3166,8 +3169,8 @@ async function refreshKr() {
   }
 }
 
-async function refreshUs() {
-  if (usFetching || document.hidden) return;
+async function refreshUs(force) {
+  if (usFetching || (!force && document.hidden)) return;
   const list = usItems();
   const stockCodes = list.filter((it) => !it.isIndex).map(usCode);
   const idxCodes = list.filter((it) => it.isIndex).map(usCode);
@@ -3209,8 +3212,8 @@ async function refreshUs() {
   }
 }
 
-async function refreshQuotes() {
-  await Promise.allSettled([refreshKr(), refreshUs()]);
+async function refreshQuotes(force) {
+  await Promise.allSettled([refreshKr(force), refreshUs(force)]);
 }
 
 /* ================= 종목 검색 · 추가 ================= */
@@ -3377,8 +3380,8 @@ searchInput.addEventListener("input", () => {
 
 /* ================= 환율 ================= */
 const fxEl = document.getElementById("fxPill");
-async function refreshFx() {
-  if (document.hidden) return;
+async function refreshFx(force) {
+  if (!force && document.hidden) return;
   try {
     const url = "https://m.stock.naver.com/front-api/marketIndex/productDetail?category=exchange&reutersCode=FX_USDKRW&t=" + Date.now();
     const d = jsonFromText(await fetchText(url, null, 12000));
@@ -3862,7 +3865,8 @@ function renderIssues() {
   const box = document.getElementById("newsList");
   const list = feedCache.aagag || [];
   if (!list.length) {
-    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : "글을 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
+    const errHint = (!issuesFetching && window.__dbg && window.__dbg.lastIssueErr) ? ` (${escapeHtml(String(window.__dbg.lastIssueErr).slice(0, 60))})` : "";
+    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : `글을 불러오지 못했어요${errHint} · 새로고침을 눌러 보세요`}</div>`;
     return;
   }
   box.innerHTML = "";
@@ -4339,7 +4343,7 @@ function updateFeedWithList(src, list) {
 }
 
 async function refreshIssues(force) {
-  if ((issuesFetching && !force) || document.hidden) return;
+  if ((issuesFetching && !force) || (!force && document.hidden)) return;
   const src = feedSource;
   const cacheKey = src === "rank_kr" ? ("rank_kr_" + krRankMarket) : src;
   issuesFetching = true;
@@ -4347,8 +4351,9 @@ async function refreshIssues(force) {
   try {
     const list = await fetchOneFeed(cacheKey);
     updateFeedWithList(cacheKey, list);
-  } catch (e) { /* 이전 목록 유지 */ }
-  finally {
+  } catch (e) {
+    window.__dbg.lastIssueErr = String(e && e.message ? e.message : e);
+  } finally {
     issuesFetching = false;
     if (feedSource === src) renderIssues();
   }
