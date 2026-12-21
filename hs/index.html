@@ -410,6 +410,21 @@
   .news-card:first-child { padding-top: 2px; }
   .news-title { font-size: 14px; font-weight: 700; line-height: 1.38; color: var(--text); word-break: keep-all; }
   .news-meta { font-size: 11px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  /* In-page news reader popup (stays inside oioeh.com for Screen Time) */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.56); z-index: 90;
+    display: flex; align-items: flex-end; justify-content: center; padding: 12px 10px calc(14px + env(safe-area-inset-bottom));
+  }
+  .modal-box {
+    width: 100%; max-width: 480px; max-height: 82vh; background: var(--card); color: var(--text);
+    border: 1px solid var(--border); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
+  }
+  .modal-head { padding: 14px 15px 10px; border-bottom: 1px solid var(--border); }
+  .modal-title { font-size: 16px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+  .modal-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-weight: 600; }
+  .modal-body { padding: 13px 15px; overflow-y: auto; font-size: 14.5px; line-height: 1.65; white-space: pre-wrap; word-break: keep-all; flex: 1; }
+  .modal-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
   /* Word Quiz Game */
   .quiz-word { font-size: 28px; font-weight: 800; text-align: center; padding: 14px 8px 6px; letter-spacing: -0.02em; word-break: keep-all; }
   .quiz-opts { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -468,6 +483,19 @@
     급식 출처: 나이스(NEIS) 서울상일초등학교 · 시간표: 주간 기준<br>
     학교·학원 사정에 따라 실제 일정과 메뉴가 달라질 수 있어요.
   </footer>
+</div>
+
+<div class="modal-bg hidden" id="newsModal">
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div class="modal-title" id="nmTitle"></div>
+      <div class="modal-sub" id="nmSub"></div>
+    </div>
+    <div class="modal-body" id="nmBody"></div>
+    <div class="modal-foot">
+      <button type="button" class="icon-btn" id="nmCloseBtn" style="flex:1;padding:10px;font-size:14px;background:var(--accent);color:#fff;border-color:var(--accent)">닫기</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1221,6 +1249,61 @@
   let newsTopic = "kids";
   const newsCache = {};
 
+  const articleCache = {};
+  function stripHtml(s) {
+    const tmp = document.createElement("div");
+    tmp.innerHTML = String(s || "");
+    return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
+  }
+  function cleanJinaText(raw) {
+    let t = String(raw || "");
+    const idx = t.indexOf("Markdown Content:");
+    if (idx >= 0) t = t.slice(idx + 17);
+    const lines = t.split(/\r?\n/)
+      .map((l) => l.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^#+\s*/, "").trim())
+      .filter((l) => l.length >= 18 && !/^(Copyright|©|무단\s*전재|재배포|구독|로그인|메뉴|광고|관련\s*기사|URL Source:)/i.test(l));
+    return lines.slice(0, 14).join("\n\n").trim();
+  }
+  async function openNewsModal(it) {
+    const modal = document.getElementById("newsModal");
+    const tEl = document.getElementById("nmTitle");
+    const sEl = document.getElementById("nmSub");
+    const bEl = document.getElementById("nmBody");
+    tEl.textContent = it.title;
+    sEl.textContent = [it.src, it.dt].filter(Boolean).join(" · ");
+    bEl.textContent = it.summary ? `${it.summary}\n\n본문을 불러오는 중…` : "본문을 불러오는 중…";
+    modal.classList.remove("hidden");
+
+    if (articleCache[it.link]) {
+      bEl.textContent = articleCache[it.link];
+      return;
+    }
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const res = await fetch(`https://r.jina.ai/${it.link}`, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const cleaned = cleanJinaText(await res.text());
+        if (cleaned.length >= 40) {
+          articleCache[it.link] = cleaned;
+          bEl.textContent = cleaned;
+          return;
+        }
+      }
+    } catch (_) {}
+    const fallback = it.summary
+      ? `${it.summary}\n\n(이 기사는 언론사 정책으로 전체 본문 미리보기가 제한되어 요약만 보여드려요.)`
+      : "이 기사는 언론사 정책으로 앱 안 미리보기를 불러오지 못했어요. 다른 기사를 눌러 보세요!";
+    bEl.textContent = fallback;
+  }
+  document.getElementById("nmCloseBtn").addEventListener("click", () => {
+    document.getElementById("newsModal").classList.add("hidden");
+  });
+  document.getElementById("newsModal").addEventListener("click", (e) => {
+    if (e.target.id === "newsModal") e.target.classList.add("hidden");
+  });
+
   async function renderNews(force = false) {
     const el = document.getElementById("viewNews");
     const bar = `<div class="filter-bar" style="flex-wrap:wrap">` +
@@ -1248,7 +1331,8 @@
               const src = parts.length > 1 ? parts.pop().trim() : "";
               const title = parts.join(" - ").trim();
               const dt = String(it.pubDate || "").slice(0, 10);
-              return { title, src, dt, link: it.link || "#" };
+              const summary = stripHtml(it.description || "").replace(title, "").trim();
+              return { title, src, dt, summary, link: it.link || "#" };
             })
             .filter((it) => it.title.length >= 10 && !BAD_NEWS_RE.test(it.title))
             .sort((a, b) => (b.dt || "").localeCompare(a.dt || ""))
@@ -1262,13 +1346,16 @@
       el.innerHTML = bar + `<div class="card"><div class="empty">지금은 뉴스를 불러오지 못했어요.<br>잠시 뒤 새로고침을 눌러 주세요.</div></div>`;
     } else {
       el.innerHTML = bar + `<div class="card">` +
-        items.map((it) =>
-          `<a class="news-card" href="${escapeHtml(it.link)}" target="_blank" rel="noopener noreferrer">` +
+        items.map((it, idx) =>
+          `<div class="news-card" data-nidx="${idx}" style="cursor:pointer">` +
             `<div class="news-title">${escapeHtml(it.title)}</div>` +
-            `<div class="news-meta">${escapeHtml([it.src, it.dt].filter(Boolean).join(" · "))}</div>` +
-          `</a>`
+            `<div class="news-meta">${escapeHtml([it.src, it.dt].filter(Boolean).join(" · "))} · 팝업으로 읽기</div>` +
+          `</div>`
         ).join("") +
       `</div>`;
+      el.querySelectorAll("[data-nidx]").forEach((row) => {
+        row.addEventListener("click", () => openNewsModal(items[Number(row.dataset.nidx)]));
+      });
     }
     el.querySelectorAll("[data-nt]").forEach((btn) => {
       btn.addEventListener("click", () => { newsTopic = btn.dataset.nt; renderNews(false); });
