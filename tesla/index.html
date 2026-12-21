@@ -1021,7 +1021,7 @@
           </div>
         </div>
         <div class="news-list" id="newsList">
-          <div class="empty">불러오는 중… (v.0128)</div>
+          <div class="empty">불러오는 중…</div>
         </div>
       </section>
     </div>
@@ -1475,6 +1475,11 @@ const SESSION_KEY = "tesla_auth_session";
 let lockBusy = false;
 let decrypted = null;        // { calendars, events, syncUrl, pin, updatedAt }
 let session = null;          // { token, expiresAt }
+const TODO_KEY = "tesla_todos_v1";
+const todoInput = document.getElementById("todoInput");
+const todoListEl = document.getElementById("todoList");
+const todoNoteEl = document.getElementById("todoNote");
+let todos = [];              // hoist above onUnlocked() to avoid TDZ ReferenceError
 let qrPollTimer = null;
 let qrPollInflight = false;
 let qrSession = null;
@@ -3875,7 +3880,7 @@ function renderIssues() {
   if (!list.length) {
     const errHint = (!issuesFetching && window.__dbg && window.__dbg.lastIssueErr) ? ` (${escapeHtml(String(window.__dbg.lastIssueErr).slice(0, 80))})` : "";
     const triesHint = (!issuesFetching && window.__dbg && window.__dbg.tries && window.__dbg.tries.list) ? ` ${escapeHtml(JSON.stringify(window.__dbg.tries.list).slice(0, 140))}` : "";
-    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중… (v.0128)" : `글을 불러오지 못했어요${errHint}${triesHint} · 새로고침을 눌러 보세요`}</div>`;
+    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : `글을 불러오지 못했어요${errHint}${triesHint} · 새로고침을 눌러 보세요`}</div>`;
     return;
   }
   box.innerHTML = "";
@@ -4634,11 +4639,7 @@ document.getElementById("postModalCopy").addEventListener("click", () => {
 });
 
 /* ================= 오늘 할 일 ================= */
-const TODO_KEY = "tesla_todos_v1";
-const todoInput = document.getElementById("todoInput");
-const todoListEl = document.getElementById("todoList");
-const todoNoteEl = document.getElementById("todoNote");
-let todos = [];
+/* (TODO_KEY/todoInput/todoListEl/todoNoteEl/todos hoisted above onUnlocked) */
 
 function todoToday() { return kstDateStr(0); }
 
