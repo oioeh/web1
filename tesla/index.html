@@ -1632,23 +1632,31 @@ async function fetchLiveCalendarEvents() {
 }
 
 function onUnlocked() {
+  const errs = [];
+  const safe = (name, fn) => {
+    try { return fn(); } catch (e) { errs.push(name + ": " + String(e && e.message ? e.message : e)); }
+  };
   viewYear = Number(kstDateStr(0).slice(0, 4));
   viewMonth = Number(kstDateStr(0).slice(5, 7));
   selectedDate = kstDateStr(0);
-  renderCalFilterBar();
-  renderCalendar();
-  renderDayDetail();
-  todos = loadTodos();
-  renderTodos();
-  fetchLiveCalendarEvents();
-  refreshQuotes(true);
-  refreshFx(true);
-  refreshIssues(true);
+  safe("calFilter", () => renderCalFilterBar());
+  safe("cal", () => renderCalendar());
+  safe("day", () => renderDayDetail());
+  safe("todo", () => { todos = loadTodos(); renderTodos(); });
+  safe("liveCal", () => fetchLiveCalendarEvents());
+  safe("quotes", () => refreshQuotes(true));
+  safe("fx", () => refreshFx(true));
+  safe("issues", () => refreshIssues(true));
   setTimeout(() => {
-    refreshQuotes(true);
-    refreshFx(true);
-    if (!(feedCache.aagag || []).length) refreshIssues(true);
+    safe("quotes2", () => refreshQuotes(true));
+    safe("fx2", () => refreshFx(true));
+    safe("issues2", () => { if (!(feedCache.aagag || []).length) refreshIssues(true); });
   }, 1500);
+  if (errs.length) {
+    window.__dbg.unlockErrs = errs;
+    const nl = document.getElementById("newsList");
+    if (nl) nl.innerHTML = `<div class="empty">초기화 오류: ${escapeHtml(errs.join(" / ").slice(0, 180))}</div>`;
+  }
   const addBtn = document.getElementById("addPasskeyBtn");
   if (addBtn) addBtn.hidden = false;
 }
@@ -3865,8 +3873,9 @@ function renderIssues() {
   const box = document.getElementById("newsList");
   const list = feedCache.aagag || [];
   if (!list.length) {
-    const errHint = (!issuesFetching && window.__dbg && window.__dbg.lastIssueErr) ? ` (${escapeHtml(String(window.__dbg.lastIssueErr).slice(0, 60))})` : "";
-    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : `글을 불러오지 못했어요${errHint} · 새로고침을 눌러 보세요`}</div>`;
+    const errHint = (!issuesFetching && window.__dbg && window.__dbg.lastIssueErr) ? ` (${escapeHtml(String(window.__dbg.lastIssueErr).slice(0, 80))})` : "";
+    const triesHint = (!issuesFetching && window.__dbg && window.__dbg.tries && window.__dbg.tries.list) ? ` ${escapeHtml(JSON.stringify(window.__dbg.tries.list).slice(0, 100))}` : "";
+    box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : `글을 불러오지 못했어요${errHint}${triesHint} · 새로고침을 눌러 보세요`}</div>`;
     return;
   }
   box.innerHTML = "";
