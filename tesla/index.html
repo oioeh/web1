@@ -3384,13 +3384,7 @@ try { feedSeen = JSON.parse(localStorage.getItem("tesla_feed_seen_v1") || "{}") 
 const feedHasNew = { aagag: false };
 let issuesFetching = false;
 
-// Sync stock tab UI on initial load (after feedCache/krRankMarket/issuesFetching init!)
-applyStockTabUI();
-if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) loadStockRank("rank_us");
-if (stockTab === "rank_kr") {
-  const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
-  if (!(feedCache[k] || []).length) loadStockRank(k);
-}
+/* (initial applyStockTabUI moved to bottom startup block) */
 
 function saveFeedSeen() {
   try { localStorage.setItem("tesla_feed_seen_v1", JSON.stringify(feedSeen)); } catch (_) {}
@@ -4806,6 +4800,12 @@ window.addEventListener("resize", () => {
 
 renderClock();
 renderStockRows();
+applyStockTabUI();
+if (stockTab === "rank_us" && !(feedCache.rank_us || []).length) loadStockRank("rank_us");
+if (stockTab === "rank_kr") {
+  const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
+  if (!(feedCache[k] || []).length) loadStockRank(k);
+}
 renderDayDetail();
 showLock("아이폰 Face ID로 잠금을 풀어 주세요");
 
