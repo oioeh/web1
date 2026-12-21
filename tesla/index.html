@@ -5373,12 +5373,12 @@ document.addEventListener("visibilitychange", () => {
   });
 
   function closeModal() {
-    backdrop.classList.remove("open");
+    backdrop.classList.remove("show");
     loadSeq++;
   }
   closeBtn.addEventListener("click", closeModal);
   backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
-  window.addEventListener("resize", () => { if (backdrop.classList.contains("open")) drawChart(); });
+  window.addEventListener("resize", () => { if (backdrop.classList.contains("show")) drawChart(); });
 
   window.openStockChartModal = function (st) {
     curStock = st;
@@ -5392,7 +5392,7 @@ document.addEventListener("visibilitychange", () => {
         b.classList.toggle("active", b.getAttribute("data-range") === "day3m");
       });
     }
-    backdrop.classList.add("open");
+    backdrop.classList.add("show");
     loadChart();
   };
 })();
