@@ -809,6 +809,28 @@
     .post-modal-body { padding: 10px 12px; }
     .post-modal-foot { padding: 8px 12px; }
   }
+  /* Sector Treemap Heatmap */
+  .hm-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .hm-bar-left, .hm-bar-right { display: flex; align-items: center; gap: 5px; }
+  .hm-canvas { position: relative; width: 100%; height: 460px; background: #111827; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255,255,255,0.08); user-select: none; -webkit-user-select: none; }
+  @media (max-width: 700px) { .hm-canvas { height: 430px; } }
+  .hm-sector { position: absolute; box-sizing: border-box; border: 1.5px solid #0b0f17; background: #111827; overflow: hidden; }
+  .hm-sector-head { position: absolute; top: 0; left: 0; right: 0; height: 20px; line-height: 20px; padding: 0 5px; font-size: 11px; font-weight: 700; color: #f8fafc; background: rgba(15,23,42,0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; z-index: 2; border-bottom: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .hm-sector-head:hover { background: rgba(30,41,59,0.96); }
+  .hm-tile { position: absolute; box-sizing: border-box; border: 1px solid rgba(11,15,23,0.75); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: #fff; cursor: pointer; overflow: hidden; padding: 2px; line-height: 1.15; transition: filter 0.12s; }
+  .hm-tile:hover, .hm-tile.selected { filter: brightness(1.18); outline: 2px solid #fff; outline-offset: -2px; z-index: 3; }
+  .hm-t-name { font-weight: 800; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+  .hm-t-pct { font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; opacity: 0.96; text-shadow: 0 1px 2px rgba(0,0,0,0.45); }
+  .hm-detail { margin-top: 8px; padding: 10px 12px; border-radius: 10px; background: var(--card-bg, rgba(15,23,42,0.06)); border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hm-detail-left { min-width: 0; flex: 1; }
+  .hm-detail-title { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 800; flex-wrap: wrap; }
+  .hm-detail-sub { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hm-detail-right { text-align: right; flex-shrink: 0; }
+  .hm-detail-ratio { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .hm-detail-price { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 1px; }
+  .hm-hint { font-size: 11px; color: var(--muted); margin-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .hm-legend { display: flex; align-items: center; gap: 3px; font-size: 10.5px; color: var(--muted); }
+  .hm-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
 </style>
 </head>
 <body>
@@ -3261,6 +3283,8 @@ document.querySelectorAll("[data-feed]").forEach((btn) => {
     const next = btn.dataset.feed;
     if (!next || next === feedSource) return;
     feedSource = next;
+    hmZoomSector = null;
+    hmSelectedKey = "";
     try { localStorage.setItem("tesla_feed_source", next); } catch (_) {}
     syncFeedBtns();
     renderIssues();
@@ -3611,29 +3635,12 @@ function renderIssues() {
   const box = document.getElementById("newsList");
   if (feedSource === "rank_us") {
     box.innerHTML = "";
-    renderRankRows(box, feedCache.rank_us || [], true);
+    renderRankPanel(box, feedCache.rank_us || [], true);
     return;
   }
   if (feedSource === "rank_kr") {
     box.innerHTML = "";
-    const bar = document.createElement("div");
-    bar.style.cssText = "display:flex;gap:6px;margin-bottom:8px";
-    [["KOSPI", "코스피"], ["KOSDAQ", "코스닥"]].forEach(([code, label]) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "cal-nav-btn feed-btn" + (krRankMarket === code ? " active" : "");
-      b.textContent = label;
-      b.addEventListener("click", () => {
-        if (krRankMarket === code) return;
-        krRankMarket = code;
-        try { localStorage.setItem("tesla_kr_rank_mkt", code); } catch (_) {}
-        renderIssues();
-        refreshIssues(true);
-      });
-      bar.appendChild(b);
-    });
-    box.appendChild(bar);
-    renderRankRows(box, feedCache["rank_kr_" + krRankMarket] || [], false);
+    renderRankPanel(box, feedCache["rank_kr_" + krRankMarket] || [], false);
     return;
   }
   const list = feedCache[feedSource] || [];
@@ -3666,20 +3673,397 @@ function renderIssues() {
   });
 }
 
+function fetchStockViewMode() {
+  try { return localStorage.getItem("tesla_rank_view") === "list" ? "list" : "heatmap"; } catch (_) { return "heatmap"; }
+}
+let rankViewMode = fetchStockViewMode();
+let hmZoomSector = null;
+let hmSelectedKey = "";
+
+const KR_SECTOR_RULES = [
+  ["반도체/IT", /삼성전자|SK하이닉스|SK스퀘어|삼성전기|한미반도체|리노공업|이오테크닉스|HPSP|원익IPS|주성엔지니어링|피에스케이|ISC|티씨케이|하나마이크론|제주반도체|유진테크|서진시스템|DB하이텍|테크윙|가온칩스|파두|대주전자재료|티에스이|테스|와이씨|LG전자|삼성SDS|LG디스플레이|RFHIC|안랩|고영/],
+  ["2차전지/에너지", /LG에너지솔루션|삼성SDI|에코프로비엠|에코프로|포스코퓨처엠|엘앤에프|SK이노베이션|S-Oil|한국전력|엔켐|LS일렉트릭|LS ELECTRIC|HD현대일렉트릭|두산에너빌리티|효성중공업/],
+  ["헬스케어", /삼성바이오로직스|셀트리온|알테오젠|HLB|유한양행|삼천당제약|리가켐바이오|에이비엘바이오|휴젤|파마리서치|펩트론|보로노이|올릭스|클래시스|한미약품|SK바이오팜|메지온|씨젠|루닛|에스티팜|케어젠|디앤디파마텍|녹십자|셀트리온제약/],
+  ["금융", /KB금융|신한지주|하나금융지주|우리금융지주|삼성생명|삼성화재|메리츠금융지주|기업은행|카카오뱅크|미래에셋증권|한국금융지주|NH투자증권|키움증권|DB손해보험|현대해상|삼성증권|BNK금융/],
+  ["자동차/로봇", /현대차|기아|현대모비스|레인보우로보틱스|로보티즈|HL만도|한국타이어|현대오토에버|두산로보틱스/],
+  ["중공업/방산", /한화에어로스페이스|HD현대중공업|한화오션|현대로템|LIG넥스원|한국항공우주|HD한국조선해양|삼성중공업|HD현대마린솔루션|한화시스템|대한항공|HMM|에스피지|현대무벡스|대한광통신/],
+  ["인터넷/엔터", /NAVER|카카오|크래프톤|하이브|에스엠|JYP|펄어비스|넷마블|엔씨소프트|카카오게임즈|KT|SK텔레콤|LG유플러스|SOOP|스튜디오드래곤|CJ ENM/],
+  ["화학/소재", /POSCO홀딩스|LG화학|고려아연|SKC|한화솔루션|금호석유|롯데케미칼|대한유화|솔브레인|동진쎄미켐|포스코인터내셔널|현대제철|TCC스틸/],
+  ["소비재/건설", /삼성물산|아모레퍼시픽|LG생활건강|에이피알|KT&G|삼양식품|오리온|CJ제일제당|농심|현대건설|GS건설|대우건설|DL이앤씨|이마트|롯데쇼핑|신세계|BGF리테일|호텔신라|GS/]
+];
+
+function classifyUsSector(r) {
+  const sym = String(r.symbolCode || "").toUpperCase();
+  if (/^(NVDA|AVGO|AMD|INTC|MU|TXN|QCOM|ARM|ADI|MRVL|NXPI|ASML|AMAT|LRCX|KLAC|TSM|MPWR|MCHP|ON|SNPS|CDNS)$/.test(sym)) return "반도체";
+  if (/^(AAPL|MSFT|ORCL|PLTR|PANW|CRWD|ADBE|CRM|NOW|INTU|SHOP|CSCO|IBM|ACN|ANET|ADSK|DDOG|FTNT|ZS|SMCI)$/.test(sym)) return "빅테크·SW";
+  if (/^(GOOGL|GOOG|META|NFLX|TMUS|T|VZ|CMCSA|DIS|SPOT|APP|TTWO|NTES)$/.test(sym)) return "인터넷·통신";
+  if (/^(AMZN|TSLA|HD|LOW|MCD|SBUX|BKNG|ABNB|DASH|MELI|PDD|NKE|TJX|MAR|ORLY|HLT|ROST)$/.test(sym)) return "자유소비재";
+  if (/^(BRK\.B|JPM|V|MA|BAC|WFC|GS|MS|BLK|AXP|SPGI|C|SCHW|CB|CME|IBKR|PGR|ICE|KKR)$/.test(sym)) return "금융";
+  if (/^(LLY|UNH|JNJ|ABBV|MRK|TMO|ABT|ISRG|AMGN|GILD|PFE|VRTX|DHR|BSX|SYK|MDT|ELV|BMY|MRNA)$/.test(sym)) return "헬스케어";
+  if (/^(WMT|COST|PG|KO|PEP|PM|MO|CL|MDLZ|MNST|TGT|KMB|SYY)$/.test(sym)) return "필수소비재";
+  if (/^(XOM|CVX|GE|CAT|RTX|HON|UNP|ETN|DE|LMT|BA|LIN|NEE|CEG|SPCX|CSX|CTAS|FAST|EQIX|APH)$/.test(sym)) return "산업재·에너지";
+  const g = String(((r.industryCodeType || {}).industryGroupKor) || "");
+  if (/반도체/.test(g)) return "반도체";
+  if (/소프트웨어|컴퓨터|전화|정보기술|IT|클라우드|통신/.test(g)) return "빅테크·SW";
+  if (/인터넷|미디어|방송|엔터/.test(g)) return "인터넷·통신";
+  if (/은행|금융|보험|증권|결제|투자/.test(g)) return "금융";
+  if (/제약|바이오|의료|헬스|병원/.test(g)) return "헬스케어";
+  if (/소매|유통|식료품|음료|생활용품|담배/.test(g)) return "필수소비재";
+  if (/자동차|전자상거래|의류|호텔|레스토랑|소비/.test(g)) return "자유소비재";
+  if (/석유|가스|전력|에너지|항공|방산|기계|철도|건설|화학/.test(g)) return "산업재·에너지";
+  return g ? g.slice(0, 8) : "기타";
+}
+
+function classifyKrSector(r) {
+  const name = String(r.stockName || "");
+  for (const [sec, re] of KR_SECTOR_RULES) {
+    if (re.test(name)) return sec;
+  }
+  return "기타";
+}
+
+function hmBgColor(ratio) {
+  if (!isFinite(ratio) || Math.abs(ratio) < 0.05) return "#334155";
+  const a = Math.abs(ratio);
+  if (ratio > 0) {
+    if (a >= 5) return "#dc2626";
+    if (a >= 3) return "#b91c1c";
+    if (a >= 1.5) return "#991b1b";
+    return "#7f1d1d";
+  }
+  if (a >= 5) return "#2563eb";
+  if (a >= 3) return "#1d4ed8";
+  if (a >= 1.5) return "#1e40af";
+  return "#1e3a8a";
+}
+
+function normalizeRankItem(r, isUs) {
+  const regRateRaw = num(r.fluctuationsRatio);
+  const regRf = (r.compareToPreviousPrice || {}).code || "";
+  const regRate = (regRf === "4" || regRf === "5") && regRateRaw > 0 ? -regRateRaw : regRateRaw;
+  const regPrice = num(r.closePrice);
+  const mcap = num(r.marketValue);
+  let activePrice = regPrice;
+  let activeRatio = regRate;
+  let badge = "";
+  let showOver = false;
+  if (isUs) {
+    const over = r.overMarketPriceInfo || {};
+    const overPrice = num(over.overPrice);
+    const overRatioRaw = num(over.fluctuationsRatio);
+    const overRf = (over.compareToPreviousPrice || {}).code || "";
+    const overRatio = (overRf === "4" || overRf === "5") && overRatioRaw > 0 ? -overRatioRaw : overRatioRaw;
+    const overOpen = over.overMarketStatus === "OPEN" && overPrice > 0;
+    showOver = overPrice > 0 && (overOpen || r.marketStatus !== "OPEN");
+    if (showOver) {
+      activePrice = overPrice;
+      activeRatio = overRatio;
+      const lbl = overLabel(r);
+      badge = overOpen ? lbl : `${lbl} 마감`;
+    } else if (r.marketStatus === "OPEN") {
+      badge = "정규장";
+    }
+  }
+  return {
+    key: String(r.itemCode || r.symbolCode || r.reutersCode || r.stockName || ""),
+    name: r.stockName || r.symbolCode || "",
+    ticker: isUs ? (r.symbolCode || "") : (r.itemCode || ""),
+    sector: isUs ? classifyUsSector(r) : classifyKrSector(r),
+    value: Math.max(isFinite(mcap) && mcap > 0 ? mcap : 1, 1),
+    mcapTxt: isUs ? fmtUsMcap(r.marketValue) : fmtKrMcap(r.marketValue),
+    activePrice,
+    activeRatio,
+    regPrice,
+    regRate,
+    showOver,
+    badge,
+    isUs
+  };
+}
+
+function squarifyLayout(items, x, y, w, h) {
+  const out = [];
+  if (!items.length || w <= 0 || h <= 0) return out;
+  const sorted = items.slice().sort((a, b) => b.value - a.value);
+  const totalVal = sorted.reduce((s, it) => s + it.value, 0) || 1;
+  const scale = (w * h) / totalVal;
+  const list = sorted.map((it) => ({ item: it, area: Math.max(it.value * scale, 1) }));
+
+  function worst(row, side) {
+    if (!row.length || side <= 0) return Infinity;
+    let sum = 0, mx = 0, mn = Infinity;
+    for (const r of row) { sum += r.area; if (r.area > mx) mx = r.area; if (r.area < mn) mn = r.area; }
+    const s2 = side * side;
+    const sum2 = sum * sum;
+    return Math.max((s2 * mx) / sum2, sum2 / (s2 * mn));
+  }
+
+  let rx = x, ry = y, rw = w, rh = h;
+  let row = [];
+  for (let i = 0; i < list.length; i++) {
+    const c = list[i];
+    const side = Math.min(rw, rh);
+    if (!row.length || worst(row.concat([c]), side) <= worst(row, side)) {
+      row.push(c);
+    } else {
+      layoutRow(row);
+      row = [c];
+    }
+  }
+  if (row.length) layoutRow(row);
+
+  function layoutRow(r) {
+    const sum = r.reduce((s, it) => s + it.area, 0);
+    if (rw >= rh) {
+      const colW = rh > 0 ? sum / rh : 0;
+      let cy = ry;
+      for (const it of r) {
+        const ch = colW > 0 ? it.area / colW : 0;
+        out.push({ item: it.item, x: rx, y: cy, w: colW, h: ch });
+        cy += ch;
+      }
+      rx += colW;
+      rw -= colW;
+    } else {
+      const rowH = rw > 0 ? sum / rw : 0;
+      let cx = rx;
+      for (const it of r) {
+        const cw = rowH > 0 ? it.area / rowH : 0;
+        out.push({ item: it.item, x: cx, y: ry, w: cw, h: rowH });
+        cx += cw;
+      }
+      ry += rowH;
+      rh -= rowH;
+    }
+  }
+  return out;
+}
+
+function renderHmDetailBox(parent, it) {
+  let d = parent.querySelector(".hm-detail");
+  if (!it) { if (d) d.remove(); return; }
+  if (!d) {
+    d = document.createElement("div");
+    d.className = "hm-detail";
+    parent.appendChild(d);
+  }
+  const priceTxt = it.isUs
+    ? (isFinite(it.activePrice) ? "$" + it.activePrice.toFixed(2) : "-")
+    : (isFinite(it.activePrice) ? fmtInt(it.activePrice) + "원" : "-");
+  const ratioTxt = isFinite(it.activeRatio) ? `${signOf(it.activeRatio)}${Math.abs(it.activeRatio).toFixed(2)}%` : "-";
+  const subParts = [];
+  if (it.ticker) subParts.push(it.ticker);
+  subParts.push(it.sector);
+  if (it.showOver && isFinite(it.regPrice)) {
+    subParts.push(`정규 $${it.regPrice.toFixed(2)} (${signOf(it.regRate)}${Math.abs(it.regRate || 0).toFixed(2)}%)`);
+  }
+  if (it.mcapTxt) subParts.push("시총 " + it.mcapTxt);
+  const badgeHtml = it.badge ? `<span class="sess-badge">${escapeHtml(it.badge)}</span>` : "";
+  d.innerHTML =
+    `<div class="hm-detail-left">` +
+      `<div class="hm-detail-title"><span>${escapeHtml(it.name)}</span>${badgeHtml}</div>` +
+      `<div class="hm-detail-sub">${escapeHtml(subParts.join(" · "))}</div>` +
+    `</div>` +
+    `<div class="hm-detail-right">` +
+      `<div class="hm-detail-ratio ${clsOf(it.activeRatio)}">${ratioTxt}</div>` +
+      `<div class="hm-detail-price">${priceTxt}</div>` +
+    `</div>`;
+}
+
+function renderHeatmap(box, rows, isUs) {
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty">${issuesFetching ? "히트맵 불러오는 중…" : "데이터를 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
+    return;
+  }
+  const items = rows.map((r) => normalizeRankItem(r, isUs));
+  const canvas = document.createElement("div");
+  canvas.className = "hm-canvas";
+  box.appendChild(canvas);
+
+  const W = Math.max(box.clientWidth || 340, 260);
+  const H = window.innerWidth <= 700 ? 430 : 460;
+  canvas.style.height = H + "px";
+
+  const detailHost = document.createElement("div");
+  box.appendChild(detailHost);
+
+  const hint = document.createElement("div");
+  hint.className = "hm-hint";
+  hint.innerHTML =
+    `<span>${hmZoomSector ? "타일을 눌러 상세 보기" : "섹터 제목을 누르면 확대 · 타일 클릭 시 상세"}</span>` +
+    `<span class="hm-legend">` +
+      `<span class="hm-sw" style="background:#1d4ed8"></span>하락` +
+      `<span class="hm-sw" style="background:#334155;margin-left:4px"></span>0%` +
+      `<span class="hm-sw" style="background:#dc2626;margin-left:4px"></span>상승` +
+    `</span>`;
+  box.appendChild(hint);
+
+  let selectedItem = items.find((x) => x.key === hmSelectedKey) || null;
+  if (!selectedItem && hmZoomSector) {
+    selectedItem = items.find((x) => x.sector === hmZoomSector) || null;
+  }
+
+  const drawTile = (container, rect, it) => {
+    const el = document.createElement("div");
+    el.className = "hm-tile" + (selectedItem && selectedItem.key === it.key ? " selected" : "");
+    el.style.left = rect.x + "px";
+    el.style.top = rect.y + "px";
+    el.style.width = Math.max(rect.w, 0) + "px";
+    el.style.height = Math.max(rect.h, 0) + "px";
+    el.style.background = hmBgColor(it.activeRatio);
+    el.title = `${it.name} ${isFinite(it.activeRatio) ? signOf(it.activeRatio) + Math.abs(it.activeRatio).toFixed(2) + "%" : ""}`;
+
+    const minDim = Math.min(rect.w, rect.h);
+    const label = it.isUs ? (it.ticker || it.name) : it.name;
+    if (rect.w >= 36 && rect.h >= 24) {
+      const fSize = Math.max(9.5, Math.min(18, Math.floor(minDim / 4.2)));
+      const pSize = Math.max(9, Math.min(13.5, Math.floor(fSize * 0.8)));
+      const showPct = rect.h >= 38 && rect.w >= 46;
+      const pctStr = isFinite(it.activeRatio) ? `${signOf(it.activeRatio)}${Math.abs(it.activeRatio).toFixed(2)}%` : "";
+      el.innerHTML =
+        `<div class="hm-t-name" style="font-size:${fSize}px">${escapeHtml(label)}</div>` +
+        (showPct ? `<div class="hm-t-pct" style="font-size:${pSize}px">${pctStr}</div>` : "");
+    }
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      hmSelectedKey = it.key;
+      selectedItem = it;
+      canvas.querySelectorAll(".hm-tile.selected").forEach((n) => n.classList.remove("selected"));
+      el.classList.add("selected");
+      renderHmDetailBox(detailHost, it);
+    });
+    container.appendChild(el);
+  };
+
+  if (hmZoomSector) {
+    const secItems = items.filter((x) => x.sector === hmZoomSector);
+    const headH = 26;
+    const secEl = document.createElement("div");
+    secEl.className = "hm-sector";
+    secEl.style.cssText = `left:0;top:0;width:${W}px;height:${H}px;`;
+    const head = document.createElement("div");
+    head.className = "hm-sector-head";
+    head.style.cssText = `height:${headH}px;line-height:${headH}px;font-size:12px;padding:0 8px;`;
+    head.innerHTML = `<span>‹ 전체 보기 · ${escapeHtml(hmZoomSector)} (${secItems.length})</span><span style="opacity:.75;font-size:11px">닫기</span>`;
+    head.addEventListener("click", () => { hmZoomSector = null; renderIssues(); });
+    secEl.appendChild(head);
+    const rects = squarifyLayout(secItems, 0, headH, W, H - headH);
+    rects.forEach((r) => drawTile(secEl, r, r.item));
+    canvas.appendChild(secEl);
+  } else {
+    const secMap = new Map();
+    items.forEach((it) => {
+      if (!secMap.has(it.sector)) secMap.set(it.sector, { sector: it.sector, value: 0, items: [] });
+      const g = secMap.get(it.sector);
+      g.value += it.value;
+      g.items.push(it);
+    });
+    const groups = Array.from(secMap.values()).sort((a, b) => b.value - a.value);
+    const secRects = squarifyLayout(groups, 0, 0, W, H);
+    secRects.forEach((sr) => {
+      const g = sr.item;
+      const sw = sr.w, sh = sr.h;
+      const showHead = sw >= 54 && sh >= 42;
+      const headH = showHead ? 20 : 0;
+      const secEl = document.createElement("div");
+      secEl.className = "hm-sector";
+      secEl.style.left = sr.x + "px";
+      secEl.style.top = sr.y + "px";
+      secEl.style.width = sw + "px";
+      secEl.style.height = sh + "px";
+      if (showHead) {
+        const head = document.createElement("div");
+        head.className = "hm-sector-head";
+        head.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.sector)}</span>` + (sw >= 90 ? `<span style="opacity:.7;font-size:10px">확대 ↗</span>` : "");
+        head.addEventListener("click", () => { hmZoomSector = g.sector; renderIssues(); });
+        secEl.appendChild(head);
+      }
+      const tileRects = squarifyLayout(g.items, 0, headH, sw, sh - headH);
+      tileRects.forEach((tr) => drawTile(secEl, tr, tr.item));
+      canvas.appendChild(secEl);
+    });
+  }
+
+  if (selectedItem) renderHmDetailBox(detailHost, selectedItem);
+}
+
+function renderRankPanel(box, rows, isUs) {
+  const bar = document.createElement("div");
+  bar.className = "hm-bar";
+  const left = document.createElement("div");
+  left.className = "hm-bar-left";
+  if (!isUs) {
+    [["KOSPI", "코스피"], ["KOSDAQ", "코스닥"]].forEach(([code, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cal-nav-btn feed-btn" + (krRankMarket === code ? " active" : "");
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        if (krRankMarket === code) return;
+        krRankMarket = code;
+        hmZoomSector = null;
+        hmSelectedKey = "";
+        try { localStorage.setItem("tesla_kr_rank_mkt", code); } catch (_) {}
+        renderIssues();
+        refreshIssues(true);
+      });
+      left.appendChild(b);
+    });
+  } else if (hmZoomSector && rankViewMode === "heatmap") {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "cal-nav-btn feed-btn";
+    back.textContent = `‹ 전체 보기`;
+    back.addEventListener("click", () => { hmZoomSector = null; renderIssues(); });
+    left.appendChild(back);
+  }
+  const right = document.createElement("div");
+  right.className = "hm-bar-right";
+  [["heatmap", "히트맵"], ["list", "리스트"]].forEach(([m, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "cal-nav-btn feed-btn" + (rankViewMode === m ? " active" : "");
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      if (rankViewMode === m) return;
+      rankViewMode = m;
+      try { localStorage.setItem("tesla_rank_view", m); } catch (_) {}
+      renderIssues();
+    });
+    right.appendChild(b);
+  });
+  bar.appendChild(left);
+  bar.appendChild(right);
+  box.appendChild(bar);
+
+  const body = document.createElement("div");
+  box.appendChild(body);
+  if (rankViewMode === "heatmap") renderHeatmap(body, rows, isUs);
+  else renderRankRows(body, rows, isUs);
+}
+
+let hmResizeTimer = null;
+window.addEventListener("resize", () => {
+  if (feedSource !== "rank_us" && feedSource !== "rank_kr") return;
+  if (rankViewMode !== "heatmap") return;
+  clearTimeout(hmResizeTimer);
+  hmResizeTimer = setTimeout(() => renderIssues(), 150);
+});
+
 async function fetchOneFeed(src) {
   if (src === "rank_us") {
     const [nasRaw, nysRaw] = await Promise.all([
-      fetchAny("https://api.stock.naver.com/stock/exchange/NASDAQ/marketValue?page=1&pageSize=25&t=" + Date.now(), null, 14000, (t) => t.indexOf("stocks") >= 0, "rank_nas"),
-      fetchAny("https://api.stock.naver.com/stock/exchange/NYSE/marketValue?page=1&pageSize=25&t=" + Date.now(), null, 14000, (t) => t.indexOf("stocks") >= 0, "rank_nys")
+      fetchAny("https://api.stock.naver.com/stock/exchange/NASDAQ/marketValue?page=1&pageSize=50&t=" + Date.now(), null, 14000, (t) => t.indexOf("stocks") >= 0, "rank_nas"),
+      fetchAny("https://api.stock.naver.com/stock/exchange/NYSE/marketValue?page=1&pageSize=50&t=" + Date.now(), null, 14000, (t) => t.indexOf("stocks") >= 0, "rank_nys")
     ]);
     const nas = (jsonFromText(nasRaw).stocks || []);
     const nys = (jsonFromText(nysRaw).stocks || []);
-    return nas.concat(nys).sort((a, b) => num(b.marketValue) - num(a.marketValue)).slice(0, 25);
+    return nas.concat(nys).sort((a, b) => num(b.marketValue) - num(a.marketValue)).slice(0, 60);
   }
   if (src === "rank_kr_KOSPI" || src === "rank_kr_KOSDAQ") {
     const mkt = src.replace("rank_kr_", "");
-    const raw = await fetchAny(`https://m.stock.naver.com/api/stocks/marketValue/${mkt}?page=1&pageSize=20&t=${Date.now()}`, null, 14000, (t) => t.indexOf("stocks") >= 0, src);
-    return (jsonFromText(raw).stocks || []).slice(0, 20);
+    const raw = await fetchAny(`https://m.stock.naver.com/api/stocks/marketValue/${mkt}?page=1&pageSize=60&t=${Date.now()}`, null, 14000, (t) => t.indexOf("stocks") >= 0, src);
+    return (jsonFromText(raw).stocks || []).slice(0, 60);
   }
   if (src === "aagag") {
     const raw = await fetchAny(
