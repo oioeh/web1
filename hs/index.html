@@ -963,12 +963,12 @@
   }
 
   const NEWS_TOPICS = {
-    kids: { label: "어린이뉴스", q: "site:kid.chosun.com OR site:kids.donga.com" },
-    science: { label: "과학·우주", q: "(우주 OR 누리호 OR NASA OR 로봇 OR 공룡 OR 과학) 어린이 OR 초등 -사고 -전쟁" },
-    animal: { label: "동물·자연", q: "(동물원 OR 판다 OR 펭귄 OR 아기동물 OR 멸종위기 OR 생태) -학대 -살처분 -사망" },
-    kpop: { label: "K-POP·문화", q: "(리센느 OR 아이브 OR 뉴진스 OR 아일릿 OR 걸그룹 OR 애니메이션) 컴백 OR 신곡 OR 무대 -논란 -폭로 -고소" }
+    kids: { label: "어린이뉴스", q: "(\"어린이 과학\" OR \"어린이 우주\" OR \"어린이도서관\" OR \"초등학생 체험\" OR \"동화\" OR \"어린이책\") when:30d" },
+    science: { label: "과학·우주", q: "(누리호 OR 우주 OR 로봇 OR NASA OR 공룡) when:14d -사고 -전쟁 -사망 -주가 -수주 -수출통제" },
+    animal: { label: "동물·자연", q: "(판다 OR 펭귄 OR 동물원 OR 아기동물 OR 천연기념물) when:14d -학대 -살처분 -사망" },
+    kpop: { label: "K-POP·문화", q: "(리센느 OR 아이브 OR 아일릿 OR 뉴진스 OR 걸그룹) (신곡 OR 컴백 OR 무대 OR 콘서트) when:14d -논란 -폭로 -고소" }
   };
-  const BAD_NEWS_RE = /사건|사고|사망|살인|폭행|범죄|성폭|마약|자살|구속|체포|화재|참사|전쟁|피의자|피해자|학대|숨져|흉기|폭발|추락|교통사고|부상/;
+  const BAD_NEWS_RE = /사건|사고|사망|살인|폭행|범죄|성폭|성매매|마약|자살|구속|체포|화재|참사|전쟁|피의자|피해자|학대|숨져|흉기|폭발|추락|교통사고|부상|시국선언|정치|선거|탄핵|소년조선DB|인터넷뉴스 조선닷컴|알립니다/;
   let newsTopic = "kids";
   const newsCache = {};
 
@@ -994,15 +994,16 @@
         const data = await res.json();
         if (data && data.status === "ok" && Array.isArray(data.items)) {
           items = data.items
-            .filter((it) => it.title && !BAD_NEWS_RE.test(it.title))
-            .slice(0, 12)
             .map((it) => {
               const parts = String(it.title || "").split(" - ");
               const src = parts.length > 1 ? parts.pop().trim() : "";
               const title = parts.join(" - ").trim();
               const dt = String(it.pubDate || "").slice(0, 10);
               return { title, src, dt, link: it.link || "#" };
-            });
+            })
+            .filter((it) => it.title.length >= 10 && !BAD_NEWS_RE.test(it.title))
+            .sort((a, b) => (b.dt || "").localeCompare(a.dt || ""))
+            .slice(0, 10);
           newsCache[newsTopic] = { ts: Date.now(), items };
         }
       } catch (_) {}
