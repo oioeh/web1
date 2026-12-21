@@ -914,26 +914,31 @@
             </div>
             <div class="search-results" id="searchResults"></div>
           </div>
-          <div class="section-label">미국 (시총순)</div>
-          <div class="stock-list" id="usList">
-            <div class="empty">시세 불러오는 중…</div>
+          <div id="watchSections" style="display:flex;flex-direction:column">
+            <div id="krSection" style="order:1">
+              <div class="stock-list" id="stockList">
+                <div class="empty">시세 불러오는 중…</div>
+              </div>
+              <div class="kr-note"><span id="krStatus">장 상태 확인 중</span><span id="krUpdated">-</span></div>
+            </div>
+            <div id="usSection" style="order:2">
+              <div class="section-label">🌎 해외 (프리·애프터마켓)</div>
+              <div class="stock-list" id="usList">
+                <div class="empty">시세 불러오는 중…</div>
+              </div>
+              <div class="kr-note"><span id="usStatus">미국 장 상태 확인 중</span><span id="usUpdated">-</span></div>
+            </div>
           </div>
-          <div class="kr-note"><span id="usStatus">미국 장 상태 확인 중</span><span id="usUpdated">-</span></div>
-          <div class="section-label">코스피 (시총순)</div>
-          <div class="stock-list" id="stockList">
-            <div class="empty">시세 불러오는 중…</div>
-          </div>
-          <div id="kosdaqWrap" style="display:none">
-            <div class="section-label">코스닥 (시총순)</div>
-            <div class="stock-list" id="kosdaqList"></div>
-          </div>
-          <div class="kr-note"><span id="krStatus">장 상태 확인 중</span><span id="krUpdated">-</span></div>
         </div>
       </section>
 
       <section class="panel">
         <div class="panel-head" id="newsHead">
-          <h2 class="panel-title">커뮤니티</h2>
+          <div style="display:flex;align-items:center;gap:4px">
+            <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티</button>
+            <button type="button" class="cal-nav-btn feed-btn" data-feed="rank_us">미국</button>
+            <button type="button" class="cal-nav-btn feed-btn" data-feed="rank_kr">한국</button>
+          </div>
           <div class="head-actions">
             <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
             <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
@@ -2867,44 +2872,56 @@ function renderKrRow(it) {
     `</div>${del}</div>`;
 }
 
+function updateWatchSectionOrder() {
+  const krSec = document.getElementById("krSection");
+  const usSec = document.getElementById("usSection");
+  if (!krSec || !usSec) return;
+  const krOpenByQuote = Object.values(krQuotes).some((d) => d && d.marketStatus === "OPEN");
+  const usOpenByQuote = Object.values(usQuotes).some((d) => d && d.marketStatus === "OPEN");
+  let usOnTop = false;
+  if (usOpenByQuote && !krOpenByQuote) {
+    usOnTop = true;
+  } else if (krOpenByQuote && !usOpenByQuote) {
+    usOnTop = false;
+  } else {
+    // Fallback to regular session wall-clock time
+    const now = new Date();
+    const kst = new Date(now.getTime() + 9 * 3600 * 1000);
+    const kstDay = kst.getUTCDay();
+    const kstMin = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+    const isKrReg = kstDay >= 1 && kstDay <= 5 && kstMin >= 9 * 60 && kstMin < 15 * 60 + 30;
+    let isUsReg = false;
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
+      }).formatToParts(now);
+      const pm = Object.fromEntries(parts.map((p) => [p.type, p.value]));
+      const wd = pm.weekday;
+      const etMin = Number(pm.hour) * 60 + Number(pm.minute);
+      isUsReg = !["Sat", "Sun"].includes(wd) && etMin >= 9 * 60 + 30 && etMin < 16 * 60;
+    } catch (_) {}
+    if (isUsReg && !isKrReg) usOnTop = true;
+  }
+  krSec.style.order = usOnTop ? "2" : "1";
+  usSec.style.order = usOnTop ? "1" : "2";
+}
+
 function renderStockRows() {
   const krBox = document.getElementById("stockList");
-  const kqWrap = document.getElementById("kosdaqWrap");
-  const kqBox = document.getElementById("kosdaqList");
   const usBox = document.getElementById("usList");
   updateWatchCount();
+  updateWatchSectionOrder();
 
-  /* ---- 국내 (코스피 / 코스닥 시총순) ---- */
+  /* ---- 국내 (추가한 순서 그대로) ---- */
   const krs = krItems();
-  const kospi = [];
-  const kosdaq = [];
-  krs.forEach((it) => {
-    const d = krQuotes[it.code] || krQuotes[it.reutersCode];
-    const exCode = d && d.stockExchangeType ? String(d.stockExchangeType.code || "") : "";
-    if (exCode === "KQ") kosdaq.push(it);
-    else kospi.push(it);
-  });
-  const byKrMcap = (a, b) => marketCapOf(krQuotes[b.code] || krQuotes[b.reutersCode]) - marketCapOf(krQuotes[a.code] || krQuotes[a.reutersCode]);
-  kospi.sort(byKrMcap);
-  kosdaq.sort(byKrMcap);
-
-  if (!kospi.length) {
-    krBox.innerHTML = '<div class="empty">코스피 종목이 없어요</div>';
+  if (!krs.length) {
+    krBox.innerHTML = '<div class="empty">국내 종목이 없어요</div>';
   } else {
-    krBox.innerHTML = kospi.map(renderKrRow).join("");
-  }
-  if (kqWrap && kqBox) {
-    if (kosdaq.length) {
-      kqWrap.style.display = "";
-      kqBox.innerHTML = kosdaq.map(renderKrRow).join("");
-    } else {
-      kqWrap.style.display = "none";
-      kqBox.innerHTML = "";
-    }
+    krBox.innerHTML = krs.map(renderKrRow).join("");
   }
 
-  /* ---- 미국 (시총순) ---- */
-  const uss = usItems().slice().sort((a, b) => marketCapOf(usQuotes[usCode(b)] || usQuotes[b.reutersCode]) - marketCapOf(usQuotes[usCode(a)] || usQuotes[a.reutersCode]));
+  /* ---- 해외 (추가한 순서 그대로) ---- */
+  const uss = usItems();
   if (!uss.length) {
     usBox.innerHTML = '<div class="empty">해외 종목이 없어요</div>';
   } else {
@@ -3210,12 +3227,20 @@ async function refreshFx() {
   } catch (e) { /* 이전 값 유지 */ }
 }
 
-/* ================= 커뮤니티 ================= */
+/* ================= 커뮤니티 / 미국·한국 시총 순위 ================= */
 const AAGAG_LIST = "https://aagag.com/mirror";
 const TG_CHANNELS = {};
-const feedSource = "aagag";
-try { localStorage.removeItem("tesla_feed_source"); } catch (_) {}
-const feedCache = { aagag: [] };
+let feedSource = "aagag";
+try {
+  const savedFeed = localStorage.getItem("tesla_feed_source");
+  if (savedFeed === "aagag" || savedFeed === "rank_us" || savedFeed === "rank_kr") feedSource = savedFeed;
+} catch (_) {}
+let krRankMarket = "KOSPI";
+try {
+  const savedKm = localStorage.getItem("tesla_kr_rank_mkt");
+  if (savedKm === "KOSPI" || savedKm === "KOSDAQ") krRankMarket = savedKm;
+} catch (_) {}
+const feedCache = { aagag: [], rank_us: [], rank_kr_KOSPI: [], rank_kr_KOSDAQ: [] };
 let feedSeen = {};
 try { feedSeen = JSON.parse(localStorage.getItem("tesla_feed_seen_v1") || "{}") || {}; } catch (_) { feedSeen = {}; }
 const feedHasNew = { aagag: false };
@@ -3225,7 +3250,41 @@ function saveFeedSeen() {
   try { localStorage.setItem("tesla_feed_seen_v1", JSON.stringify(feedSeen)); } catch (_) {}
 }
 
-function syncFeedBtns() {}
+function syncFeedBtns() {
+  document.querySelectorAll("[data-feed]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.feed === feedSource);
+  });
+}
+
+document.querySelectorAll("[data-feed]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const next = btn.dataset.feed;
+    if (!next || next === feedSource) return;
+    feedSource = next;
+    try { localStorage.setItem("tesla_feed_source", next); } catch (_) {}
+    syncFeedBtns();
+    renderIssues();
+    refreshIssues(true);
+  });
+});
+syncFeedBtns();
+
+function fmtUsMcap(thousandUsd) {
+  const v = num(thousandUsd);
+  if (!isFinite(v) || v <= 0) return "";
+  const bil = v / 1e6;
+  if (bil >= 1000) return `$${(bil / 1000).toFixed(2)}T`;
+  return `$${bil.toFixed(0)}B`;
+}
+
+function fmtKrMcap(eok) {
+  const v = num(eok);
+  if (!isFinite(v) || v <= 0) return "";
+  const jo = Math.floor(v / 10000);
+  const rem = Math.round(v % 10000);
+  if (jo > 0) return rem > 0 ? `${fmtInt(jo)}조 ${fmtInt(rem)}억` : `${fmtInt(jo)}조`;
+  return `${fmtInt(rem)}억`;
+}
 
 function formatTgTime(iso) {
   if (!iso) return "";
@@ -3483,45 +3542,77 @@ function buildAagagViewList() {
   return (unread.length ? unread : list).slice(0, cap);
 }
 
+function renderRankRows(box, rows, isUs) {
+  if (!rows.length) {
+    box.innerHTML = `<div class="empty">${issuesFetching ? "시총 순위 불러오는 중…" : "순위를 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
+    return;
+  }
+  const wrap = document.createElement("div");
+  wrap.className = "stock-list";
+  rows.forEach((r, idx) => {
+    const rate = num(r.fluctuationsRatio);
+    const rf = (r.compareToPreviousPrice || {}).code || "";
+    const signed = (rf === "4" || rf === "5") && rate > 0 ? -rate : rate;
+    const cls = clsOf(signed);
+    const price = num(r.closePrice);
+    const priceTxt = isUs ? (isFinite(price) ? "$" + price.toFixed(2) : "-") : (isFinite(price) ? fmtInt(price) + "원" : "-");
+    const mcapTxt = isUs ? fmtUsMcap(r.marketValue) : fmtKrMcap(r.marketValue);
+    const subParts = [];
+    if (isUs && r.symbolCode) subParts.push(r.symbolCode);
+    if (mcapTxt) subParts.push("시총 " + mcapTxt);
+    const row = document.createElement("div");
+    row.className = "stock-row";
+    row.style.cursor = "pointer";
+    row.innerHTML =
+      `<div class="stock-left">` +
+        `<div class="stock-name-line"><span style="color:var(--muted);font-size:11.5px;min-width:18px;font-variant-numeric:tabular-nums">${idx + 1}</span>` +
+        `<span class="stock-name">${escapeHtml(r.stockName || r.symbolCode || "")}</span></div>` +
+        `<div class="stock-sub" style="padding-left:22px">${escapeHtml(subParts.join(" · "))}</div>` +
+      `</div>` +
+      `<div class="stock-right">` +
+        `<div class="stock-ratio ${cls}">${isFinite(signed) ? signOf(signed) + Math.abs(signed).toFixed(2) + "%" : "-"}</div>` +
+        `<div class="stock-price">${priceTxt}</div>` +
+      `</div>`;
+    wrap.appendChild(row);
+  });
+  box.appendChild(wrap);
+}
+
 function renderIssues() {
   const box = document.getElementById("newsList");
+  if (feedSource === "rank_us") {
+    box.innerHTML = "";
+    renderRankRows(box, feedCache.rank_us || [], true);
+    return;
+  }
+  if (feedSource === "rank_kr") {
+    box.innerHTML = "";
+    const bar = document.createElement("div");
+    bar.style.cssText = "display:flex;gap:6px;margin-bottom:8px";
+    [["KOSPI", "코스피"], ["KOSDAQ", "코스닥"]].forEach(([code, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cal-nav-btn feed-btn" + (krRankMarket === code ? " active" : "");
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        if (krRankMarket === code) return;
+        krRankMarket = code;
+        try { localStorage.setItem("tesla_kr_rank_mkt", code); } catch (_) {}
+        renderIssues();
+        refreshIssues(true);
+      });
+      bar.appendChild(b);
+    });
+    box.appendChild(bar);
+    renderRankRows(box, feedCache["rank_kr_" + krRankMarket] || [], false);
+    return;
+  }
   const list = feedCache[feedSource] || [];
   if (!list.length) {
     box.innerHTML = `<div class="empty">${issuesFetching ? "불러오는 중…" : "글을 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
     return;
   }
   box.innerHTML = "";
-  if (TG_CHANNELS[feedSource]) {
-    const wrap = document.createElement("div");
-    wrap.className = "tg-chat";
-    const msgs = list.slice(0, 12);
-    msgs.forEach((it) => {
-      const b = document.createElement("div");
-      b.className = "tg-bubble";
-      const blocks = Array.isArray(it.blocks) ? it.blocks : [];
-      if (blocks.length) {
-        appendFeedBlocks(b, blocks);
-      } else if (it.title) {
-        const t = document.createElement("div");
-        t.className = "tg-text";
-        t.textContent = it.title;
-        b.appendChild(t);
-      }
-      const meta = [];
-      if (it.viewsText) meta.push("조회 " + it.viewsText);
-      if (it.time) meta.push(it.time);
-      if (meta.length) {
-        const f = document.createElement("div");
-        f.className = "tg-foot";
-        f.textContent = meta.join(" · ");
-        b.appendChild(f);
-      }
-      b.addEventListener("click", () => openPost(it));
-      wrap.appendChild(b);
-    });
-    box.appendChild(wrap);
-    return;
-  }
   if (feedSource === "aagag") {
     if (!aagagViewList.length) aagagViewList = buildAagagViewList();
   }
@@ -3547,6 +3638,20 @@ function renderIssues() {
 }
 
 async function fetchOneFeed(src) {
+  if (src === "rank_us") {
+    const [nasRaw, nysRaw] = await Promise.all([
+      fetchAny("https://api.stock.naver.com/stock/exchange/NASDAQ/marketValue?page=1&pageSize=25&t=" + Date.now(), null, 14000, (t) => t.indexOf("stocks") >= 0, "rank_nas"),
+      fetchAny("https://api.stock.naver.com/stock/exchange/NYSE/marketValue?page=1&pageSize=25&t=" + Date.now(), null, 14000, (t) => t.indexOf("stocks") >= 0, "rank_nys")
+    ]);
+    const nas = (jsonFromText(nasRaw).stocks || []);
+    const nys = (jsonFromText(nysRaw).stocks || []);
+    return nas.concat(nys).sort((a, b) => num(b.marketValue) - num(a.marketValue)).slice(0, 25);
+  }
+  if (src === "rank_kr_KOSPI" || src === "rank_kr_KOSDAQ") {
+    const mkt = src.replace("rank_kr_", "");
+    const raw = await fetchAny(`https://m.stock.naver.com/api/stocks/marketValue/${mkt}?page=1&pageSize=20&t=${Date.now()}`, null, 14000, (t) => t.indexOf("stocks") >= 0, src);
+    return (jsonFromText(raw).stocks || []).slice(0, 20);
+  }
   if (src === "aagag") {
     const raw = await fetchAny(
       AAGAG_LIST + "?r=" + Date.now(),
@@ -3560,16 +3665,6 @@ async function fetchOneFeed(src) {
     if (!list.length) list = issueFromMarkdown(raw);
     return list;
   }
-  if (TG_CHANNELS[src]) {
-    const raw = await fetchAny(
-      TG_CHANNELS[src] + "?r=" + Date.now(),
-      { "X-Return-Format": "html" },
-      18000,
-      (t) => /tgme_widget_message_wrap/.test(t),
-      "tg_" + src
-    );
-    return telegramFromHtml(raw, src);
-  }
   return [];
 }
 
@@ -3580,32 +3675,30 @@ function updateFeedWithList(src, list) {
     if (!aagagViewList.length) {
       aagagViewList = buildAagagViewList();
     }
-  }
-  const topId = String(list[0].idx || "");
-  if (!topId) return;
-  if (!feedSeen[src]) {
-    feedSeen[src] = topId;
-    saveFeedSeen();
-  } else if (feedSeen[src] !== topId) {
-    if (src === feedSource) {
+    const topId = String(list[0].idx || "");
+    if (!topId) return;
+    if (!feedSeen[src]) {
       feedSeen[src] = topId;
-      feedHasNew[src] = false;
       saveFeedSeen();
-    } else {
-      feedHasNew[src] = true;
+    } else if (feedSeen[src] !== topId) {
+      if (src === feedSource) {
+        feedSeen[src] = topId;
+        feedHasNew[src] = false;
+        saveFeedSeen();
+      }
     }
-    syncFeedBtns();
   }
 }
 
 async function refreshIssues(force) {
   if ((issuesFetching && !force) || document.hidden) return;
   const src = feedSource;
+  const cacheKey = src === "rank_kr" ? ("rank_kr_" + krRankMarket) : src;
   issuesFetching = true;
-  if (!(feedCache[src] && feedCache[src].length)) renderIssues();
+  if (!(feedCache[cacheKey] && feedCache[cacheKey].length)) renderIssues();
   try {
-    const list = await fetchOneFeed(src);
-    updateFeedWithList(src, list);
+    const list = await fetchOneFeed(cacheKey);
+    updateFeedWithList(cacheKey, list);
   } catch (e) { /* 이전 목록 유지 */ }
   finally {
     issuesFetching = false;
