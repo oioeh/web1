@@ -2889,20 +2889,21 @@ function renderStockRows() {
       const overPrice = num(over.overPrice);
       const overRatio = num(over.fluctuationsRatio);
       const overOpen = over.overMarketStatus === "OPEN" && overPrice > 0;
+      const showOver = overPrice > 0 && (overOpen || d.marketStatus !== "OPEN");
       const regPrice = num(d.closePrice);
       const regRatio = num(d.fluctuationsRatio);
-      const activePrice = overOpen ? overPrice : regPrice;
-      const activeRatio = overOpen ? overRatio : regRatio;
+      const activePrice = showOver ? overPrice : regPrice;
+      const activeRatio = showOver ? overRatio : regRatio;
       const cls = clsOf(activeRatio);
       let sub;
-      if (overOpen) {
+      if (showOver) {
         sub = `정규 $${regPrice.toFixed(2)} (${signOf(regRatio)}${Math.abs(regRatio || 0).toFixed(2)}%)`;
       } else if (overPrice > 0) {
         sub = `${overLabel(d)} $${overPrice.toFixed(2)} (${signOf(overRatio)}${Math.abs(overRatio || 0).toFixed(2)}%)`;
       } else {
         sub = `전일 종가 $${regPrice.toFixed(2)}`;
       }
-      const badge = overOpen ? overLabel(d) : (d.marketStatus === "OPEN" ? "정규장" : "장마감");
+      const badge = showOver ? (overOpen ? overLabel(d) : `${overLabel(d)} 마감`) : (d.marketStatus === "OPEN" ? "정규장" : "장마감");
       return `<div class="stock-row">` +
         `<div class="stock-left">` +
           `<div class="stock-name-line"><span class="stock-name">${escapeHtml(name)}</span>` +
