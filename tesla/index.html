@@ -3347,9 +3347,11 @@ function renderStockRank() {
 let rankFetching = false;
 function loadStockRank(tab) {
   if (rankFetching) return;
+  const key = tab === "rank_kr" ? (krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI") : tab;
   rankFetching = true;
   renderStockRank();
-  fetchOneFeed(tab)
+  fetchOneFeed(key)
+    .then((rows) => { if (rows && rows.length) feedCache[key] = rows; })
     .catch(() => {})
     .finally(() => {
       rankFetching = false;
