@@ -103,8 +103,8 @@
   /* Tabs */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 3px;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
     background: var(--card-2);
     padding: 4px;
     border-radius: 12px;
@@ -453,7 +453,6 @@
 
   <div class="tabs" role="tablist">
     <button type="button" class="tab active" data-tab="today">오늘</button>
-    <button type="button" class="tab" data-tab="week">급식</button>
     <button type="button" class="tab" data-tab="wordbook">단어장</button>
     <button type="button" class="tab" data-tab="news">뉴스</button>
     <button type="button" class="tab" data-tab="game">게임</button>
@@ -1235,6 +1234,57 @@
     `</div>`;
   }
 
+  async function openWeekMealModal() {
+    const modal = document.getElementById("newsModal");
+    const tEl = document.getElementById("nmTitle");
+    const sEl = document.getElementById("nmSub");
+    const bEl = document.getElementById("nmBody");
+    tEl.textContent = "🍱 이번 주 급식표";
+    sEl.textContent = "서울상일초등학교 · 나이스 실시간";
+    bEl.innerHTML = `<div class="empty">이번 주 급식 불러오는 중…</div>`;
+    modal.classList.remove("hidden");
+
+    const d = new Date(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate());
+    const diff = d.getDay() === 0 ? -6 : 1 - d.getDay();
+    const monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() + diff);
+    const days = [], ymSet = new Set();
+    for (let i = 0; i < 5; i++) {
+      const x = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      days.push(x);
+      ymSet.add(`${x.getFullYear()}-${x.getMonth() + 1}`);
+    }
+    const merged = {};
+    for (const key of ymSet) {
+      const [yy, mm] = key.split("-").map(Number);
+      Object.assign(merged, await loadMonth(yy, mm));
+    }
+    bEl.innerHTML = days.map((x) => {
+      const ymd = ymdOf(x), meal = merged[ymd];
+      if (!meal) {
+        return `<div style="padding:9px 10px;border:1px solid var(--border);border-radius:11px;margin-bottom:8px;opacity:.62">` +
+          `<div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--muted)"><span>${fmtDateLabel(ymd)}</span><span>급식 없음</span></div>` +
+        `</div>`;
+      }
+      return `<div style="padding:10px 11px;border:1px solid ${ymd === TODAY_YMD ? "var(--today-border)" : "var(--border)"};background:${ymd === TODAY_YMD ? "var(--today)" : "var(--bg)"};border-radius:11px;margin-bottom:8px">` +
+        `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">` +
+          `<span style="font-size:13px;font-weight:800;color:var(--accent)">${fmtDateLabel(ymd)}${ymd === TODAY_YMD ? ` <span class="tag">오늘</span>` : ""}</span>` +
+          `<span style="font-size:11px;font-weight:700;color:var(--muted)">${escapeHtml(meal.cal)}</span>` +
+        `</div>` +
+        `<div style="font-size:13px;line-height:1.5;font-weight:600">${meal.dishes.map((it) => escapeHtml(it.name)).join(" · ")}</div>` +
+      `</div>`;
+    }).join("");
+  }
+
+  function bindMealCardClick() {
+    document.querySelectorAll("#viewToday .hero, #viewToday [data-open-week]").forEach((node) => {
+      node.style.cursor = "pointer";
+      node.addEventListener("click", (e) => {
+        if (e.target.closest("details") || e.target.closest("summary")) return;
+        openWeekMealModal();
+      });
+    });
+  }
+
   async function renderToday() {
     const el = document.getElementById("viewToday");
     const todaySched = renderScheduleBlock(todayObj.getDay(), TODAY_YMD, `🗓 ${fmtDateLabel(TODAY_YMD)} 시간표`, true, true, "all");
@@ -1247,10 +1297,11 @@
     const map = await loadMonth(y, m);
     const todayMeal = map[TODAY_YMD];
     if (todayMeal) {
-      el.innerHTML = todaySched + renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심" }) + renderStepsCard(todayMeal.cal) + renderMissionCard();
+      el.innerHTML = todaySched + renderVocabCard() + renderMealCard(todayMeal, { hero: true, badge: "오늘 점심 · 주간보기" }) + renderStepsCard(todayMeal.cal) + renderMissionCard();
       bindVocabCard();
       bindStepsCard(todayMeal.cal);
       bindMissionCard();
+      bindMealCardClick();
       return;
     }
     const futureKeys = Object.keys(map).filter((k) => k > TODAY_YMD).sort();
@@ -1266,13 +1317,14 @@
     el.innerHTML =
       todaySched +
       renderVocabCard() +
-      `<div class="card"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}</div></div>` +
-      (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식" }) : "") +
+      `<div class="card" data-open-week="1"><div class="empty"><strong>${fmtDateLabel(TODAY_YMD)}</strong><br>${msg}<br><span style="color:var(--accent);font-weight:700;font-size:12px">눌러서 이번 주 급식 보기</span></div></div>` +
+      (nextMeal ? `<div style="font-size:12px;font-weight:700;color:var(--muted);margin:2px 0 6px 4px">다음 급식 미리 보기</div>` + renderMealCard(nextMeal, { hero: true, badge: "다음 급식 · 주간보기" }) : "") +
       renderStepsCard("") +
       renderMissionCard();
     bindVocabCard();
     bindStepsCard("");
     bindMissionCard();
+    bindMealCardClick();
   }
 
   function renderSched() {
