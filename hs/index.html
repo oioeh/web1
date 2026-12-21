@@ -439,7 +439,7 @@
   <div class="tabs" role="tablist">
     <button type="button" class="tab active" data-tab="today">오늘</button>
     <button type="button" class="tab" data-tab="week">급식</button>
-    <button type="button" class="tab" data-tab="month">달력</button>
+    <button type="button" class="tab" data-tab="wordbook">단어장</button>
     <button type="button" class="tab" data-tab="news">뉴스</button>
     <button type="button" class="tab" data-tab="game">게임</button>
   </div>
@@ -448,6 +448,7 @@
   <div id="viewSched" class="hidden"></div>
   <div id="viewWeek" class="hidden"></div>
   <div id="viewMonth" class="hidden"></div>
+  <div id="viewWordbook" class="hidden"></div>
   <div id="viewNews" class="hidden"></div>
   <div id="viewGame" class="hidden"></div>
 
@@ -653,6 +654,33 @@
     btn.addEventListener("click", apply);
   }
 
+  // 내 단어장 (오늘의 단어 저장 + 직접 추가)
+  const WORDBOOK_KEY = "hs_wordbook_v1";
+  let wordbookHideKo = false;
+  function loadWordbook() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(WORDBOOK_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+  function saveWordbook(arr) {
+    try { localStorage.setItem(WORDBOOK_KEY, JSON.stringify(arr)); } catch (_) {}
+  }
+  function isInWordbook(en) {
+    const key = String(en || "").trim().toLowerCase();
+    return loadWordbook().some((x) => String(x.e || "").trim().toLowerCase() === key);
+  }
+  function addToWordbook(e, k, src) {
+    const en = String(e || "").trim();
+    const ko = String(k || "").trim();
+    if (!en || !ko) return false;
+    const arr = loadWordbook();
+    if (arr.some((x) => String(x.e || "").trim().toLowerCase() === en.toLowerCase())) return false;
+    arr.unshift({ e: en, k: ko, src: src || "직접 추가", date: `${TODAY_YMD.slice(4, 6)}/${TODAY_YMD.slice(6, 8)}` });
+    saveWordbook(arr);
+    return true;
+  }
+
   let vocabOffset = 0;
   let vocabHideKo = false;
   function getDailyWords(offset = 0) {
@@ -688,15 +716,19 @@
         `</div>` +
       `</div>` +
       `<div class="vocab-list">` +
-        words.map((w) =>
-          `<div class="vocab-item">` +
+        words.map((w) => {
+          const saved = isInWordbook(w.e);
+          return `<div class="vocab-item">` +
             `<div class="vocab-main">` +
               `<div class="vocab-en">${escapeHtml(w.e)} <span class="vocab-unit">${escapeHtml(w.l || "")}</span></div>` +
               `<div class="vocab-ko${vocabHideKo ? " blurred" : ""}" data-ko="1">${escapeHtml(w.k)}</div>` +
             `</div>` +
-            `<button type="button" class="speak-btn" data-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
-          `</div>`
-        ).join("") +
+            `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">` +
+              `<button type="button" class="icon-btn" data-save-en="${escapeHtml(w.e)}" data-save-ko="${escapeHtml(w.k)}" style="padding:5px 8px;font-size:11px;${saved ? "color:var(--live);border-color:var(--live);background:var(--live-soft)" : ""}">${saved ? "✓ 저장됨" : "+ 단어장"}</button>` +
+              `<button type="button" class="speak-btn" data-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
+            `</div>` +
+          `</div>`;
+        }).join("") +
       `</div>` +
     `</div>`;
   }
@@ -714,11 +746,81 @@
       card.outerHTML = renderVocabCard();
       bindVocabCard();
     });
+    card.querySelectorAll("[data-save-en]").forEach((b) => {
+      b.addEventListener("click", () => {
+        addToWordbook(b.dataset.saveEn, b.dataset.saveKo, "오늘의 단어");
+        card.outerHTML = renderVocabCard();
+        bindVocabCard();
+      });
+    });
     card.querySelectorAll("[data-speak]").forEach((b) => {
       b.addEventListener("click", () => speakWord(b.dataset.speak));
     });
     card.querySelectorAll("[data-ko]").forEach((el) => {
       el.addEventListener("click", () => el.classList.remove("blurred"));
+    });
+  }
+
+  function renderWordbook() {
+    const el = document.getElementById("viewWordbook");
+    const list = loadWordbook();
+    el.innerHTML =
+      `<div class="card">` +
+        `<div class="card-head" style="margin-bottom:8px">` +
+          `<div class="date-badge" style="color:var(--text)">✍️ 새 단어 추가</div>` +
+          `<div class="cal-kcal">총 ${list.length}개</div>` +
+        `</div>` +
+        `<div class="step-form" style="margin-top:0;flex-direction:column;align-items:stretch">` +
+          `<input type="text" id="wbEn" class="step-input" placeholder="영어 단어 (예: happy)">` +
+          `<div style="display:flex;gap:6px">` +
+            `<input type="text" id="wbKo" class="step-input" placeholder="한글 뜻 (예: 행복한)">` +
+            `<button type="button" class="icon-btn" id="wbAddBtn" style="background:var(--accent);color:#fff;border-color:var(--accent);padding:0 14px">추가</button>` +
+          `</div>` +
+        `</div>` +
+      `</div>` +
+      `<div class="card">` +
+        `<div class="card-head" style="margin-bottom:8px">` +
+          `<div class="date-badge" style="color:var(--text)">📒 내 단어장</div>` +
+          (list.length ? `<button type="button" class="icon-btn" id="wbToggleBtn" style="padding:4px 8px;font-size:11px">${wordbookHideKo ? "뜻 보기" : "뜻 가리기"}</button>` : "") +
+        `</div>` +
+        (list.length
+          ? `<div class="vocab-list">` +
+              list.map((w, idx) =>
+                `<div class="vocab-item">` +
+                  `<div class="vocab-main">` +
+                    `<div class="vocab-en">${escapeHtml(w.e)} <span class="vocab-unit">${escapeHtml(w.src || "")} ${escapeHtml(w.date || "")}</span></div>` +
+                    `<div class="vocab-ko${wordbookHideKo ? " blurred" : ""}" data-wb-ko="1">${escapeHtml(w.k)}</div>` +
+                  `</div>` +
+                  `<div style="display:flex;gap:4px;align-items:center;flex-shrink:0">` +
+                    `<button type="button" class="speak-btn" data-wb-speak="${escapeHtml(w.e)}" aria-label="발음 듣기">🔊</button>` +
+                    `<button type="button" class="icon-btn" data-wb-del="${idx}" style="padding:6px 8px;font-size:11px;color:var(--danger)">삭제</button>` +
+                  `</div>` +
+                `</div>`
+              ).join("") +
+            `</div>`
+          : `<div class="empty">아직 저장된 단어가 없어요.<br><strong>오늘의 영단어</strong>에서 <strong>+ 단어장</strong>을 누르거나<br>위에서 직접 추가해 보세요!</div>`) +
+      `</div>`;
+
+    el.querySelector("#wbAddBtn").addEventListener("click", () => {
+      const en = el.querySelector("#wbEn").value;
+      const ko = el.querySelector("#wbKo").value;
+      if (addToWordbook(en, ko, "직접 추가")) renderWordbook();
+    });
+    const tBtn = el.querySelector("#wbToggleBtn");
+    if (tBtn) tBtn.addEventListener("click", () => { wordbookHideKo = !wordbookHideKo; renderWordbook(); });
+    el.querySelectorAll("[data-wb-speak]").forEach((b) => {
+      b.addEventListener("click", () => speakWord(b.dataset.wbSpeak));
+    });
+    el.querySelectorAll("[data-wb-ko]").forEach((n) => {
+      n.addEventListener("click", () => n.classList.remove("blurred"));
+    });
+    el.querySelectorAll("[data-wb-del]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const arr = loadWordbook();
+        arr.splice(Number(b.dataset.wbDel), 1);
+        saveWordbook(arr);
+        renderWordbook();
+      });
     });
   }
 
@@ -1292,9 +1394,10 @@
     document.getElementById("viewSched").classList.toggle("hidden", activeTab !== "sched");
     document.getElementById("viewWeek").classList.toggle("hidden", activeTab !== "week");
     document.getElementById("viewMonth").classList.toggle("hidden", activeTab !== "month");
+    document.getElementById("viewWordbook").classList.toggle("hidden", activeTab !== "wordbook");
     document.getElementById("viewNews").classList.toggle("hidden", activeTab !== "news");
     document.getElementById("viewGame").classList.toggle("hidden", activeTab !== "game");
-    document.getElementById("algPanel").classList.toggle("hidden", activeTab === "sched" || activeTab === "news" || activeTab === "game");
+    document.getElementById("algPanel").classList.toggle("hidden", activeTab === "sched" || activeTab === "wordbook" || activeTab === "news" || activeTab === "game");
     if (force) {
       Object.keys(monthCache).forEach((k) => {
         delete monthCache[k];
@@ -1304,7 +1407,7 @@
     if (activeTab === "today") renderToday();
     else if (activeTab === "sched") renderSched();
     else if (activeTab === "week") renderWeek();
-    else if (activeTab === "month") renderMonth();
+    else if (activeTab === "wordbook") renderWordbook();
     else if (activeTab === "news") renderNews(force);
     else renderGame();
   }
