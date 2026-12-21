@@ -2898,32 +2898,13 @@ function updateWatchSectionOrder() {
   const krSec = document.getElementById("krSection");
   const usSec = document.getElementById("usSection");
   if (!krSec || !usSec) return;
-  const krOpenByQuote = Object.values(krQuotes).some((d) => d && d.marketStatus === "OPEN");
-  const usOpenByQuote = Object.values(usQuotes).some((d) => d && d.marketStatus === "OPEN");
-  let usOnTop = false;
-  if (usOpenByQuote && !krOpenByQuote) {
-    usOnTop = true;
-  } else if (krOpenByQuote && !usOpenByQuote) {
-    usOnTop = false;
-  } else {
-    // Fallback to regular session wall-clock time
-    const now = new Date();
-    const kst = new Date(now.getTime() + 9 * 3600 * 1000);
-    const kstDay = kst.getUTCDay();
-    const kstMin = kst.getUTCHours() * 60 + kst.getUTCMinutes();
-    const isKrReg = kstDay >= 1 && kstDay <= 5 && kstMin >= 9 * 60 && kstMin < 15 * 60 + 30;
-    let isUsReg = false;
-    try {
-      const parts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false
-      }).formatToParts(now);
-      const pm = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-      const wd = pm.weekday;
-      const etMin = Number(pm.hour) * 60 + Number(pm.minute);
-      isUsReg = !["Sat", "Sun"].includes(wd) && etMin >= 9 * 60 + 30 && etMin < 16 * 60;
-    } catch (_) {}
-    if (isUsReg && !isKrReg) usOnTop = true;
-  }
+  const now = new Date();
+  const kst = new Date(now.getTime() + 9 * 3600 * 1000);
+  const kstDay = kst.getUTCDay();
+  const kstMin = kst.getUTCHours() * 60 + kst.getUTCMinutes();
+  const isKrReg = kstDay >= 1 && kstDay <= 5 && kstMin >= 9 * 60 && kstMin < 15 * 60 + 30;
+  // 한국 정규장(평일 09:00~15:30)에만 국내 위, 그 외(애프터·프리·오버나이트·미장 정규장)엔 미장 위
+  const usOnTop = !isKrReg;
   krSec.style.order = usOnTop ? "2" : "1";
   usSec.style.order = usOnTop ? "1" : "2";
 }
