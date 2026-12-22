@@ -2943,12 +2943,35 @@ const DEFAULT_WATCHLIST = [
   { code: "TQQQ", reutersCode: "TQQQ.O", name: "TQQQ", nationCode: "USA", addedAt: 8 }
 ];
 
+const KNOWN_INDEX_CODES = new Set([
+  "KOSPI", "KOSDAQ", "KPI200", "KQI150", "KRX300",
+  ".IXIC", ".INX", ".DJI", ".NDX", ".SOX"
+]);
+function isIndexItem(it) {
+  if (!it) return false;
+  if (it.isIndex) return true;
+  const c = String(it.code || it.reutersCode || "").trim().toUpperCase();
+  return KNOWN_INDEX_CODES.has(c) || c.startsWith(".");
+}
 function loadWatchlist() {
   try {
     const raw = localStorage.getItem(WL_KEY);
     if (raw !== null) {
       const arr = JSON.parse(raw);
-      if (Array.isArray(arr)) return arr.filter((x) => x && (x.reutersCode || x.code));
+      if (Array.isArray(arr)) {
+        let fixed = false;
+        const out = arr.filter((x) => x && (x.reutersCode || x.code)).map((x) => {
+          if (!x.isIndex && isIndexItem(x)) {
+            fixed = true;
+            return Object.assign({}, x, { isIndex: true });
+          }
+          return x;
+        });
+        if (fixed) {
+          try { localStorage.setItem(WL_KEY, JSON.stringify(out)); } catch (_) {}
+        }
+        return out;
+      }
     }
   } catch (_) {}
   return DEFAULT_WATCHLIST.map((x) => Object.assign({}, x));
@@ -3309,6 +3332,7 @@ function renderSearchRows(items, q) {
         name: it.name,
         nationCode: it.nationCode === "USA" ? "USA" : "KOR",
         isEtf: !!it.isEtf,
+        isIndex: !!it.isIndex,
         addedAt: Date.now()
       });
       btn.textContent = added ? "✓ 추가됨" : "✓ 이미 있음";
