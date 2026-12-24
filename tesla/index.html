@@ -4305,7 +4305,7 @@ function renderHmDetailBox(parent, it) {
 
 function renderHeatmap(box, rows, isUs) {
   if (!rows.length) {
-    box.innerHTML = `<div class="empty">${issuesFetching ? "히트맵 불러오는 중…" : "데이터를 불러오지 못했어요 · 새로고침을 눌러 보세요"}</div>`;
+    box.innerHTML = `<div class="empty">${(issuesFetching || rankFetching) ? "히트맵 불러오는 중…" : "데이터를 불러오지 못했어요 · <button type=\"button\" class=\"toggle-btn\" onclick=\"loadStockRank(stockTab)\">다시 시도</button>"}</div>`;
     return;
   }
   const items = rows.map((r) => normalizeRankItem(r, isUs));
@@ -4378,7 +4378,7 @@ function renderHeatmap(box, rows, isUs) {
     head.className = "hm-sector-head";
     head.style.cssText = `height:${headH}px;line-height:${headH}px;font-size:12px;padding:0 8px;`;
     head.innerHTML = `<span>‹ 전체 보기 · ${escapeHtml(hmZoomSector)} (${secItems.length})</span><span style="opacity:.75;font-size:11px">닫기</span>`;
-    head.addEventListener("click", () => { hmZoomSector = null; renderIssues(); });
+    head.addEventListener("click", () => { hmZoomSector = null; renderStockRank(); });
     secEl.appendChild(head);
     const rects = squarifyLayout(secItems, 0, headH, W, H - headH);
     rects.forEach((r) => drawTile(secEl, r, r.item));
@@ -4408,7 +4408,7 @@ function renderHeatmap(box, rows, isUs) {
         const head = document.createElement("div");
         head.className = "hm-sector-head";
         head.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis">${escapeHtml(g.sector)}</span>` + (sw >= 90 ? `<span style="opacity:.7;font-size:10px">확대 ↗</span>` : "");
-        head.addEventListener("click", () => { hmZoomSector = g.sector; renderIssues(); });
+        head.addEventListener("click", () => { hmZoomSector = g.sector; renderStockRank(); });
         secEl.appendChild(head);
       }
       const tileRects = squarifyLayout(g.items, 0, headH, sw, sh - headH);
@@ -4437,8 +4437,8 @@ function renderRankPanel(box, rows, isUs) {
         hmZoomSector = null;
         hmSelectedKey = "";
         try { localStorage.setItem("tesla_kr_rank_mkt", code); } catch (_) {}
-        renderIssues();
-        refreshIssues(true);
+        renderStockRank();
+        loadStockRank("rank_kr");
       });
       left.appendChild(b);
     });
@@ -4447,7 +4447,7 @@ function renderRankPanel(box, rows, isUs) {
     back.type = "button";
     back.className = "cal-nav-btn feed-btn";
     back.textContent = `‹ 전체 보기`;
-    back.addEventListener("click", () => { hmZoomSector = null; renderIssues(); });
+    back.addEventListener("click", () => { hmZoomSector = null; renderStockRank(); });
     left.appendChild(back);
   }
   const right = document.createElement("div");
@@ -4461,7 +4461,7 @@ function renderRankPanel(box, rows, isUs) {
       if (rankViewMode === m) return;
       rankViewMode = m;
       try { localStorage.setItem("tesla_rank_view", m); } catch (_) {}
-      renderIssues();
+      renderStockRank();
     });
     right.appendChild(b);
   });
