@@ -1,0 +1,1588 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ec">
+<title>어디 갈까? · 시즌 여행·축제·핫플</title>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="../theme.js?v=day1" defer></script>
+<link rel="stylesheet" href="https://oioeh.com/nsr.css">
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --card: #fffdf8;
+    --card-2: #f0ebe0;
+    --text: #1f2430;
+    --muted: #6b7280;
+    --border: #e5dfd2;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --pink: #db2777;
+    --pink-soft: rgba(219, 39, 119, 0.1);
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.12);
+    --amber: #b45309;
+    --amber-soft: rgba(217, 119, 6, 0.13);
+    --purple: #7c3aed;
+    --purple-soft: rgba(124, 58, 237, 0.1);
+    --red: #dc2626;
+    --red-soft: rgba(220, 38, 38, 0.1);
+    --shadow: 0 4px 16px rgba(31, 36, 48, 0.06);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f131a;
+    --card: #171d27;
+    --card-2: #202836;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2b3546;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --pink: #f472b6;
+    --pink-soft: rgba(244, 114, 182, 0.16);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.16);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.16);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.16);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.16);
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "NanumSquareRound", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+  body {
+    padding: 16px max(12px, env(safe-area-inset-right)) calc(78px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  /* Header */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .brand .sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-weight: 600;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btn-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .btn-pill.active {
+    background: var(--pink-soft);
+    border-color: var(--pink);
+    color: var(--pink);
+  }
+  .btn-random {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* Summary banner */
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 10px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    color: inherit;
+    transition: transform 0.12s, border-color 0.12s;
+  }
+  .stat-card:active { transform: scale(0.98); }
+  .stat-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+  .stat-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .stat-num { font-size: 18px; font-weight: 800; margin-top: 2px; line-height: 1.1; }
+  .stat-num span { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-left: 2px; }
+
+  /* Controls panel */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .search-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .btn-clear {
+    height: 36px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .chip-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .chip-group::-webkit-scrollbar { display: none; }
+  .chip-group + .chip-group { margin-top: 8px; }
+  .chip {
+    flex-shrink: 0;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.active {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--card);
+  }
+  .chip.cat.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .chip.when.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: #fff;
+  }
+  .chip.mood.active {
+    background: var(--purple);
+    border-color: var(--purple);
+    color: #fff;
+  }
+
+  /* Result bar */
+  .result-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 4px 2px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .result-bar strong { color: var(--text); }
+  .sort-select {
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  /* Cards */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 13px 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .badges {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .b-festival { background: var(--amber-soft); color: var(--amber); }
+  .b-insta { background: var(--pink-soft); color: var(--pink); }
+  .b-spot { background: var(--accent-soft); color: var(--accent); }
+  .b-live { background: var(--green-soft); color: var(--green); }
+  .b-soon { background: var(--purple-soft); color: var(--purple); }
+  .b-end { background: var(--red-soft); color: var(--red); }
+  .b-region { background: var(--card-2); color: var(--muted); }
+
+  .fav-btn {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--muted);
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .fav-btn.saved {
+    background: var(--pink-soft);
+    border-color: var(--pink);
+    color: var(--pink);
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+  }
+  .card-sub {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  .meta-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--text);
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .meta-row {
+    display: flex;
+    gap: 6px;
+    line-height: 1.35;
+  }
+  .meta-k {
+    color: var(--muted);
+    font-weight: 700;
+    flex-shrink: 0;
+    min-width: 30px;
+  }
+  .meta-v {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .tags {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .mini-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--card-2);
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 2px;
+  }
+  .act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    padding: 0 6px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .act-btn.primary {
+    background: var(--accent-soft);
+    border-color: rgba(37, 99, 235, 0.25);
+    color: var(--accent);
+  }
+  .act-btn.insta {
+    background: var(--pink-soft);
+    border-color: rgba(219, 39, 119, 0.22);
+    color: var(--pink);
+  }
+
+  .empty {
+    background: var(--card);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    padding: 28px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  /* Modal for Random Pick */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 19, 26, 0.45);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 640px) {
+    .modal-backdrop { align-items: center; }
+  }
+  .modal {
+    width: 100%;
+    max-width: 460px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.24);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .modal-title { font-size: 15px; font-weight: 800; }
+  .modal-close {
+    border: none;
+    background: var(--card-2);
+    color: var(--text);
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .modal-foot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .modal-btn {
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-btn.go {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .notice {
+    margin-top: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .foot-links {
+    margin-top: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .foot-links a { color: var(--accent); text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top-bar">
+    <div class="brand">
+      <h1>어디 갈까?</h1>
+      <div class="sub" id="todayLabel">2026-12-26 기준 · 축제 · 명소 · 핫플</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn-pill" id="favFilterBtn" type="button">찜 <span id="favCount">0</span></button>
+      <button class="btn-pill btn-random" id="randomBtn" type="button">랜덤 픽</button>
+    </div>
+  </header>
+
+  <section class="summary-strip" aria-label="빠른 요약">
+    <button class="stat-card selected" type="button" data-quick="now">
+      <div class="stat-label">지금 바로</div>
+      <div class="stat-num" id="statNow">0<span>곳</span></div>
+    </button>
+    <button class="stat-card" type="button" data-quick="festival">
+      <div class="stat-label">진행중 축제</div>
+      <div class="stat-num" id="statLiveFest">0<span>개</span></div>
+    </button>
+    <button class="stat-card" type="button" data-quick="insta">
+      <div class="stat-label">인스타 핫플</div>
+      <div class="stat-num" id="statInsta">0<span>곳</span></div>
+    </button>
+  </section>
+
+  <section class="panel" aria-label="필터">
+    <div class="search-row">
+      <input class="search-input" id="searchInput" type="search" placeholder="검색: 온천, 빛축제, 평창, 카페, 동백...">
+      <button class="btn-clear" id="resetBtn" type="button">초기화</button>
+    </div>
+
+    <div class="chip-group" id="whenChips" aria-label="시기">
+      <button class="chip when active" data-when="now">지금 가능</button>
+      <button class="chip when" data-when="2026-12">12월 말</button>
+      <button class="chip when" data-when="2027-01">1월</button>
+      <button class="chip when" data-when="2027-02">2월</button>
+      <button class="chip when" data-when="all">전체 시기</button>
+    </div>
+
+    <div class="chip-group" id="catChips" aria-label="카테고리">
+      <button class="chip cat active" data-cat="all">전체</button>
+      <button class="chip cat" data-cat="festival">축제·행사</button>
+      <button class="chip cat" data-cat="insta">인스타 핫플</button>
+      <button class="chip cat" data-cat="spot">지역 명소</button>
+    </div>
+
+    <div class="chip-group" id="regionChips" aria-label="지역">
+      <button class="chip active" data-region="all">전국</button>
+      <button class="chip" data-region="서울">서울</button>
+      <button class="chip" data-region="경기·인천">경기·인천</button>
+      <button class="chip" data-region="강원">강원</button>
+      <button class="chip" data-region="충청">충청</button>
+      <button class="chip" data-region="전라">전라</button>
+      <button class="chip" data-region="경상·부산">경상·부산</button>
+      <button class="chip" data-region="제주">제주</button>
+    </div>
+
+    <div class="chip-group" id="moodChips" aria-label="테마">
+      <button class="chip mood active" data-mood="all">모든 테마</button>
+      <button class="chip mood" data-mood="빛·야경">빛·야경</button>
+      <button class="chip mood" data-mood="눈·얼음">눈·얼음</button>
+      <button class="chip mood" data-mood="실내">실내</button>
+      <button class="chip mood" data-mood="가족">가족</button>
+      <button class="chip mood" data-mood="온천·힐링">온천·힐링</button>
+      <button class="chip mood" data-mood="카페·포토">카페·포토</button>
+    </div>
+  </section>
+
+  <div class="result-bar">
+    <div>결과 <strong id="resultCount">0</strong>곳</div>
+    <select class="sort-select" id="sortSelect" aria-label="정렬">
+      <option value="smart">추천순 (진행중 우선)</option>
+      <option value="soon">마감 임박 / 오픈 빠른순</option>
+      <option value="region">지역순</option>
+      <option value="name">이름순</option>
+    </select>
+  </div>
+
+  <main class="grid" id="cardGrid"></main>
+
+  <div class="notice">
+    축제 일정은 2026년 12월 26일 기준 공개 안내(축제모아·지자체·언론 보도 등)를 반영했습니다.
+    얼음낚시·눈꽃축제는 결빙·기상 상황에 따라 개막일과 운영 시간이 바뀔 수 있으니 출발 전 공식 공지를 확인하세요.
+  </div>
+  <div class="foot-links">
+    <a href="/list/">oioeh.com 전체 목차</a>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="randomModal" role="dialog" aria-modal="true" aria-labelledby="randomModalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="randomModalTitle">오늘의 랜덤 추천</div>
+      <button class="modal-close" id="closeModalBtn" type="button" aria-label="닫기">×</button>
+    </div>
+    <div id="randomBody"></div>
+    <div class="modal-foot">
+      <button class="modal-btn" id="rerollBtn" type="button">다른 곳 뽑기</button>
+      <a class="modal-btn go" id="modalMapBtn" href="#" target="_blank" rel="noopener">네이버 지도 열기</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const DATA = [
+    // ===== 축제·행사 =====
+    {
+      id: "f-seoul-lantern",
+      cat: "festival",
+      name: "서울빛초롱축제",
+      region: "서울",
+      area: "종로구 청계천 일대",
+      start: "2026-12-11",
+      end: "2027-01-31",
+      time: "매일 18:00~23:00",
+      fee: "무료",
+      desc: "청계광장~삼일교 구간을 밝히는 겨울 대표 등불 축제. 저녁 산책 겸 사진 찍기 좋아요.",
+      moods: ["빛·야경", "가족", "카페·포토"],
+      query: "서울 청계광장 서울빛초롱축제",
+      tag: "서울빛초롱축제"
+    },
+    {
+      id: "f-gwanghwamun-market",
+      cat: "festival",
+      name: "광화문 마켓 & 서울라이트",
+      region: "서울",
+      area: "종로구 광화문광장",
+      start: "2026-12-11",
+      end: "2027-01-10",
+      time: "야간 미디어아트 · 마켓 운영",
+      fee: "무료 관람",
+      desc: "연말 마켓과 대형 미디어파사드 빛 축제가 한 번에 열리는 서울 도심 야간 코스.",
+      moods: ["빛·야경", "가족", "카페·포토"],
+      query: "광화문광장",
+      tag: "광화문마켓"
+    },
+    {
+      id: "f-morningcalm-light",
+      cat: "festival",
+      name: "아침고요수목원 오색별빛정원전",
+      region: "경기·인천",
+      area: "가평군 상면 수목원로 432",
+      start: "2026-12-04",
+      end: "2027-03-14",
+      time: "17:00 점등 · 일~금 21시 / 토 23시 마감",
+      fee: "성인 11,000원 (입장 마감 1시간 전)",
+      desc: "서울 근교 대표 야간 조명 정원. 해 질 녘 도착해 불 켜지는 타이밍을 보면 예뻐요.",
+      moods: ["빛·야경", "가족", "카페·포토"],
+      query: "아침고요수목원",
+      tag: "오색별빛정원전"
+    },
+    {
+      id: "f-pocheon-dongjanggun",
+      cat: "festival",
+      name: "포천 백운계곡 동장군축제",
+      region: "경기·인천",
+      area: "포천시 이동면 백운계곡관광단지",
+      start: "2026-12-24",
+      end: "2027-02-09",
+      time: "09:00~17:00 (야간 운영 없음)",
+      fee: "입장 3,000원 (체험 별도)",
+      desc: "서울에서 차로 약 1시간. 아이들과 가볍게 얼음·눈 체험하기 좋은 근교 겨울 축제.",
+      moods: ["눈·얼음", "가족"],
+      query: "포천 백운계곡관광단지",
+      tag: "동장군축제"
+    },
+    {
+      id: "f-cheongyang-ice",
+      cat: "festival",
+      name: "청양 칠갑산 얼음분수축제",
+      region: "충청",
+      area: "청양군 정산면 알프스마을",
+      start: "2026-12-24",
+      end: "2027-02-14",
+      note: "12/24~31 임시개장 · 본행사 1/1~",
+      time: "현장 공지 확인",
+      fee: "입장 12,000원 (체험 별도)",
+      desc: "거대한 얼음분수 조형물과 눈썰매·얼음썰매가 모여 있는 겨울왕국 테마 마을.",
+      moods: ["눈·얼음", "가족", "카페·포토"],
+      query: "청양 알프스마을",
+      tag: "칠갑산얼음분수축제"
+    },
+    {
+      id: "f-haeundae-light",
+      cat: "festival",
+      name: "제13회 해운대 빛축제",
+      region: "경상·부산",
+      area: "부산 해운대 구남로·해수욕장",
+      start: "2026-11-28",
+      end: "2027-01-10",
+      time: "매일 18:00~23:00",
+      fee: "무료 (예약 없음)",
+      desc: "30m 빛의 터널과 바다 배경 미디어아트. 겨울 바다·맛집 코스로 묶기 좋아요.",
+      moods: ["빛·야경", "가족", "카페·포토"],
+      query: "해운대해수욕장 구남로",
+      tag: "해운대빛축제"
+    },
+    {
+      id: "f-busan-gwangbok",
+      cat: "festival",
+      name: "부산 광복로 겨울빛 트리축제",
+      region: "경상·부산",
+      area: "부산 중구 광복로 일원",
+      start: "2026-12-04",
+      end: "2027-01-31",
+      time: "매일 17:30~22:30",
+      fee: "무료",
+      desc: "대형 트리·빛 조형물과 버스킹이 이어지는 부산 원도심 야간 산책 스폿.",
+      moods: ["빛·야경", "가족", "카페·포토"],
+      query: "부산 광복로",
+      tag: "광복로겨울빛트리축제"
+    },
+    {
+      id: "f-boseong-light",
+      cat: "festival",
+      name: "보성차밭빛축제",
+      region: "전라",
+      area: "보성군 한국차문화공원·봇재 일원",
+      start: "2026-12-18",
+      end: "2027-01-31",
+      time: "야간 점등",
+      fee: "무료 관람",
+      desc: "녹차밭 능선을 따라 펼쳐지는 겨울 밤 빛 물결. 남도 드라이브 코스에 잘 어울려요.",
+      moods: ["빛·야경", "가족", "카페·포토"],
+      query: "보성 한국차문화공원",
+      tag: "보성차밭빛축제"
+    },
+    {
+      id: "f-hampyeong-light",
+      cat: "festival",
+      name: "함평 겨울빛축제",
+      region: "전라",
+      area: "함평군 함평엑스포공원",
+      start: "2026-12-18",
+      end: "2026-12-31",
+      time: "야간 경관조명 운영",
+      fee: "공식 안내 확인",
+      desc: "대형 조형물과 미디어아트를 활용한 연말 한정 겨울 야간 축제.",
+      moods: ["빛·야경", "가족"],
+      query: "함평엑스포공원",
+      tag: "함평겨울빛축제"
+    },
+    {
+      id: "f-daegu-suseong",
+      cat: "festival",
+      name: "대구 수성빛예술제",
+      region: "경상·부산",
+      area: "대구 수성구 수성못 일원",
+      start: "2026-12-24",
+      end: "2027-01-03",
+      time: "야간 점등",
+      fee: "무료",
+      desc: "수성못 호수 둘레를 따라 빛 예술 작품이 펼쳐지는 연말연시 도심 축제.",
+      moods: ["빛·야경", "가족", "카페·포토"],
+      query: "대구 수성못",
+      tag: "수성빛예술제"
+    },
+    {
+      id: "f-jecheon-winter",
+      cat: "festival",
+      name: "제천 겨울왕국 페스티벌",
+      region: "충청",
+      area: "제천예술의전당 광장·의림지",
+      start: "2026-12-23",
+      end: "2027-01-30",
+      time: "공식 안내 확인",
+      fee: "공식 안내 확인",
+      desc: "얼음·눈 테마 전시와 체험이 어우러지는 충북 대표 겨울 시즌 행사.",
+      moods: ["눈·얼음", "빛·야경", "가족"],
+      query: "제천 의림지",
+      tag: "제천겨울왕국페스티벌"
+    },
+    {
+      id: "f-hwacheon-trout",
+      cat: "festival",
+      name: "얼음나라 화천산천어축제",
+      region: "강원",
+      area: "화천군 화천천 일원",
+      start: "2027-01-09",
+      end: "2027-01-31",
+      note: "실내얼음조각광장은 12/26~2/9",
+      time: "주간·밤낚시(19~21시)",
+      fee: "얼음낚시 25,000원 (15,000원 환급)",
+      desc: "대한민국 대표 겨울 얼음낚시 축제. 맨손잡기·눈썰매·실내조각광장까지 즐길 거리가 많아요.",
+      moods: ["눈·얼음", "가족"],
+      query: "화천산천어축제",
+      tag: "화천산천어축제"
+    },
+    {
+      id: "f-pyeongchang-trout",
+      cat: "festival",
+      name: "평창송어축제",
+      region: "강원",
+      area: "평창군 진부면 오대천",
+      start: "2027-01-08",
+      end: "2027-02-09",
+      note: "결빙 지연으로 1/8 개막 연기 안내",
+      time: "09:00~17:00 (2/9은 14시 마감)",
+      fee: "얼음낚시 25,000원",
+      desc: "오대천 얼음 위 송어 낚시와 겨울 놀이. 출발 전 결빙·개막 공지 꼭 확인하세요.",
+      moods: ["눈·얼음", "가족"],
+      query: "평창송어축제장",
+      tag: "평창송어축제"
+    },
+    {
+      id: "f-hongcheon-kkong",
+      cat: "festival",
+      name: "제15회 홍천강 꽁꽁축제",
+      region: "강원",
+      area: "홍천군 홍천강변 일원",
+      start: "2027-01-08",
+      end: "2027-01-24",
+      time: "09:00~17:30",
+      fee: "얼음낚시 20,000원 (1만원 환급)",
+      desc: "인삼송어 얼음·부교낚시와 가족 실내 낚시터가 있어 아이들과 가기 편해요.",
+      moods: ["눈·얼음", "가족", "실내"],
+      query: "홍천강 꽁꽁축제",
+      tag: "홍천강꽁꽁축제"
+    },
+    {
+      id: "f-cheorwon-hantan",
+      cat: "festival",
+      name: "철원 한탄강 얼음트레킹 축제",
+      region: "강원",
+      area: "철원군 한탄강 물윗길·승일교",
+      start: "2027-01-16",
+      end: "2027-02-14",
+      time: "10:00~17:00",
+      fee: "공식 안내 확인",
+      desc: "겨울에만 열리는 언 강 위 주상절리 협곡 트레킹. 이색 설경 코스로 인기예요.",
+      moods: ["눈·얼음", "카페·포토"],
+      query: "철원 승일교 한탄강 물윗길",
+      tag: "한탄강얼음트레킹"
+    },
+    {
+      id: "f-gongju-chestnut",
+      cat: "festival",
+      name: "겨울공주 군밤축제",
+      region: "충청",
+      area: "공주시 금강신관공원·미르섬",
+      start: "2027-01-20",
+      end: "2027-01-24",
+      time: "11:00~20:00",
+      fee: "무료 입장 (체험 별도)",
+      desc: "지름 2m 대형 화로 알밤 굽기 체험과 눈썰매가 함께 열리는 먹거리 중심 겨울 축제.",
+      moods: ["눈·얼음", "가족"],
+      query: "공주 금강신관공원",
+      tag: "겨울공주군밤축제"
+    },
+    {
+      id: "f-daegwallyeong-snow",
+      cat: "festival",
+      name: "제35회 대관령눈꽃축제",
+      region: "강원",
+      area: "평창군 대관령면 송천 일원",
+      start: "2027-01-29",
+      end: "2027-02-09",
+      note: "공식 세부 일정·요금 추후 공지",
+      time: "09:30~17:30 예정",
+      fee: "최종 공지 확인",
+      desc: "대형 눈조각과 눈벽 산책로, 설 연휴와 이어지는 대관령 대표 설원 축제.",
+      moods: ["눈·얼음", "가족", "카페·포토"],
+      query: "평창 대관령눈꽃축제장",
+      tag: "대관령눈꽃축제"
+    },
+    {
+      id: "f-taebaek-snow",
+      cat: "festival",
+      name: "제34회 태백산 눈축제",
+      region: "강원",
+      area: "태백시 태백산국립공원 당골광장",
+      start: "2027-01-30",
+      end: "2027-02-09",
+      time: "설 연휴까지 11일간 운영",
+      fee: "무료 입장 (일부 체험 별도)",
+      desc: "대형 눈조각 전시·이글루 카페·눈썰매장. 눈다운 눈을 제대로 보고 싶다면 여기.",
+      moods: ["눈·얼음", "가족", "빛·야경"],
+      query: "태백산국립공원 당골광장",
+      tag: "태백산눈축제"
+    },
+
+    // ===== 인스타 핫플 =====
+    {
+      id: "i-seongsu",
+      cat: "insta",
+      name: "성수동 감성 카페 거리",
+      region: "서울",
+      area: "성동구 성수역·연무장길 일대",
+      always: true,
+      time: "평일 10~11시 방문 추천",
+      fee: "카페별 상이 (공영주차장 이용)",
+      desc: "창고 개조 베이커리(어니언 성수)·팝업스토어·감성 소품샵이 몰려 있는 서울 최강 핫플.",
+      moods: ["카페·포토", "실내"],
+      query: "성수동 연무장길",
+      tag: "성수동핫플"
+    },
+    {
+      id: "i-ikseondong",
+      cat: "insta",
+      name: "익선동 한옥 카페 골목",
+      region: "서울",
+      area: "종로구 익선동",
+      always: true,
+      time: "골든아워 16~17시 추천",
+      fee: "도보 무료 (종로3가 주차 추천)",
+      desc: "기와지붕 골목 사이 한옥 카페·디저트·맛집이 촘촘한 도심 감성 스폿.",
+      moods: ["카페·포토", "실내", "빛·야경"],
+      query: "익선동 한옥거리",
+      tag: "익선동카페"
+    },
+    {
+      id: "i-yeonnam",
+      cat: "insta",
+      name: "연남동 겨울 트리 카페 투어",
+      region: "서울",
+      area: "마포구 연남동·경의선숲길",
+      always: true,
+      time: "낮~저녁 (트리 점등 야간 추천)",
+      fee: "카페별 상이",
+      desc: "마가렛연남 대형 트리 등 연말·겨울 감성 포토존이 많은 데이트·나들이 코스.",
+      moods: ["카페·포토", "빛·야경", "실내"],
+      query: "마가렛연남",
+      tag: "연남동카페"
+    },
+    {
+      id: "i-starfield-lib",
+      cat: "insta",
+      name: "코엑스 별마당도서관",
+      region: "서울",
+      area: "강남구 영동대로 513 코엑스몰",
+      always: true,
+      time: "10:30~22:00",
+      fee: "무료 입장 (주차 별도)",
+      desc: "한파에도 걱정 없는 대표 실내 겨울 포토스폿. 식사·쇼핑까지 한 번에 해결돼요.",
+      moods: ["실내", "카페·포토", "가족"],
+      query: "별마당도서관 코엑스",
+      tag: "별마당도서관"
+    },
+    {
+      id: "i-wonju-stonecreek",
+      cat: "insta",
+      name: "원주 카페 스톤크릭 (빙벽뷰)",
+      region: "강원",
+      area: "원주시 지정로 1101",
+      always: true,
+      time: "매일 10:30~20:00 (주문 마감 19시)",
+      fee: "음료 구매 · 자체 주차장",
+      desc: "통창 너머로 거대한 겨울 인공빙벽(판대아이스파크)이 보이는 드라이브 대형 카페.",
+      moods: ["카페·포토", "눈·얼음", "실내", "가족"],
+      query: "원주 카페 스톤크릭",
+      tag: "스톤크릭"
+    },
+    {
+      id: "i-ganghwa-meta",
+      cat: "insta",
+      name: "강화 메타포레스트",
+      region: "경기·인천",
+      area: "인천 강화군 길상면 길상로95번길 68-46",
+      always: true,
+      time: "수~일 09:00~18:00 (월·화 휴무)",
+      fee: "음료 구매 · 자체 주차장",
+      desc: "메타세쿼이아 숲과 연못 나무다리를 통창 온실 카페에서 즐기는 힐링 핫플.",
+      moods: ["카페·포토", "온천·힐링", "실내"],
+      query: "강화 메타포레스트",
+      tag: "메타포레스트"
+    },
+    {
+      id: "i-paju-firstgarden",
+      cat: "insta",
+      name: "파주 퍼스트가든",
+      region: "경기·인천",
+      area: "파주시 탑삭골길 260",
+      always: true,
+      time: "10:00~22:00 (점등 약 17시)",
+      fee: "성인 평일 1만원 / 주말 1.2만원 · 무료주차",
+      desc: "금빛 분수와 정원 야경으로 유명한 근교 나들이 스폿. 저녁 식사와 묶기 좋아요.",
+      moods: ["빛·야경", "카페·포토", "가족"],
+      query: "파주 퍼스트가든",
+      tag: "퍼스트가든"
+    },
+    {
+      id: "i-pyeongchang-anyfore",
+      cat: "insta",
+      name: "평창 애니포레 (가문비치유숲)",
+      region: "강원",
+      area: "평창군 대관령면 모나 용평 내",
+      always: true,
+      time: "09:30~17:00 (매표 마감 16시)",
+      fee: "모노레일 포함 대인 18,000원 / 소인 15,000원",
+      desc: "모노레일로 올라가는 독일가문비나무 설경 숲. 숲속 카페에서 따뜻하게 쉬기 좋아요.",
+      moods: ["눈·얼음", "카페·포토", "가족", "온천·힐링"],
+      query: "평창 애니포레",
+      tag: "애니포레"
+    },
+    {
+      id: "i-gunsan-oknyeo",
+      cat: "insta",
+      name: "군산 옥녀교차로 메타세쿼이아길",
+      region: "전라",
+      area: "군산시 내초동 해망로",
+      always: true,
+      time: "상시 (눈 오는 날 오전·점심 추천)",
+      fee: "무료 (인근 공영주차장 이용)",
+      desc: "이국적인 메타세쿼이아 군락 배경으로 SNS에서 인기인 숨은 겨울 드라이브 포토스폿.",
+      moods: ["카페·포토", "눈·얼음"],
+      query: "군산 옥녀교차로",
+      tag: "옥녀교차로"
+    },
+    {
+      id: "i-gamcheon",
+      cat: "insta",
+      name: "부산 감천문화마을",
+      region: "경상·부산",
+      area: "부산 사하구 감내2로 203",
+      always: true,
+      time: "오전 9시 전 or 오후 4시 이후 한적",
+      fee: "무료 관람",
+      desc: "알록달록 골목과 바다 전망 포토존. 어린왕자 전망대는 여전히 대표 인증샷 명소예요.",
+      moods: ["카페·포토", "가족"],
+      query: "부산 감천문화마을",
+      tag: "감천문화마을"
+    },
+    {
+      id: "i-camellia",
+      cat: "insta",
+      name: "제주 카멜리아힐 (동백정원)",
+      region: "제주",
+      area: "서귀포시 안덕면 병악로 166",
+      always: true,
+      time: "11~2월 08:30~18:00 (입장 마감 17시)",
+      fee: "성인 12,000원 / 어린이 9,000원",
+      desc: "눈 대신 붉은 동백꽃과 초록 정원을 담는 겨울 제주 대표 포토 명소.",
+      moods: ["카페·포토", "가족", "온천·힐링"],
+      query: "제주 카멜리아힐",
+      tag: "카멜리아힐"
+    },
+    {
+      id: "i-saebyeol",
+      cat: "insta",
+      name: "제주 새별오름 & 빛의벙커",
+      region: "제주",
+      area: "제주시 애월읍 봉성리 / 서귀포 성산읍",
+      always: true,
+      time: "새별오름 일몰 17시경 추천",
+      fee: "오름 무료 (주차 2천원) / 빛의벙커 유료",
+      desc: "노을 억새 인생샷은 새별오름, 바람·추위 피하는 실내 감성 전시는 빛의벙커!",
+      moods: ["카페·포토", "실내", "온천·힐링"],
+      query: "제주 새별오름",
+      tag: "새별오름"
+    },
+
+    // ===== 지역 명소 =====
+    {
+      id: "s-seoul-botanic",
+      cat: "spot",
+      name: "서울식물원 온실",
+      region: "서울",
+      area: "강서구 마곡동로 161",
+      always: true,
+      time: "동절기 09:30~17:00 (월요일 휴관)",
+      fee: "성인 5,000원 / 어린이 2,000원",
+      desc: "영하 날씨에도 따뜻한 열대·지중해 식물 온실. 마곡나루역과 바로 연결돼 편해요.",
+      moods: ["실내", "가족", "온천·힐링"],
+      query: "서울식물원",
+      tag: "서울식물원"
+    },
+    {
+      id: "s-inje-birch",
+      cat: "spot",
+      name: "인제 원대리 자작나무숲",
+      region: "강원",
+      area: "인제군 인제읍 자작나무숲길 760",
+      always: true,
+      time: "동절기 입산 안내 확인 (월·화 휴무)",
+      fee: "무료 (아이젠·방한화 권장)",
+      desc: "70만 그루 하얀 자작나무 설경. 겨울 산책의 끝판왕 풍경이에요.",
+      moods: ["눈·얼음", "카페·포토", "온천·힐링"],
+      query: "인제 원대리 자작나무숲",
+      tag: "원대리자작나무숲"
+    },
+    {
+      id: "s-balwangsan",
+      cat: "spot",
+      name: "평창 발왕산 케이블카 & 양떼목장",
+      region: "강원",
+      area: "평창군 대관령면 올림픽로 715",
+      always: true,
+      time: "09:00~17:00 (둘째·넷째 월요일 휴장)",
+      fee: "왕복 대인 27,000원 / 소인 23,000원",
+      desc: "등산 없이 케이블카로 상고대·설경 능선 감상. 대관령 양떼목장과 묶기 딱 좋아요.",
+      moods: ["눈·얼음", "가족", "카페·포토"],
+      query: "발왕산 관광케이블카",
+      tag: "발왕산케이블카"
+    },
+    {
+      id: "s-sokcho-waterpia",
+      cat: "spot",
+      name: "속초 설악워터피아 & 설악산",
+      region: "강원",
+      area: "속초시 미시령로2983번길 111",
+      always: true,
+      time: "주중·주말 운영시간 공식 확인",
+      fee: "이용권별 상이 (온라인 할인 체크)",
+      desc: "설악산 뷰 천연 노천온천 + 워터파크. 겨울 바다·시장 먹거리와 1박 2일 정석 코스.",
+      moods: ["온천·힐링", "가족", "실내"],
+      query: "설악워터피아",
+      tag: "설악워터피아"
+    },
+    {
+      id: "s-asan-spa",
+      cat: "spot",
+      name: "충남 아산 온천 (파라다이스 스파 도고)",
+      region: "충청",
+      area: "아산시 도고면 도고온천로 176",
+      always: true,
+      time: "시즌별 운영시간 확인",
+      fee: "스파 이용권별 상이",
+      desc: "수도권에서 부담 없는 온천 워터파크. 추위를 많이 타는 아이·부모님과 가기 좋아요.",
+      moods: ["온천·힐링", "가족", "실내"],
+      query: "파라다이스 스파 도고",
+      tag: "파라다이스스파도고"
+    },
+    {
+      id: "s-seocheon-eco",
+      cat: "spot",
+      name: "서천 국립생태원 에코리움",
+      region: "충청",
+      area: "충남 서천군 마서면 금강로 1210",
+      always: true,
+      time: "09:30~17:30 (월요일 휴관)",
+      fee: "성인 5,000원 / 어린이 2,000원 · 무료주차",
+      desc: "열대관(22℃+)부터 극지관 펭귄까지! 반나절 순삭되는 초대형 실내 생태 전시관.",
+      moods: ["실내", "가족"],
+      query: "국립생태원 에코리움",
+      tag: "국립생태원"
+    },
+    {
+      id: "s-gyeongju",
+      cat: "spot",
+      name: "경주 역사 탐방 & 동궁과 월지",
+      region: "경상·부산",
+      area: "경북 경주시 인왕동 일대",
+      always: true,
+      time: "야경 18시 이후 점등",
+      fee: "국립경주박물관 무료 / 동궁과 월지 유료",
+      desc: "겨울방학 아이 체험학습 1순위. 낮엔 박물관·불국사, 밤엔 동궁과 월지 야경 코스.",
+      moods: ["빛·야경", "가족", "실내"],
+      query: "경주 동궁과 월지",
+      tag: "동궁과월지"
+    },
+    {
+      id: "s-geoje-jungle",
+      cat: "spot",
+      name: "거제식물원 거제정글돔",
+      region: "경상·부산",
+      area: "거제시 거제면 거제남서로 3595",
+      always: true,
+      time: "수요일·설날·1/1 휴원 (현장 매표)",
+      fee: "일반 5,000원 / 어린이 3,000원",
+      desc: "30m 대형 유리온실 속 열대수목·폭포·빛의 동굴. 남해안 추위 피해 들르기 좋아요.",
+      moods: ["실내", "가족", "카페·포토"],
+      query: "거제식물원 정글돔",
+      tag: "거제정글돔"
+    },
+    {
+      id: "s-blueline",
+      cat: "spot",
+      name: "해운대 블루라인파크 (스카이캡슐)",
+      region: "경상·부산",
+      area: "부산 해운대구 청사포로 116",
+      always: true,
+      time: "사전 예매 필수 (주말 조기 매진)",
+      fee: "해변열차·캡슐 권종별 상이",
+      desc: "따뜻한 실내에서 겨울 바다 해안선을 따라 달리는 부산 대표 액티비티.",
+      moods: ["실내", "가족", "카페·포토"],
+      query: "해운대블루라인파크 미포정거장",
+      tag: "해운대블루라인파크"
+    },
+    {
+      id: "s-yeosu",
+      cat: "spot",
+      name: "여수 아쿠아플라넷 & 해상케이블카",
+      region: "전라",
+      area: "여수시 오동도로 61-11",
+      always: true,
+      time: "시설별 상이",
+      fee: "시설별 상이 (통합권 할인 체크)",
+      desc: "추울 땐 아쿠아리움, 맑은 낮엔 해상케이블카·오동도. 실내외 밸런스 좋은 가족 여행지.",
+      moods: ["실내", "가족", "온천·힐링"],
+      query: "아쿠아플라넷 여수",
+      tag: "여수여행"
+    },
+    {
+      id: "s-suncheon",
+      cat: "spot",
+      name: "순천만습지 & 국가정원",
+      region: "전라",
+      area: "순천시 순천만길 513-25",
+      always: true,
+      time: "08:00~17:00 매표 (마지막 월요일 휴무)",
+      fee: "성인 1만원 / 어린이 5천원 (통합)",
+      desc: "눈 없는 남쪽에서 갈대밭·겨울 철새(흑두루미) 무장애 데크길 산책하기 좋아요.",
+      moods: ["온천·힐링", "가족", "카페·포토"],
+      query: "순천만습지",
+      tag: "순천만습지"
+    },
+    {
+      id: "s-jeju-aqua",
+      cat: "spot",
+      name: "제주 아쿠아플라넷 & 항공우주박물관",
+      region: "제주",
+      area: "서귀포시 성산읍 / 안덕면",
+      always: true,
+      time: "실내 상시 운영",
+      fee: "시설별 상이",
+      desc: "제주 강풍·비·눈 오는 날 대비 완벽 실내 코스. 아이들 만족도가 높아요.",
+      moods: ["실내", "가족"],
+      query: "아쿠아플라넷 제주",
+      tag: "제주가족여행"
+    }
+  ];
+
+  // 기준 날짜 (기기 현재 날짜 사용, 다만 2026년 이전이면 2026-12-26 기준)
+  const rawNow = new Date();
+  const baseDate = rawNow.getFullYear() >= 2026
+    ? new Date(rawNow.getFullYear(), rawNow.getMonth(), rawNow.getDate())
+    : new Date(2026, 11, 26);
+
+  function parseYMD(s) {
+    const [y, m, d] = s.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  function fmtYMD(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+  function fmtShort(s) {
+    const d = parseYMD(s);
+    return `${d.getMonth() + 1}.${d.getDate()}`;
+  }
+  function diffDays(a, b) {
+    return Math.round((b - a) / 86400000);
+  }
+
+  function getStatus(item) {
+    if (item.always) return { code: "always", label: "상시", cls: "b-live", rank: 2, sortKey: 999 };
+    const s = parseYMD(item.start);
+    const e = parseYMD(item.end);
+    if (baseDate >= s && baseDate <= e) {
+      const left = diffDays(baseDate, e);
+      return {
+        code: "live",
+        label: left === 0 ? "오늘 마감" : `진행중 · D-${left}`,
+        cls: "b-live",
+        rank: 0,
+        sortKey: left
+      };
+    }
+    if (baseDate < s) {
+      const until = diffDays(baseDate, s);
+      return {
+        code: "soon",
+        label: `오픈 D-${until}`,
+        cls: "b-soon",
+        rank: 1,
+        sortKey: 100 + until
+      };
+    }
+    return { code: "end", label: "종료", cls: "b-end", rank: 3, sortKey: 9999 };
+  }
+
+  function matchesWhen(item, when) {
+    if (when === "all") return true;
+    if (item.always) return true;
+    const s = parseYMD(item.start);
+    const e = parseYMD(item.end);
+    if (when === "now") {
+      return baseDate >= s && baseDate <= e;
+    }
+    const [y, m] = when.split("-").map(Number);
+    const ws = new Date(y, m - 1, 1);
+    const we = new Date(y, m, 0);
+    return s <= we && e >= ws;
+  }
+
+  // State
+  const FAV_KEY = "oioeh_travel_favs_v1";
+  let favs = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(FAV_KEY) || "[]");
+    if (Array.isArray(saved)) favs = new Set(saved);
+  } catch {}
+  function saveFavs() {
+    try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch {}
+  }
+
+  const state = {
+    when: "now",
+    cat: "all",
+    region: "all",
+    mood: "all",
+    q: "",
+    favOnly: false,
+    sort: "smart"
+  };
+
+  // Elements
+  const $today = document.getElementById("todayLabel");
+  const $grid = document.getElementById("cardGrid");
+  const $resultCount = document.getElementById("resultCount");
+  const $favCount = document.getElementById("favCount");
+  const $favFilterBtn = document.getElementById("favFilterBtn");
+  const $searchInput = document.getElementById("searchInput");
+  const $sortSelect = document.getElementById("sortSelect");
+
+  $today.textContent = `${fmtYMD(baseDate)} 기준 · 지금 갈 수 있는 축제·명소·핫플`;
+
+  function updateSummaryStats() {
+    const nowCount = DATA.filter(d => matchesWhen(d, "now")).length;
+    const liveFest = DATA.filter(d => d.cat === "festival" && getStatus(d).code === "live").length;
+    const instaCount = DATA.filter(d => d.cat === "insta").length;
+    document.getElementById("statNow").innerHTML = `${nowCount}<span>곳</span>`;
+    document.getElementById("statLiveFest").innerHTML = `${liveFest}<span>개</span>`;
+    document.getElementById("statInsta").innerHTML = `${instaCount}<span>곳</span>`;
+    $favCount.textContent = String(favs.size);
+    $favFilterBtn.classList.toggle("active", state.favOnly);
+  }
+
+  function catMeta(cat) {
+    if (cat === "festival") return { label: "축제·행사", cls: "b-festival" };
+    if (cat === "insta") return { label: "인스타 핫플", cls: "b-insta" };
+    return { label: "지역 명소", cls: "b-spot" };
+  }
+
+  function mapUrl(item) {
+    return `https://map.naver.com/p/search/${encodeURIComponent(item.query)}`;
+  }
+  function routeUrl(item) {
+    return `https://map.naver.com/p/directions/-/-/${encodeURIComponent(item.query)}/-/car`;
+  }
+  function instaUrl(item) {
+    return `https://www.instagram.com/explore/tags/${encodeURIComponent(item.tag)}/`;
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function getFiltered() {
+    const q = state.q.trim().toLowerCase();
+    const arr = DATA.filter(item => {
+      if (state.favOnly && !favs.has(item.id)) return false;
+      if (!matchesWhen(item, state.when)) return false;
+      if (state.cat !== "all" && item.cat !== state.cat) return false;
+      if (state.region !== "all" && item.region !== state.region) return false;
+      if (state.mood !== "all" && !item.moods.includes(state.mood)) return false;
+      if (q) {
+        const hay = [item.name, item.region, item.area, item.desc, item.note || "", ...item.moods].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    arr.sort((a, b) => {
+      const sa = getStatus(a);
+      const sb = getStatus(b);
+      if (state.sort === "soon") {
+        return sa.sortKey - sb.sortKey || a.name.localeCompare(b.name, "ko");
+      }
+      if (state.sort === "region") {
+        return a.region.localeCompare(b.region, "ko") || sa.rank - sb.rank;
+      }
+      if (state.sort === "name") {
+        return a.name.localeCompare(b.name, "ko");
+      }
+      // smart: live festivals first, then soon, then insta/spot
+      const catWeight = c => (c === "festival" ? 0 : c === "insta" ? 1 : 2);
+      return sa.rank - sb.rank || catWeight(a.cat) - catWeight(b.cat) || sa.sortKey - sb.sortKey;
+    });
+    return arr;
+  }
+
+  function cardHTML(item) {
+    const cm = catMeta(item.cat);
+    const st = getStatus(item);
+    const saved = favs.has(item.id);
+    const dateLine = item.always
+      ? "상시 방문 가능"
+      : `${fmtShort(item.start)} ~ ${fmtShort(item.end)}${item.note ? ` (${item.note})` : ""}`;
+    return `
+      <article class="card">
+        <div class="card-head">
+          <div class="badges">
+            <span class="badge ${cm.cls}">${cm.label}</span>
+            <span class="badge ${st.cls}">${st.label}</span>
+            <span class="badge b-region">${esc(item.region)}</span>
+          </div>
+          <button class="fav-btn ${saved ? "saved" : ""}" type="button" data-fav="${esc(item.id)}" aria-label="찜하기">${saved ? "♥" : "♡"}</button>
+        </div>
+        <div>
+          <h2 class="card-title">${esc(item.name)}</h2>
+          <p class="card-sub">${esc(item.desc)}</p>
+        </div>
+        <div class="meta-list">
+          <div class="meta-row"><span class="meta-k">위치</span><span class="meta-v">${esc(item.area)}</span></div>
+          <div class="meta-row"><span class="meta-k">기간</span><span class="meta-v">${esc(dateLine)}</span></div>
+          <div class="meta-row"><span class="meta-k">시간</span><span class="meta-v">${esc(item.time)}</span></div>
+          <div class="meta-row"><span class="meta-k">요금</span><span class="meta-v">${esc(item.fee)}</span></div>
+        </div>
+        <div class="tags">
+          ${item.moods.map(m => `<span class="mini-tag">#${esc(m)}</span>`).join("")}
+        </div>
+        <div class="card-actions">
+          <a class="act-btn primary" href="${mapUrl(item)}" target="_blank" rel="noopener">네이버 지도</a>
+          <a class="act-btn" href="${routeUrl(item)}" target="_blank" rel="noopener">길찾기</a>
+          <a class="act-btn insta" href="${instaUrl(item)}" target="_blank" rel="noopener">인스타 태그</a>
+        </div>
+      </article>
+    `;
+  }
+
+  function render() {
+    updateSummaryStats();
+    const list = getFiltered();
+    $resultCount.textContent = String(list.length);
+    if (!list.length) {
+      $grid.innerHTML = `<div class="empty">조건에 맞는 곳이 없어요.<br>시기나 지역 필터를 넓히거나 초기화를 눌러 보세요.</div>`;
+      return;
+    }
+    $grid.innerHTML = list.map(cardHTML).join("");
+  }
+
+  function bindChipGroup(id, key) {
+    const el = document.getElementById(id);
+    el.addEventListener("click", e => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      state[key] = btn.dataset[key];
+      el.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c === btn));
+      syncQuickCards();
+      render();
+    });
+  }
+  bindChipGroup("whenChips", "when");
+  bindChipGroup("catChips", "cat");
+  bindChipGroup("regionChips", "region");
+  bindChipGroup("moodChips", "mood");
+
+  function setChipActive(groupId, key, val) {
+    state[key] = val;
+    document.querySelectorAll(`#${groupId} .chip`).forEach(c => {
+      c.classList.toggle("active", c.dataset[key] === val);
+    });
+  }
+
+  function syncQuickCards() {
+    document.querySelectorAll(".stat-card").forEach(sc => {
+      const q = sc.dataset.quick;
+      const active =
+        (q === "now" && state.when === "now" && state.cat === "all") ||
+        (q === "festival" && state.cat === "festival" && state.when === "now") ||
+        (q === "insta" && state.cat === "insta");
+      sc.classList.toggle("selected", active);
+    });
+  }
+
+  document.querySelectorAll(".stat-card").forEach(sc => {
+    sc.addEventListener("click", () => {
+      const q = sc.dataset.quick;
+      state.favOnly = false;
+      if (q === "now") {
+        setChipActive("whenChips", "when", "now");
+        setChipActive("catChips", "cat", "all");
+      } else if (q === "festival") {
+        setChipActive("whenChips", "when", "now");
+        setChipActive("catChips", "cat", "festival");
+      } else if (q === "insta") {
+        setChipActive("whenChips", "when", "all");
+        setChipActive("catChips", "cat", "insta");
+      }
+      syncQuickCards();
+      render();
+    });
+  });
+
+  $grid.addEventListener("click", e => {
+    const fav = e.target.closest("[data-fav]");
+    if (!fav) return;
+    const id = fav.dataset.fav;
+    if (favs.has(id)) favs.delete(id);
+    else favs.add(id);
+    saveFavs();
+    render();
+  });
+
+  $favFilterBtn.addEventListener("click", () => {
+    state.favOnly = !state.favOnly;
+    render();
+  });
+
+  $searchInput.addEventListener("input", () => {
+    state.q = $searchInput.value;
+    render();
+  });
+
+  $sortSelect.addEventListener("change", () => {
+    state.sort = $sortSelect.value;
+    render();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    state.q = "";
+    state.favOnly = false;
+    state.sort = "smart";
+    $searchInput.value = "";
+    $sortSelect.value = "smart";
+    setChipActive("whenChips", "when", "now");
+    setChipActive("catChips", "cat", "all");
+    setChipActive("regionChips", "region", "all");
+    setChipActive("moodChips", "mood", "all");
+    syncQuickCards();
+    render();
+  });
+
+  // Random pick modal
+  const $modal = document.getElementById("randomModal");
+  const $randomBody = document.getElementById("randomBody");
+  const $modalMapBtn = document.getElementById("modalMapBtn");
+  let lastPickId = null;
+
+  function pickRandom() {
+    const pool = getFiltered();
+    const list = pool.length ? pool : DATA;
+    let candidates = list.filter(x => x.id !== lastPickId);
+    if (!candidates.length) candidates = list;
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    lastPickId = pick.id;
+    $randomBody.innerHTML = cardHTML(pick);
+    $modalMapBtn.href = mapUrl(pick);
+    $modal.classList.add("open");
+  }
+
+  document.getElementById("randomBtn").addEventListener("click", pickRandom);
+  document.getElementById("rerollBtn").addEventListener("click", pickRandom);
+  document.getElementById("closeModalBtn").addEventListener("click", () => $modal.classList.remove("open"));
+  $modal.addEventListener("click", e => {
+    if (e.target === $modal) $modal.classList.remove("open");
+  });
+  $randomBody.addEventListener("click", e => {
+    const fav = e.target.closest("[data-fav]");
+    if (!fav) return;
+    const id = fav.dataset.fav;
+    if (favs.has(id)) favs.delete(id);
+    else favs.add(id);
+    saveFavs();
+    fav.classList.toggle("saved", favs.has(id));
+    fav.textContent = favs.has(id) ? "♥" : "♡";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
