@@ -10,6 +10,8 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script src="../theme.js?v=day1" defer></script>
 <link rel="stylesheet" href="https://oioeh.com/nsr.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
   :root {
     --bg: #f6f3ec;
@@ -494,6 +496,160 @@
     color: #fff;
   }
 
+  .result-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .view-toggle {
+    display: inline-flex;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .vt-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 800;
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .vt-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Map view */
+  .map-wrap {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .map-wrap.open { display: block; }
+  .map-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--card);
+    flex-wrap: wrap;
+  }
+  .map-legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .lg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .lg-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    display: inline-block;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.12);
+  }
+  .map-fit-btn {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--card-2);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #travelMap {
+    width: 100%;
+    height: 60vh;
+    min-height: 390px;
+    max-height: 540px;
+    background: #eef1f4;
+  }
+  .travel-pin {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 2.5px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .leaflet-popup-content-wrapper {
+    border-radius: 14px;
+    padding: 0;
+    font-family: "NanumSquareRound", "Pretendard", -apple-system, sans-serif;
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.18);
+  }
+  .leaflet-popup-content {
+    margin: 12px 13px;
+    min-width: 210px;
+    max-width: 250px;
+  }
+  .leaflet-popup-tip { background: var(--card); }
+  .pop-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+  }
+  .pop-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .pop-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  .pop-meta strong { color: var(--text); }
+  .pop-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 5px;
+    margin-top: 9px;
+  }
+  .pop-actions .act-btn {
+    height: 28px;
+    font-size: 10.5px;
+    border-radius: 7px;
+  }
+  .grid.hidden { display: none; }
+
   .notice {
     margin-top: 14px;
     background: var(--card);
@@ -586,13 +742,31 @@
 
   <div class="result-bar">
     <div>결과 <strong id="resultCount">0</strong>곳</div>
-    <select class="sort-select" id="sortSelect" aria-label="정렬">
-      <option value="smart">추천순 (진행중 우선)</option>
-      <option value="soon">마감 임박 / 오픈 빠른순</option>
-      <option value="region">지역순</option>
-      <option value="name">이름순</option>
-    </select>
+    <div class="result-right">
+      <div class="view-toggle" role="tablist" aria-label="보기 전환">
+        <button class="vt-btn active" id="viewListBtn" type="button">목록</button>
+        <button class="vt-btn" id="viewMapBtn" type="button">지도</button>
+      </div>
+      <select class="sort-select" id="sortSelect" aria-label="정렬">
+        <option value="smart">추천순</option>
+        <option value="soon">마감·오픈순</option>
+        <option value="region">지역순</option>
+        <option value="name">이름순</option>
+      </select>
+    </div>
   </div>
+
+  <section class="map-wrap" id="mapView" aria-label="지도 보기">
+    <div class="map-toolbar">
+      <div class="map-legend">
+        <span class="lg-item"><span class="lg-dot" style="background:#d97706"></span>축제</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#db2777"></span>핫플</span>
+        <span class="lg-item"><span class="lg-dot" style="background:#2563eb"></span>명소</span>
+      </div>
+      <button class="map-fit-btn" id="mapFitBtn" type="button">전체 보기</button>
+    </div>
+    <div id="travelMap"></div>
+  </section>
 
   <main class="grid" id="cardGrid"></main>
 
@@ -636,7 +810,8 @@
       desc: "청계광장~삼일교 구간을 밝히는 겨울 대표 등불 축제. 저녁 산책 겸 사진 찍기 좋아요.",
       moods: ["빛·야경", "가족", "카페·포토"],
       query: "서울 청계광장 서울빛초롱축제",
-      tag: "서울빛초롱축제"
+      tag: "서울빛초롱축제",
+      lat: 37.5691, lng: 126.9784
     },
     {
       id: "f-gwanghwamun-market",
@@ -651,7 +826,8 @@
       desc: "연말 마켓과 대형 미디어파사드 빛 축제가 한 번에 열리는 서울 도심 야간 코스.",
       moods: ["빛·야경", "가족", "카페·포토"],
       query: "광화문광장",
-      tag: "광화문마켓"
+      tag: "광화문마켓",
+      lat: 37.5724, lng: 126.9769
     },
     {
       id: "f-morningcalm-light",
@@ -666,7 +842,8 @@
       desc: "서울 근교 대표 야간 조명 정원. 해 질 녘 도착해 불 켜지는 타이밍을 보면 예뻐요.",
       moods: ["빛·야경", "가족", "카페·포토"],
       query: "아침고요수목원",
-      tag: "오색별빛정원전"
+      tag: "오색별빛정원전",
+      lat: 37.7453, lng: 127.3526
     },
     {
       id: "f-pocheon-dongjanggun",
@@ -681,7 +858,8 @@
       desc: "서울에서 차로 약 1시간. 아이들과 가볍게 얼음·눈 체험하기 좋은 근교 겨울 축제.",
       moods: ["눈·얼음", "가족"],
       query: "포천 백운계곡관광단지",
-      tag: "동장군축제"
+      tag: "동장군축제",
+      lat: 38.0748, lng: 127.3728
     },
     {
       id: "f-cheongyang-ice",
@@ -697,7 +875,8 @@
       desc: "거대한 얼음분수 조형물과 눈썰매·얼음썰매가 모여 있는 겨울왕국 테마 마을.",
       moods: ["눈·얼음", "가족", "카페·포토"],
       query: "청양 알프스마을",
-      tag: "칠갑산얼음분수축제"
+      tag: "칠갑산얼음분수축제",
+      lat: 36.4184, lng: 126.9249
     },
     {
       id: "f-haeundae-light",
@@ -712,7 +891,8 @@
       desc: "30m 빛의 터널과 바다 배경 미디어아트. 겨울 바다·맛집 코스로 묶기 좋아요.",
       moods: ["빛·야경", "가족", "카페·포토"],
       query: "해운대해수욕장 구남로",
-      tag: "해운대빛축제"
+      tag: "해운대빛축제",
+      lat: 35.1587, lng: 129.1604
     },
     {
       id: "f-busan-gwangbok",
@@ -727,7 +907,8 @@
       desc: "대형 트리·빛 조형물과 버스킹이 이어지는 부산 원도심 야간 산책 스폿.",
       moods: ["빛·야경", "가족", "카페·포토"],
       query: "부산 광복로",
-      tag: "광복로겨울빛트리축제"
+      tag: "광복로겨울빛트리축제",
+      lat: 35.0994, lng: 129.0315
     },
     {
       id: "f-boseong-light",
@@ -742,7 +923,8 @@
       desc: "녹차밭 능선을 따라 펼쳐지는 겨울 밤 빛 물결. 남도 드라이브 코스에 잘 어울려요.",
       moods: ["빛·야경", "가족", "카페·포토"],
       query: "보성 한국차문화공원",
-      tag: "보성차밭빛축제"
+      tag: "보성차밭빛축제",
+      lat: 34.7225, lng: 127.0815
     },
     {
       id: "f-hampyeong-light",
@@ -757,7 +939,8 @@
       desc: "대형 조형물과 미디어아트를 활용한 연말 한정 겨울 야간 축제.",
       moods: ["빛·야경", "가족"],
       query: "함평엑스포공원",
-      tag: "함평겨울빛축제"
+      tag: "함평겨울빛축제",
+      lat: 35.0598, lng: 126.5262
     },
     {
       id: "f-daegu-suseong",
@@ -772,7 +955,8 @@
       desc: "수성못 호수 둘레를 따라 빛 예술 작품이 펼쳐지는 연말연시 도심 축제.",
       moods: ["빛·야경", "가족", "카페·포토"],
       query: "대구 수성못",
-      tag: "수성빛예술제"
+      tag: "수성빛예술제",
+      lat: 35.8266, lng: 128.6177
     },
     {
       id: "f-jecheon-winter",
@@ -787,7 +971,8 @@
       desc: "얼음·눈 테마 전시와 체험이 어우러지는 충북 대표 겨울 시즌 행사.",
       moods: ["눈·얼음", "빛·야경", "가족"],
       query: "제천 의림지",
-      tag: "제천겨울왕국페스티벌"
+      tag: "제천겨울왕국페스티벌",
+      lat: 37.1714, lng: 128.2102
     },
     {
       id: "f-hwacheon-trout",
@@ -803,7 +988,8 @@
       desc: "대한민국 대표 겨울 얼음낚시 축제. 맨손잡기·눈썰매·실내조각광장까지 즐길 거리가 많아요.",
       moods: ["눈·얼음", "가족"],
       query: "화천산천어축제",
-      tag: "화천산천어축제"
+      tag: "화천산천어축제",
+      lat: 38.1059, lng: 127.7082
     },
     {
       id: "f-pyeongchang-trout",
@@ -819,7 +1005,8 @@
       desc: "오대천 얼음 위 송어 낚시와 겨울 놀이. 출발 전 결빙·개막 공지 꼭 확인하세요.",
       moods: ["눈·얼음", "가족"],
       query: "평창송어축제장",
-      tag: "평창송어축제"
+      tag: "평창송어축제",
+      lat: 37.6371, lng: 128.5542
     },
     {
       id: "f-hongcheon-kkong",
@@ -834,7 +1021,8 @@
       desc: "인삼송어 얼음·부교낚시와 가족 실내 낚시터가 있어 아이들과 가기 편해요.",
       moods: ["눈·얼음", "가족", "실내"],
       query: "홍천강 꽁꽁축제",
-      tag: "홍천강꽁꽁축제"
+      tag: "홍천강꽁꽁축제",
+      lat: 37.6889, lng: 127.8825
     },
     {
       id: "f-cheorwon-hantan",
@@ -849,7 +1037,8 @@
       desc: "겨울에만 열리는 언 강 위 주상절리 협곡 트레킹. 이색 설경 코스로 인기예요.",
       moods: ["눈·얼음", "카페·포토"],
       query: "철원 승일교 한탄강 물윗길",
-      tag: "한탄강얼음트레킹"
+      tag: "한탄강얼음트레킹",
+      lat: 38.1879, lng: 127.2917
     },
     {
       id: "f-gongju-chestnut",
@@ -864,7 +1053,8 @@
       desc: "지름 2m 대형 화로 알밤 굽기 체험과 눈썰매가 함께 열리는 먹거리 중심 겨울 축제.",
       moods: ["눈·얼음", "가족"],
       query: "공주 금강신관공원",
-      tag: "겨울공주군밤축제"
+      tag: "겨울공주군밤축제",
+      lat: 36.4694, lng: 127.1257
     },
     {
       id: "f-daegwallyeong-snow",
@@ -880,7 +1070,8 @@
       desc: "대형 눈조각과 눈벽 산책로, 설 연휴와 이어지는 대관령 대표 설원 축제.",
       moods: ["눈·얼음", "가족", "카페·포토"],
       query: "평창 대관령눈꽃축제장",
-      tag: "대관령눈꽃축제"
+      tag: "대관령눈꽃축제",
+      lat: 37.6693, lng: 128.7052
     },
     {
       id: "f-taebaek-snow",
@@ -895,7 +1086,8 @@
       desc: "대형 눈조각 전시·이글루 카페·눈썰매장. 눈다운 눈을 제대로 보고 싶다면 여기.",
       moods: ["눈·얼음", "가족", "빛·야경"],
       query: "태백산국립공원 당골광장",
-      tag: "태백산눈축제"
+      tag: "태백산눈축제",
+      lat: 37.1197, lng: 128.9478
     },
 
     // ===== 인스타 핫플 =====
@@ -911,7 +1103,8 @@
       desc: "창고 개조 베이커리(어니언 성수)·팝업스토어·감성 소품샵이 몰려 있는 서울 최강 핫플.",
       moods: ["카페·포토", "실내"],
       query: "성수동 연무장길",
-      tag: "성수동핫플"
+      tag: "성수동핫플",
+      lat: 37.5425, lng: 127.0566
     },
     {
       id: "i-ikseondong",
@@ -925,7 +1118,8 @@
       desc: "기와지붕 골목 사이 한옥 카페·디저트·맛집이 촘촘한 도심 감성 스폿.",
       moods: ["카페·포토", "실내", "빛·야경"],
       query: "익선동 한옥거리",
-      tag: "익선동카페"
+      tag: "익선동카페",
+      lat: 37.5743, lng: 126.9896
     },
     {
       id: "i-yeonnam",
@@ -939,7 +1133,8 @@
       desc: "마가렛연남 대형 트리 등 연말·겨울 감성 포토존이 많은 데이트·나들이 코스.",
       moods: ["카페·포토", "빛·야경", "실내"],
       query: "마가렛연남",
-      tag: "연남동카페"
+      tag: "연남동카페",
+      lat: 37.5623, lng: 126.9248
     },
     {
       id: "i-starfield-lib",
@@ -953,7 +1148,8 @@
       desc: "한파에도 걱정 없는 대표 실내 겨울 포토스폿. 식사·쇼핑까지 한 번에 해결돼요.",
       moods: ["실내", "카페·포토", "가족"],
       query: "별마당도서관 코엑스",
-      tag: "별마당도서관"
+      tag: "별마당도서관",
+      lat: 37.5101, lng: 127.0601
     },
     {
       id: "i-wonju-stonecreek",
@@ -967,7 +1163,8 @@
       desc: "통창 너머로 거대한 겨울 인공빙벽(판대아이스파크)이 보이는 드라이브 대형 카페.",
       moods: ["카페·포토", "눈·얼음", "실내", "가족"],
       query: "원주 카페 스톤크릭",
-      tag: "스톤크릭"
+      tag: "스톤크릭",
+      lat: 37.3924, lng: 127.8132
     },
     {
       id: "i-ganghwa-meta",
@@ -981,7 +1178,8 @@
       desc: "메타세쿼이아 숲과 연못 나무다리를 통창 온실 카페에서 즐기는 힐링 핫플.",
       moods: ["카페·포토", "온천·힐링", "실내"],
       query: "강화 메타포레스트",
-      tag: "메타포레스트"
+      tag: "메타포레스트",
+      lat: 37.6305, lng: 126.4735
     },
     {
       id: "i-paju-firstgarden",
@@ -995,7 +1193,8 @@
       desc: "금빛 분수와 정원 야경으로 유명한 근교 나들이 스폿. 저녁 식사와 묶기 좋아요.",
       moods: ["빛·야경", "카페·포토", "가족"],
       query: "파주 퍼스트가든",
-      tag: "퍼스트가든"
+      tag: "퍼스트가든",
+      lat: 37.7027, lng: 126.7834
     },
     {
       id: "i-pyeongchang-anyfore",
@@ -1009,7 +1208,8 @@
       desc: "모노레일로 올라가는 독일가문비나무 설경 숲. 숲속 카페에서 따뜻하게 쉬기 좋아요.",
       moods: ["눈·얼음", "카페·포토", "가족", "온천·힐링"],
       query: "평창 애니포레",
-      tag: "애니포레"
+      tag: "애니포레",
+      lat: 37.6461, lng: 128.6805
     },
     {
       id: "i-gunsan-oknyeo",
@@ -1023,7 +1223,8 @@
       desc: "이국적인 메타세쿼이아 군락 배경으로 SNS에서 인기인 숨은 겨울 드라이브 포토스폿.",
       moods: ["카페·포토", "눈·얼음"],
       query: "군산 옥녀교차로",
-      tag: "옥녀교차로"
+      tag: "옥녀교차로",
+      lat: 35.9746, lng: 126.6459
     },
     {
       id: "i-gamcheon",
@@ -1037,7 +1238,8 @@
       desc: "알록달록 골목과 바다 전망 포토존. 어린왕자 전망대는 여전히 대표 인증샷 명소예요.",
       moods: ["카페·포토", "가족"],
       query: "부산 감천문화마을",
-      tag: "감천문화마을"
+      tag: "감천문화마을",
+      lat: 35.0975, lng: 129.0106
     },
     {
       id: "i-camellia",
@@ -1051,7 +1253,8 @@
       desc: "눈 대신 붉은 동백꽃과 초록 정원을 담는 겨울 제주 대표 포토 명소.",
       moods: ["카페·포토", "가족", "온천·힐링"],
       query: "제주 카멜리아힐",
-      tag: "카멜리아힐"
+      tag: "카멜리아힐",
+      lat: 33.2899, lng: 126.3694
     },
     {
       id: "i-saebyeol",
@@ -1065,7 +1268,8 @@
       desc: "노을 억새 인생샷은 새별오름, 바람·추위 피하는 실내 감성 전시는 빛의벙커!",
       moods: ["카페·포토", "실내", "온천·힐링"],
       query: "제주 새별오름",
-      tag: "새별오름"
+      tag: "새별오름",
+      lat: 33.3666, lng: 126.3578
     },
 
     // ===== 지역 명소 =====
@@ -1081,7 +1285,8 @@
       desc: "영하 날씨에도 따뜻한 열대·지중해 식물 온실. 마곡나루역과 바로 연결돼 편해요.",
       moods: ["실내", "가족", "온천·힐링"],
       query: "서울식물원",
-      tag: "서울식물원"
+      tag: "서울식물원",
+      lat: 37.5694, lng: 126.8352
     },
     {
       id: "s-inje-birch",
@@ -1095,7 +1300,8 @@
       desc: "70만 그루 하얀 자작나무 설경. 겨울 산책의 끝판왕 풍경이에요.",
       moods: ["눈·얼음", "카페·포토", "온천·힐링"],
       query: "인제 원대리 자작나무숲",
-      tag: "원대리자작나무숲"
+      tag: "원대리자작나무숲",
+      lat: 37.9977, lng: 128.2036
     },
     {
       id: "s-balwangsan",
@@ -1109,7 +1315,8 @@
       desc: "등산 없이 케이블카로 상고대·설경 능선 감상. 대관령 양떼목장과 묶기 딱 좋아요.",
       moods: ["눈·얼음", "가족", "카페·포토"],
       query: "발왕산 관광케이블카",
-      tag: "발왕산케이블카"
+      tag: "발왕산케이블카",
+      lat: 37.6438, lng: 128.6811
     },
     {
       id: "s-sokcho-waterpia",
@@ -1123,7 +1330,8 @@
       desc: "설악산 뷰 천연 노천온천 + 워터파크. 겨울 바다·시장 먹거리와 1박 2일 정석 코스.",
       moods: ["온천·힐링", "가족", "실내"],
       query: "설악워터피아",
-      tag: "설악워터피아"
+      tag: "설악워터피아",
+      lat: 38.2072, lng: 128.5262
     },
     {
       id: "s-asan-spa",
@@ -1137,7 +1345,8 @@
       desc: "수도권에서 부담 없는 온천 워터파크. 추위를 많이 타는 아이·부모님과 가기 좋아요.",
       moods: ["온천·힐링", "가족", "실내"],
       query: "파라다이스 스파 도고",
-      tag: "파라다이스스파도고"
+      tag: "파라다이스스파도고",
+      lat: 36.7429, lng: 126.9061
     },
     {
       id: "s-seocheon-eco",
@@ -1151,7 +1360,8 @@
       desc: "열대관(22℃+)부터 극지관 펭귄까지! 반나절 순삭되는 초대형 실내 생태 전시관.",
       moods: ["실내", "가족"],
       query: "국립생태원 에코리움",
-      tag: "국립생태원"
+      tag: "국립생태원",
+      lat: 36.0289, lng: 126.7235
     },
     {
       id: "s-gyeongju",
@@ -1165,7 +1375,8 @@
       desc: "겨울방학 아이 체험학습 1순위. 낮엔 박물관·불국사, 밤엔 동궁과 월지 야경 코스.",
       moods: ["빛·야경", "가족", "실내"],
       query: "경주 동궁과 월지",
-      tag: "동궁과월지"
+      tag: "동궁과월지",
+      lat: 35.8347, lng: 129.2266
     },
     {
       id: "s-geoje-jungle",
@@ -1179,7 +1390,8 @@
       desc: "30m 대형 유리온실 속 열대수목·폭포·빛의 동굴. 남해안 추위 피해 들르기 좋아요.",
       moods: ["실내", "가족", "카페·포토"],
       query: "거제식물원 정글돔",
-      tag: "거제정글돔"
+      tag: "거제정글돔",
+      lat: 34.8473, lng: 128.5844
     },
     {
       id: "s-blueline",
@@ -1193,7 +1405,8 @@
       desc: "따뜻한 실내에서 겨울 바다 해안선을 따라 달리는 부산 대표 액티비티.",
       moods: ["실내", "가족", "카페·포토"],
       query: "해운대블루라인파크 미포정거장",
-      tag: "해운대블루라인파크"
+      tag: "해운대블루라인파크",
+      lat: 35.1589, lng: 129.1726
     },
     {
       id: "s-yeosu",
@@ -1207,7 +1420,8 @@
       desc: "추울 땐 아쿠아리움, 맑은 낮엔 해상케이블카·오동도. 실내외 밸런스 좋은 가족 여행지.",
       moods: ["실내", "가족", "온천·힐링"],
       query: "아쿠아플라넷 여수",
-      tag: "여수여행"
+      tag: "여수여행",
+      lat: 34.7463, lng: 127.7495
     },
     {
       id: "s-suncheon",
@@ -1221,7 +1435,8 @@
       desc: "눈 없는 남쪽에서 갈대밭·겨울 철새(흑두루미) 무장애 데크길 산책하기 좋아요.",
       moods: ["온천·힐링", "가족", "카페·포토"],
       query: "순천만습지",
-      tag: "순천만습지"
+      tag: "순천만습지",
+      lat: 34.8856, lng: 127.5096
     },
     {
       id: "s-jeju-aqua",
@@ -1235,7 +1450,8 @@
       desc: "제주 강풍·비·눈 오는 날 대비 완벽 실내 코스. 아이들 만족도가 높아요.",
       moods: ["실내", "가족"],
       query: "아쿠아플라넷 제주",
-      tag: "제주가족여행"
+      tag: "제주가족여행",
+      lat: 33.4331, lng: 126.9277
     }
   ];
 
@@ -1322,17 +1538,137 @@
     mood: "all",
     q: "",
     favOnly: false,
-    sort: "smart"
+    sort: "smart",
+    view: "list"
   };
 
   // Elements
   const $today = document.getElementById("todayLabel");
   const $grid = document.getElementById("cardGrid");
+  const $mapView = document.getElementById("mapView");
+  const $viewListBtn = document.getElementById("viewListBtn");
+  const $viewMapBtn = document.getElementById("viewMapBtn");
   const $resultCount = document.getElementById("resultCount");
   const $favCount = document.getElementById("favCount");
   const $favFilterBtn = document.getElementById("favFilterBtn");
   const $searchInput = document.getElementById("searchInput");
   const $sortSelect = document.getElementById("sortSelect");
+
+  // Leaflet map instance (lazy init)
+  let map = null;
+  let markerLayer = null;
+  let lastBounds = null;
+
+  function ensureMap() {
+    if (map) return true;
+    if (typeof L === "undefined") {
+      document.getElementById("travelMap").innerHTML =
+        `<div class="empty" style="border:none;height:100%;display:flex;align-items:center;justify-content:center;">지도를 불러오지 못했어요. 네트워크를 확인해 주세요.</div>`;
+      return false;
+    }
+    map = L.map("travelMap", {
+      center: [36.35, 127.8],
+      zoom: 7,
+      zoomControl: true
+    });
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+      subdomains: "abcd",
+      maxZoom: 18
+    }).addTo(map);
+    markerLayer = L.layerGroup().addTo(map);
+    map.on("popupopen", e => {
+      const el = e.popup.getElement();
+      if (!el) return;
+      const favBtn = el.querySelector("[data-pop-fav]");
+      if (favBtn) {
+        favBtn.onclick = () => {
+          const id = favBtn.dataset.popFav;
+          if (favs.has(id)) favs.delete(id);
+          else favs.add(id);
+          saveFavs();
+          const saved = favs.has(id);
+          favBtn.classList.toggle("saved", saved);
+          favBtn.textContent = saved ? "♥" : "♡";
+          updateSummaryStats();
+          if (state.favOnly) render();
+          else $grid.innerHTML = getFiltered().map(cardHTML).join("");
+        };
+      }
+    });
+    return true;
+  }
+
+  function pinColor(cat) {
+    if (cat === "festival") return "#d97706";
+    if (cat === "insta") return "#db2777";
+    return "#2563eb";
+  }
+
+  function pinSymbol(cat) {
+    if (cat === "festival") return "축";
+    if (cat === "insta") return "핫";
+    return "명";
+  }
+
+  function popupHTML(item) {
+    const cm = catMeta(item.cat);
+    const st = getStatus(item);
+    const saved = favs.has(item.id);
+    const dateLine = item.always
+      ? "상시 방문 가능"
+      : `${fmtShort(item.start)} ~ ${fmtShort(item.end)}`;
+    return `
+      <div class="pop-top">
+        <div class="badges">
+          <span class="badge ${cm.cls}">${cm.label}</span>
+          <span class="badge ${st.cls}">${st.label}</span>
+        </div>
+        <button class="fav-btn ${saved ? "saved" : ""}" type="button" data-pop-fav="${esc(item.id)}" aria-label="찜하기" style="width:26px;height:26px;font-size:12px;">${saved ? "♥" : "♡"}</button>
+      </div>
+      <h3 class="pop-title">${esc(item.name)}</h3>
+      <div class="pop-meta">
+        <div><strong>위치</strong> ${esc(item.area)}</div>
+        <div><strong>기간</strong> ${esc(dateLine)}</div>
+        <div><strong>요금</strong> ${esc(item.fee)}</div>
+      </div>
+      <div class="pop-actions">
+        <a class="act-btn primary" href="${mapUrl(item)}" target="_blank" rel="noopener">지도</a>
+        <a class="act-btn" href="${routeUrl(item)}" target="_blank" rel="noopener">길찾기</a>
+        <a class="act-btn insta" href="${instaUrl(item)}" target="_blank" rel="noopener">인스타</a>
+      </div>
+    `;
+  }
+
+  function renderMap(list) {
+    if (!ensureMap()) return;
+    markerLayer.clearLayers();
+    const pts = [];
+    list.forEach(item => {
+      if (typeof item.lat !== "number" || typeof item.lng !== "number") return;
+      pts.push([item.lat, item.lng]);
+      const icon = L.divIcon({
+        className: "",
+        html: `<div class="travel-pin" style="background:${pinColor(item.cat)}">${pinSymbol(item.cat)}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        popupAnchor: [0, -12]
+      });
+      L.marker([item.lat, item.lng], { icon })
+        .bindPopup(popupHTML(item))
+        .addTo(markerLayer);
+    });
+    if (pts.length === 1) {
+      lastBounds = null;
+      map.setView(pts[0], 12);
+    } else if (pts.length > 1) {
+      lastBounds = L.latLngBounds(pts);
+      map.fitBounds(lastBounds, { padding: [30, 30], maxZoom: 12 });
+    } else {
+      lastBounds = null;
+      map.setView([36.35, 127.8], 7);
+    }
+  }
 
   $today.textContent = `${fmtYMD(baseDate)} 기준 · 지금 갈 수 있는 축제·명소·핫플`;
 
@@ -1448,10 +1784,43 @@
     $resultCount.textContent = String(list.length);
     if (!list.length) {
       $grid.innerHTML = `<div class="empty">조건에 맞는 곳이 없어요.<br>시기나 지역 필터를 넓히거나 초기화를 눌러 보세요.</div>`;
-      return;
+    } else {
+      $grid.innerHTML = list.map(cardHTML).join("");
     }
-    $grid.innerHTML = list.map(cardHTML).join("");
+    if (state.view === "map") {
+      $grid.classList.add("hidden");
+      $mapView.classList.add("open");
+      setTimeout(() => {
+        if (ensureMap()) {
+          map.invalidateSize();
+          renderMap(list);
+        }
+      }, 30);
+    } else {
+      $mapView.classList.remove("open");
+      $grid.classList.remove("hidden");
+    }
   }
+
+  $viewListBtn.addEventListener("click", () => {
+    state.view = "list";
+    $viewListBtn.classList.add("active");
+    $viewMapBtn.classList.remove("active");
+    render();
+  });
+
+  $viewMapBtn.addEventListener("click", () => {
+    state.view = "map";
+    $viewMapBtn.classList.add("active");
+    $viewListBtn.classList.remove("active");
+    render();
+  });
+
+  document.getElementById("mapFitBtn").addEventListener("click", () => {
+    if (!map) return;
+    if (lastBounds) map.fitBounds(lastBounds, { padding: [30, 30], maxZoom: 12 });
+    else map.setView([36.35, 127.8], 7);
+  });
 
   function bindChipGroup(id, key) {
     const el = document.getElementById(id);
