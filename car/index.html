@@ -340,6 +340,8 @@
       <div class="ctrl-gate-title">명령 권한을 한 번 더 승인해 주세요</div>
       <p class="ctrl-gate-desc">차량 제어(공조·잠금·트렁크·충전 등)에는 Tesla가 추가로 허용한 <b>차량 명령</b> 권한이 필요해요. 아래 버튼으로 다시 로그인해 승인하면 바로 쓸 수 있어요.</p>
       <a class="btn primary" href="https://auth.oioeh.com/tesla/oauth/start">권한 다시 승인하기</a>
+      <p class="ctrl-note" id="gateScopeNote"></p>
+      <p class="ctrl-note" id="gateConsentWrap" hidden>승인 화면이 그대로 넘어가면 <a id="gateConsentLink" href="#" target="_blank" rel="noopener">Tesla 계정 권한 관리</a>에서 <b>차량 명령</b> 권한을 직접 켜 주세요.</p>
       <p class="ctrl-note">처음 한 번은 차에 <b>가상 키</b>를 추가해야 해요. 휴대폰에서 <a href="https://tesla.com/_ak/oioeh.com" target="_blank" rel="noopener">tesla.com/_ak/oioeh.com</a> 을 열어 차량에 키를 추가해 주세요.</p>
     </section>
 
@@ -955,6 +957,14 @@
     $("ctrlGate").hidden = allowed;
     $("ctrlPanel").hidden = !allowed;
     $("ctrlHint").textContent = allowed ? "Tesla 공식 서명 명령" : "권한 다시 승인 필요";
+    var missing = "";
+    if (!allowed && conn && conn.scope && conn.scope.indexOf("vehicle_cmds") < 0) {
+      missing = "Tesla 계정에 아직 '차량 명령' 권한이 허용되지 않았어요. 아래 버튼 → Tesla 승인 화면에서 차량 명령·충전 관리 권한을 모두 허용해 주세요.";
+    }
+    $("gateScopeNote").textContent = missing;
+    $("gateScopeNote").hidden = !missing;
+    $("gateConsentWrap").hidden = !(missing && conn && conn.consentUrl);
+    if (conn && conn.consentUrl) $("gateConsentLink").href = conn.consentUrl;
   }
 
   function clampTemp(v) { return Math.min(28, Math.max(15, Math.round(v * 2) / 2)); }
