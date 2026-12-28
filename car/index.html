@@ -216,6 +216,40 @@
   }
   .empty { font-size: 13.5px; font-weight: 600; color: var(--muted); padding: 6px 0; }
 
+  /* 원격 제어 */
+  .ctrl { padding: 4px 14px; }
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px 10px;
+    padding: 10px 0; border-bottom: 1px dashed var(--border); flex-wrap: wrap;
+  }
+  .ctrl-row:last-child { border-bottom: none; }
+  .ctrl-label {
+    font-size: 13.5px; font-weight: 800; color: var(--muted);
+    flex: 0 0 auto; display: flex; align-items: center; gap: 6px;
+  }
+  .ctrl-btn-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 1 1 auto; }
+  .cbtn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 46px; min-width: 66px; padding: 0 12px; border-radius: 13px;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+    font-family: inherit; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em;
+    cursor: pointer; -webkit-appearance: none;
+  }
+  .cbtn:active:not(:disabled) { transform: scale(0.97); }
+  .cbtn:disabled { opacity: 0.5; }
+  .cbtn.ok { color: var(--green); }
+  .cbtn.warn { color: var(--amber); }
+  .cbtn.accent { background: var(--accent); border-color: transparent; color: #fff; }
+  .cbtn.round { min-width: 46px; width: 46px; padding: 0; font-size: 21px; }
+  .temp-ctrl, .limit-ctrl { display: flex; align-items: center; gap: 6px; flex: 0 1 auto; }
+  .temp-value { min-width: 74px; text-align: center; font-size: 19px; font-weight: 800; }
+  .lim-val { font-size: 14px; font-weight: 800; color: var(--accent); }
+  #limitRange { width: 104px; accent-color: var(--accent); height: 32px; }
+  .ctrl-gate-title { font-size: 16px; font-weight: 800; margin: 10px 0 6px; }
+  .ctrl-gate-desc { font-size: 13.5px; font-weight: 600; color: var(--muted); line-height: 1.5; margin: 0 0 12px; }
+  .ctrl-note { font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.55; margin: 8px 4px 14px; }
+  .ctrl-note a { color: var(--accent); font-weight: 800; text-decoration: none; word-break: break-all; }
+
   .toast {
     position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom));
     transform: translateX(-50%); max-width: min(88vw, 480px); z-index: 9998;
@@ -235,7 +269,7 @@
   <header class="topbar">
     <div>
       <h1>내 차 상태판</h1>
-      <div class="sub">Tesla 공식 Fleet API · 읽기 전용</div>
+      <div class="sub">Tesla 공식 Fleet API · 상태 조회 + 원격 제어</div>
     </div>
     <nav class="nav">
       <a href="/tesla/">응태의 하루</a>
@@ -270,7 +304,7 @@
   <section id="viewConnect" class="card center" hidden>
     <div class="big-emoji">🔗</div>
     <h2>Tesla 계정을 연결해 주세요</h2>
-    <p class="muted">한 번만 승인하면 차 상태를 읽기 전용으로 볼 수 있어요. 원격 제어나 차량 명령은 하지 않아요.</p>
+    <p class="muted">한 번만 승인하면 차 상태를 볼 수 있어요. 원격 제어(공조·잠금·트렁크·충전 등)는 명령 권한 승인과 차량 가상 키 등록이 한 번 더 필요해요.</p>
     <a class="btn primary" id="connectBtn" href="https://auth.oioeh.com/tesla/oauth/start">Tesla 계정 연결하기</a>
   </section>
 
@@ -297,6 +331,96 @@
       </div>
       <div class="hero-foot" id="dataMeta"></div>
     </section>
+
+    <!-- 원격 제어 -->
+    <div class="sec-title"><h3>원격 제어</h3><span class="hint" id="ctrlHint">Tesla 공식 서명 명령</span></div>
+
+    <section class="card" id="ctrlGate" hidden>
+      <div class="ctrl-gate-title">명령 권한을 한 번 더 승인해 주세요</div>
+      <p class="ctrl-gate-desc">차량 제어(공조·잠금·트렁크·충전 등)에는 Tesla가 추가로 허용한 <b>차량 명령</b> 권한이 필요해요. 아래 버튼으로 다시 로그인해 승인하면 바로 쓸 수 있어요.</p>
+      <a class="btn primary" href="https://auth.oioeh.com/tesla/oauth/start">권한 다시 승인하기</a>
+      <p class="ctrl-note">처음 한 번은 차에 <b>가상 키</b>를 추가해야 해요. 휴대폰에서 <a href="https://tesla.com/_ak/oioeh.com" target="_blank" rel="noopener">tesla.com/_ak/oioeh.com</a> 을 열어 차량에 키를 추가해 주세요.</p>
+    </section>
+
+    <div id="ctrlPanel" hidden>
+      <section class="card ctrl">
+        <div class="ctrl-row">
+          <div class="ctrl-label">공조</div>
+          <div class="ctrl-btn-row">
+            <button class="cbtn ok" data-cmd="auto_conditioning_start" type="button">켜기</button>
+            <button class="cbtn" data-cmd="auto_conditioning_stop" type="button">끄기</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">희망 온도</div>
+          <div class="temp-ctrl">
+            <button class="cbtn round" id="tempMinus" type="button" aria-label="온도 내리기">−</button>
+            <div class="temp-value" id="tempValue">22.0℃</div>
+            <button class="cbtn round" id="tempPlus" type="button" aria-label="온도 올리기">+</button>
+            <button class="cbtn accent" id="tempApply" type="button">설정</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card ctrl">
+        <div class="ctrl-row">
+          <div class="ctrl-label">도어</div>
+          <div class="ctrl-btn-row">
+            <button class="cbtn ok" data-cmd="door_lock" type="button">잠금</button>
+            <button class="cbtn warn" data-cmd="door_unlock" data-confirm="도어 잠금을 해제할까요?" type="button">잠금 해제</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">프렁크 · 트렁크</div>
+          <div class="ctrl-btn-row">
+            <button class="cbtn" data-cmd="actuate_trunk" data-which="front" data-move="open" data-confirm="프렁크를 열까요?" type="button">프렁크 열기</button>
+            <button class="cbtn" data-cmd="actuate_trunk" data-which="rear" data-move="open" data-confirm="트렁크를 열까요?" type="button">트렁크 열기</button>
+            <button class="cbtn" data-cmd="actuate_trunk" data-which="rear" data-move="close" data-confirm="트렁크를 닫을까요?" type="button">트렁크 닫기</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">창문</div>
+          <div class="ctrl-btn-row">
+            <button class="cbtn" data-cmd="window_control" data-which="vent" type="button">환기</button>
+            <button class="cbtn" data-cmd="window_control" data-which="close" type="button">닫기</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">센트리 모드</div>
+          <div class="ctrl-btn-row">
+            <button class="cbtn ok" data-cmd="set_sentry_mode" data-on="1" type="button">켜기</button>
+            <button class="cbtn" data-cmd="set_sentry_mode" data-on="0" type="button">끄기</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card ctrl">
+        <div class="ctrl-row">
+          <div class="ctrl-label">충전</div>
+          <div class="ctrl-btn-row">
+            <button class="cbtn ok" data-cmd="charge_start" type="button">충전 시작</button>
+            <button class="cbtn warn" data-cmd="charge_stop" type="button">충전 중지</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">충전 한도 <span class="lim-val" id="limitValue">80%</span></div>
+          <div class="limit-ctrl">
+            <button class="cbtn round" id="limitDown" type="button" aria-label="한도 내리기">−</button>
+            <input type="range" id="limitRange" min="50" max="100" step="5" value="80" aria-label="충전 한도">
+            <button class="cbtn round" id="limitUp" type="button" aria-label="한도 올리기">+</button>
+            <button class="cbtn accent" id="limitApply" type="button">적용</button>
+          </div>
+        </div>
+        <div class="ctrl-row">
+          <div class="ctrl-label">경적 · 라이트</div>
+          <div class="ctrl-btn-row">
+            <button class="cbtn" data-cmd="flash_lights" type="button">라이트 깜빡임</button>
+            <button class="cbtn" data-cmd="honk_horn" data-confirm="경적을 울릴까요?" type="button">경적</button>
+          </div>
+        </div>
+      </section>
+      <p class="ctrl-note">명령이 <b>가상 키 미등록</b>으로 실패하면 휴대폰에서 <a href="https://tesla.com/_ak/oioeh.com" target="_blank" rel="noopener">tesla.com/_ak/oioeh.com</a> 을 열어 차량에 키를 추가해 주세요.</p>
+    </div>
 
     <div class="grid2" style="margin-bottom: 12px;">
       <div class="info-card">
@@ -336,7 +460,7 @@
 
     <div class="sec-title"><h3>주차 위치</h3><span class="hint" id="locHint"></span></div>
     <div class="card" id="locCard">
-      <div id="locEmpty" class="empty" style="padding: 0;">위치 정보가 아직 없어요. 아래 <b>실시간 조회 (차 깨우기)</b>를 누르면 위치를 받아와요.</div>
+      <div id="locEmpty" class="empty" style="padding: 0;">위치 정보가 아직 없어요. 아래 <b>새로고침</b>을 누르면 차를 깨워 위치를 받아와요.</div>
       <div id="locBody" hidden>
         <div class="loc-coords" id="locCoords">–</div>
         <div class="loc-sub" id="locSub"></div>
@@ -354,11 +478,10 @@
     </div>
 
     <div class="btn-stack" style="margin-top: 14px;">
-      <button class="btn primary" id="refreshBtn" type="button">새로고침 <small>(안 깨우고)</small></button>
-      <button class="btn warn" id="wakeBtn" type="button">실시간 조회 <small>(차 깨우기)</small></button>
+      <button class="btn primary" id="refreshBtn" type="button">새로고침</button>
     </div>
     <div class="small muted" style="text-align:center; margin-top: 10px; line-height: 1.5;">
-      실시간 조회는 잠든 차를 깨워요(10~20초, 배터리 조금 사용). 평소에는 새로고침만 눌러도 충분해요.
+      새로고침하면 차를 깨워 최신 상태를 불러와요(10~20초, 배터리 조금 사용). 자동으로 다시 불러오지는 않아요.
     </div>
   </main>
 </div>
@@ -379,6 +502,10 @@
   var lastLoadAt = 0;
   var toastTimer = null;
   var historyLoaded = false;
+  var tempC = 22.0;
+  var tempDirty = false;
+  var limitPct = 80;
+  var limitDirty = false;
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -406,7 +533,7 @@
     t.textContent = text;
     t.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.hidden = true; }, 3200);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 3800);
   }
 
   /* ---------- 세션 ---------- */
@@ -493,29 +620,24 @@
     if (!conn.connected) { showView("connect"); return; }
     hideBanner();
     showView("main");
-    await loadStatus(false);
+    renderControlGate();
+    await loadStatus();
     if (!historyLoaded) loadHistory();
   }
 
-  /* ---------- 상태 불러오기 ---------- */
-  function setBusy(on, wake) {
+  /* ---------- 상태 불러오기 (항상 실시간 조회 = 차 깨우기 포함) ---------- */
+  function setBusy(on) {
     busy = on;
-    var rb = $("refreshBtn"), wb = $("wakeBtn");
-    rb.disabled = on; wb.disabled = on;
-    if (on) {
-      if (wake) wb.textContent = "차 깨우는 중… (10~20초)";
-      else rb.textContent = "불러오는 중…";
-    } else {
-      rb.innerHTML = '새로고침 <small>(안 깨우고)</small>';
-      wb.innerHTML = '실시간 조회 <small>(차 깨우기)</small>';
-    }
+    var rb = $("refreshBtn");
+    rb.disabled = on;
+    rb.textContent = on ? "차 깨우는 중… (10~20초)" : "새로고침";
   }
 
-  async function loadStatus(wake) {
+  async function loadStatus() {
     if (busy) return;
-    setBusy(true, wake);
+    setBusy(true);
     try {
-      var r = await apiGet("/tesla/status" + (wake ? "?wake=1" : ""));
+      var r = await apiGet("/tesla/status?wake=1");
       if (r.status === 401) {
         if (r.data && r.data.error === "reauth-required") {
           showView("connect");
@@ -534,18 +656,18 @@
       lastLoadAt = Date.now();
       if (!r.data.status) {
         // 캐시 데이터가 없는 경우(예: 아직 한 번도 보고되지 않은 차)
-        $("dataMeta").innerHTML = '<span class="stale">캐시 데이터가 아직 없어요. 실시간 조회(차 깨우기)를 눌러 주세요.</span>';
+        $("dataMeta").innerHTML = '<span class="stale">차 상태를 받지 못했어요. 잠시 후 새로고침을 눌러 주세요.</span>';
         var badge = $("stateBadge");
         badge.className = "badge " + (r.data.vehicle && r.data.vehicle.state ? r.data.vehicle.state : "offline");
         badge.textContent = STATE_LABEL[(r.data.vehicle && r.data.vehicle.state) || ""] || "상태 모름";
         return;
       }
       renderStatus(r.data);
-      if (wake && r.data.woke === false) showToast("차가 깨어나지 않아 캐시 데이터를 보여드려요");
+      if (r.data.woke === false) showToast("차가 깨어나지 않아 잠시 캐시 데이터를 보여드려요");
     } catch (_) {
       showToast("네트워크 오류로 불러오지 못했어요");
     } finally {
-      setBusy(false, wake);
+      setBusy(false);
     }
   }
 
@@ -637,6 +759,9 @@
 
     // 정비 이력 힌트
     $("historyHint").textContent = "";
+
+    // 원격 제어 표시값(희망 온도·충전 한도)을 차 상태에 맞춤
+    syncControlFromStatus(st);
   }
 
   function setTire(prefix, t) {
@@ -706,7 +831,7 @@
     if (loc.since) sub.push("GPS " + fmtDateTime(loc.since) + " (" + relFrom(loc.since) + ")");
     if (loc.speedKmh !== null && loc.speedKmh !== undefined && loc.speedKmh > 0) sub.push("속도 " + Math.round(loc.speedKmh) + " km/h");
     $("locSub").textContent = sub.join(" · ");
-    $("locHint").textContent = "실시간 조회에서만 수신";
+    $("locHint").textContent = "새로고침할 때만 수신";
 
     var nm = encodeURIComponent("주차 위치");
     $("linkKakaoMap").href = "https://map.kakao.com/link/map/" + nm + "," + lat + "," + lon;
@@ -823,6 +948,102 @@
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
 
+  /* ---------- 원격 제어 ---------- */
+  function renderControlGate() {
+    var allowed = !!(conn && conn.commandsAllowed === true && conn.hasSigningKey !== false);
+    $("ctrlGate").hidden = allowed;
+    $("ctrlPanel").hidden = !allowed;
+    $("ctrlHint").textContent = allowed ? "Tesla 공식 서명 명령" : "권한 다시 승인 필요";
+  }
+
+  function clampTemp(v) { return Math.min(28, Math.max(15, Math.round(v * 2) / 2)); }
+  function renderTemp() { $("tempValue").textContent = tempC.toFixed(1) + "℃"; }
+  function renderLimit() {
+    $("limitRange").value = String(limitPct);
+    $("limitValue").textContent = limitPct + "%";
+  }
+
+  function syncControlFromStatus(st) {
+    var cli = st.climate || {};
+    var bat = st.battery || {};
+    if (!tempDirty && cli.driverSetC !== null && cli.driverSetC !== undefined && isFinite(Number(cli.driverSetC))) {
+      tempC = clampTemp(Number(cli.driverSetC));
+      renderTemp();
+    }
+    var lim = Number(bat.chargeLimitSoc);
+    if (!limitDirty && isFinite(lim) && lim >= 50 && lim <= 100) {
+      limitPct = Math.min(100, Math.max(50, Math.round(lim / 5) * 5));
+      renderLimit();
+    }
+  }
+
+  function okMessage(action, body) {
+    if (action === "actuate_trunk") {
+      if (body.which === "front") return "프렁크를 열었어요";
+      return body.move === "close" ? "트렁크를 닫았어요" : "트렁크를 열었어요";
+    }
+    if (action === "window_control") return body.which === "close" ? "창문을 닫았어요" : "창문을 환기했어요";
+    if (action === "set_sentry_mode") return body.on ? "센트리 모드를 켰어요" : "센트리 모드를 껐어요";
+    if (action === "set_charge_limit") return "충전 한도를 " + body.percent + "%로 설정했어요";
+    if (action === "set_temps") return "희망 온도를 " + Number(body.temp).toFixed(1) + "℃로 설정했어요";
+    var map = {
+      auto_conditioning_start: "공조를 켰어요", auto_conditioning_stop: "공조를 껐어요",
+      door_lock: "도어를 잠갔어요", door_unlock: "도어 잠금을 풀었어요",
+      charge_start: "충전을 시작했어요", charge_stop: "충전을 중지했어요",
+      honk_horn: "경적을 울렸어요", flash_lights: "라이트를 깜빡였어요"
+    };
+    return map[action] || "명령을 보냈어요";
+  }
+
+  async function sendCommand(body, btn) {
+    var label = null;
+    if (btn) { label = btn.textContent; btn.disabled = true; btn.classList.add("loading"); btn.textContent = "…"; }
+    try {
+      var s = session || readSavedSession();
+      var res = await fetch(AUTH_API + "/tesla/command", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + (s && s.token ? s.token : ""),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      var data = null;
+      try { data = await res.json(); } catch (_) {}
+      data = data || {};
+      if (res.status === 401 && data.error !== "reauth-required") {
+        clearSessionData(); session = null; showView("auth"); return;
+      }
+      if (data.error === "reauth-required") {
+        showView("connect");
+        showBanner("Tesla 연결이 만료됐어요. 다시 연결해 주세요.", "err");
+        return;
+      }
+      if (res.ok && data.ok === true) {
+        showToast("✓ " + okMessage(body.action, body) + " · 새로고침하면 상태에 반영돼요");
+        if (body.action === "set_temps") tempDirty = false;
+        if (body.action === "set_charge_limit") limitDirty = false;
+        return;
+      }
+      if (data.error === "scope-required") {
+        conn = conn || {};
+        conn.commandsAllowed = false;
+        renderControlGate();
+      }
+      showToast("⚠️ " + (data.message || "명령이 실패했어요"));
+    } catch (_) {
+      showToast("네트워크 오류로 명령을 보내지 못했어요");
+    } finally {
+      if (btn) { btn.disabled = false; btn.classList.remove("loading"); btn.textContent = label; }
+    }
+  }
+
+  function setLimitPct(v) {
+    limitDirty = true;
+    limitPct = Math.min(100, Math.max(50, Math.round(Number(v) / 5) * 5));
+    renderLimit();
+  }
+
   /* ---------- 이벤트 ---------- */
   $("recheckAuthBtn").addEventListener("click", function () {
     hideBanner();
@@ -832,19 +1053,40 @@
     hideBanner();
     checkConnection();
   });
-  $("refreshBtn").addEventListener("click", function () { loadStatus(false); });
-  $("wakeBtn").addEventListener("click", function () {
-    var ok = window.confirm("차를 깨워 실시간으로 조회할까요?\n잠들어 있으면 깨어나는 데 10~20초 걸리고 배터리가 조금 사용돼요.");
-    if (ok) loadStatus(true);
+  $("refreshBtn").addEventListener("click", function () { loadStatus(); });
+
+  document.querySelectorAll("[data-cmd]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var action = btn.getAttribute("data-cmd");
+      var confirmText = btn.getAttribute("data-confirm");
+      if (confirmText && !window.confirm(confirmText)) return;
+      var body = { action: action };
+      if (btn.hasAttribute("data-which")) body.which = btn.getAttribute("data-which");
+      if (btn.hasAttribute("data-move")) body.move = btn.getAttribute("data-move");
+      if (btn.hasAttribute("data-on")) body.on = btn.getAttribute("data-on") === "1";
+      sendCommand(body, btn);
+    });
+  });
+
+  $("tempMinus").addEventListener("click", function () { tempDirty = true; tempC = clampTemp(tempC - 0.5); renderTemp(); });
+  $("tempPlus").addEventListener("click", function () { tempDirty = true; tempC = clampTemp(tempC + 0.5); renderTemp(); });
+  $("tempApply").addEventListener("click", function () {
+    tempDirty = true;
+    sendCommand({ action: "set_temps", temp: tempC }, $("tempApply"));
+  });
+
+  $("limitRange").addEventListener("input", function () { setLimitPct(this.value); });
+  $("limitDown").addEventListener("click", function () { setLimitPct(limitPct - 5); });
+  $("limitUp").addEventListener("click", function () { setLimitPct(limitPct + 5); });
+  $("limitApply").addEventListener("click", function () {
+    limitDirty = true;
+    sendCommand({ action: "set_charge_limit", percent: limitPct }, $("limitApply"));
   });
 
   function onResume() {
     if (document.visibilityState && document.visibilityState !== "visible") return;
-    if (!views.main.hidden) {
-      if (Date.now() - lastLoadAt > 60000 && !busy) loadStatus(false);
-      return;
-    }
-    if (!views.auth.hidden || !views.connect.hidden || !views.setup.hidden) {
+    // 자동 재조회(폴링)는 하지 않는다. 메인 화면은 사용자가 새로고침을 누를 때만 갱신.
+    if (views.main.hidden) {
       var s = readSavedSession();
       if (s && (!session || s.token !== session.token)) { hideBanner(); checkConnection(); }
     }
