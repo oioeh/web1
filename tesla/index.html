@@ -114,7 +114,7 @@
     white-space: nowrap;
   }
   .fx-pill strong { font-weight: 700; }
-  .refresh-btn, .lock-btn, .car-link-btn {
+  .refresh-btn, .lock-btn {
     border: 1px solid var(--border);
     background: var(--surface);
     color: var(--text);
@@ -127,10 +127,27 @@
     flex-shrink: 0;
   }
   .car-link-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 999px;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
-    font-weight: 700;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .quick-nav {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-bottom: 8px;
   }
   .lock-btn { font-size: 13px; padding: 5px 9px; }
 
@@ -940,12 +957,15 @@
     </div>
     <div class="topbar-right">
       <div class="fx-pill">달러 -</div>
-      <a href="../car/" class="car-link-btn" id="carLinkBtn">내 차 상태판</a>
       <button type="button" class="lock-btn" id="addPasskeyBtn" title="이 기기에 Face ID 추가" hidden>📱＋</button>
       <button type="button" class="lock-btn" id="lockBtn" title="잠금 (오늘 세션 지우기)">🔒</button>
       <button type="button" class="refresh-btn" id="refreshBtn">🔄 새로고침</button>
     </div>
   </header>
+
+  <div class="quick-nav">
+    <a href="../car/" class="car-link-btn" id="carLinkBtn">내 차 상태판 →</a>
+  </div>
 
   <main class="grid">
     <!-- ===== left: google calendar ===== -->
