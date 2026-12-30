@@ -607,7 +607,7 @@ function relTime(ts) {
   const t = Number(ts || 0);
   const diff = Math.max(0, Date.now() - t);
   if (diff < 45000) return "방금 전";
-  if (diff < 3600000) return Math.floor(diff / 60000) + "분 전";
+  if (diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + "분 전";
   if (diff < 86400000) return Math.floor(diff / 3600000) + "시간 전";
   const d = new Date(t + 9 * 3600000);
   const now = new Date(Date.now() + 9 * 3600000);
@@ -627,7 +627,7 @@ function classify(item) {
   if (item.type === "text") return { emoji: "📝", label: "복사하기" };
   const h = hostOf(item.url).toLowerCase();
   if (/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(h)) return { emoji: "▶️", label: "YouTube에서 열기" };
-  if (/(^|\.)map\.naver\.com$/.test(h) || h === "naver.me") return { emoji: "🗺️", label: "지도에서 열기" };
+  if (/(^|\.)map\.naver\.com$/.test(h)) return { emoji: "🗺️", label: "네이버 지도에서 열기" };
   if (/(^|\.)map\.kakao\.com$/.test(h)) return { emoji: "🗺️", label: "카카오맵에서 열기" };
   if (/(^|\.)instagram\.com$/.test(h)) return { emoji: "📷", label: "Instagram에서 열기" };
   return { emoji: "🌐", label: "열기" };
