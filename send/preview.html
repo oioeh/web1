@@ -261,8 +261,8 @@
     url = String(url); init = init || {};
     var body = {}; try { body = init.body ? JSON.parse(init.body) : {}; } catch(_){}
     var jsonRes = function(obj, status){ return Promise.resolve({ ok: (status||200) < 400, status: status||200, json: function(){ return Promise.resolve(obj); } }); };
-    if (url.indexOf("auth.oioeh.com/send/list") === 0) return jsonRes({ ok:true, items: store.slice(0,20), now: Date.now() });
-    if (url.indexOf("auth.oioeh.com/send/add") === 0) {
+    if (url.indexOf("auth.oioeh.com/send/list") >= 0) return jsonRes({ ok:true, items: store.slice(0,20), now: Date.now() });
+    if (url.indexOf("auth.oioeh.com/send/add") >= 0) {
       var it = { id: "p" + (++seq), type: "text", url:"", text:"", title: (body.title||"").trim(), note:(body.note||"").trim(), createdAt: Date.now() };
       var inp = String(body.input||"").trim();
       var m = inp.match(/https?:\/\/[^\s]+/i);
@@ -272,8 +272,8 @@
       store.unshift(it); store = store.slice(0,20);
       return jsonRes({ ok:true, item: it, items: store });
     }
-    if (url.indexOf("auth.oioeh.com/send/delete") === 0) { store = store.filter(function(x){ return x.id !== body.id; }); return jsonRes({ ok:true, removed:true, items: store }); }
-    if (url.indexOf("auth.oioeh.com/send/clear") === 0) { store = []; return jsonRes({ ok:true, items: [] }); }
+    if (url.indexOf("auth.oioeh.com/send/delete") >= 0) { store = store.filter(function(x){ return x.id !== body.id; }); return jsonRes({ ok:true, removed:true, items: store }); }
+    if (url.indexOf("auth.oioeh.com/send/clear") >= 0) { store = []; return jsonRes({ ok:true, items: [] }); }
     return jsonRes({ ok:false, error:"mock" }, 404);
   };
 })();
