@@ -706,7 +706,11 @@
     });
     if (v === "map") {
       ensureMap();
-      setTimeout(function () { if (map) map.invalidateSize(); }, 60);
+      if (map) map.invalidateSize();
+      renderMap();
+      if (window.innerWidth < 980) {
+        setTimeout(function () { try { splitEl.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {} }, 80);
+      }
     }
   }
 
@@ -838,7 +842,10 @@
   $("retryLocBtn").addEventListener("click", locate);
   $("errRetryBtn").addEventListener("click", function () { loadData(true); });
   window.addEventListener("resize", function () {
-    if (map && window.innerWidth >= 980) setTimeout(function () { map.invalidateSize(); }, 50);
+    if (window.innerWidth >= 980) {
+      if (!mapBuilt) renderMap();
+      else if (map) setTimeout(function () { map.invalidateSize(); }, 50);
+    }
   });
 
   /* ================= 시작 ================= */
