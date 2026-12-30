@@ -472,6 +472,7 @@
   function normalizeElements(els, ctr, r) {
     const out = [];
     const seen = {};
+    const nameSeen = {};
     for (let i = 0; i < els.length; i++) {
       const el = els[i];
       if (!el || !el.tags) continue;
@@ -499,6 +500,10 @@
         else name = meta.search;
       }
       const query = String(t.name || "").trim() || (sub ? sub + " " + meta.search : meta.search);
+      // 같은 이름·같은 위치(약 100m 셀)의 중복 OSM 객체는 한 번만
+      const nkey = (name + "|" + lat.toFixed(3) + "|" + lng.toFixed(3)).toLowerCase();
+      if (nameSeen[nkey]) continue;
+      nameSeen[nkey] = 1;
       out.push({
         id: id,
         cat: c,
