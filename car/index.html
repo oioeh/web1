@@ -647,16 +647,6 @@
             </div>
           </div>
         </div>
-        <div class="row">
-          <div><div class="row-label">COP 작동 온도</div><div class="row-sub" id="copTempSub">30 / 35 / 40℃</div></div>
-          <div class="acts" style="flex:1 1 100%;">
-            <div class="seg" id="copTempSeg">
-              <button class="seg-btn" data-coptemp="1" type="button">30℃</button>
-              <button class="seg-btn" data-coptemp="2" type="button">35℃</button>
-              <button class="seg-btn" data-coptemp="3" type="button">40℃</button>
-            </div>
-          </div>
-        </div>
       </section>
 
       </div>
@@ -1421,11 +1411,6 @@
     document.querySelectorAll("#copSeg .seg-btn").forEach(function (b) {
       var isOnC = cop !== null && cop !== undefined && Number(b.getAttribute("data-cop")) === Number(cop); b.classList.toggle("on", isOnC); b.classList.toggle("off-active", isOnC && Number(cop) === 0);
     });
-    var ct = cli.copActivationTemp;
-    document.querySelectorAll("#copTempSeg .seg-btn").forEach(function (b) {
-      b.classList.toggle("on", ct !== null && ct !== undefined && Number(b.getAttribute("data-coptemp")) === Number(ct));
-    });
-    $("copTempSub").textContent = (ct === 1 ? "30℃" : ct === 2 ? "35℃" : ct === 3 ? "40℃" : "30 / 35 / 40℃") + (cli.copActivelyCooling === true ? " · 작동 중" : "");
 
   }
 
@@ -1617,7 +1602,6 @@
     env.push(["좌석 열선", seatBits.length ? seatBits.join(" ") : "꺼짐", seatBits.length ? "info" : "off"]);
     if (cli.bioweapon !== null && cli.bioweapon !== undefined) env.push(["바이오웨폰", cli.bioweapon ? "켜짐" : "꺼짐", cli.bioweapon ? "info" : "off"]);
     if (cli.cabinOverheatProtection !== null && cli.cabinOverheatProtection !== undefined) env.push(["과열 방지", COP_LABEL[cli.cabinOverheatProtection] || "–", cli.cabinOverheatProtection ? "info" : "off"]);
-    if (cli.copActivationTemp) env.push(["COP 온도", (cli.copActivationTemp === 1 ? "30℃" : cli.copActivationTemp === 2 ? "35℃" : "40℃"), "info"]);
     env.push(["원격 시동", mg.remoteStart === true ? "켜짐" : (mg.remoteStart === false ? "꺼짐" : "–"), mg.remoteStart === true ? "info" : "off"]);
     env.push(["발렛 모드", mg.valetMode === true ? "켜짐" : (mg.valetMode === false ? "꺼짐" : "–"), mg.valetMode === true ? "info" : "off"]);
     env.push(["게스트 모드", mg.guestMode === true ? "켜짐" : (mg.guestMode === false ? "꺼짐" : "–"), mg.guestMode === true ? "info" : "off"]);
@@ -1821,12 +1805,6 @@
     b.addEventListener("click", function () {
       var v = Number(b.getAttribute("data-cop"));
       sendCmd("set_cabin_overheat_protection", { on: v !== 0, fan_only: v === 2 }, b, "실내 과열 방지를 '" + COP_LABEL[v] + "'로 바꿨어요");
-    });
-  });
-  document.querySelectorAll("#copTempSeg .seg-btn").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var level = Number(b.getAttribute("data-coptemp"));
-      sendCmd("set_cop_temp", { level: level }, b, "과열 방지 작동 온도를 " + (level === 1 ? "30" : level === 2 ? "35" : "40") + "℃로 바꿨어요");
     });
   });
 
