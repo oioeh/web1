@@ -4198,7 +4198,7 @@ function renderIssues() {
       const badges = [];
       if (it.inTheaters) badges.push(`<span class="kino-ott kino-ott-theater">극장</span>`);
       (it.otts || []).forEach((n) => badges.push(`<span class="kino-ott ${kinoOttClass(n)}">${escapeHtml(n)}</span>`));
-      const seasonHtml = it.season ? `<span class="kino-season">${escapeHtml(it.season)}</span>` : "";
+      const seasonHtml = (it.season && String(it.title).indexOf(it.season) < 0) ? `<span class="kino-season">${escapeHtml(it.season)}</span>` : "";
       const scoreHtml = typeof it.score === "number" ? `<span class="kino-score">지수 ${it.score.toFixed(1)}</span>` : "";
       a.innerHTML =
         `<span class="kino-rank${rankCls}">${rankNum}</span>` +
@@ -4209,6 +4209,16 @@ function renderIssues() {
           `<span class="kino-title-line"><span class="kino-title">${escapeHtml(it.title)}</span>${seasonHtml}${diffHtml}</span>` +
           `<span class="kino-badges">${badges.join("")}${scoreHtml}</span>` +
         `</span>`;
+      const posterImg = a.querySelector("img.kino-poster");
+      if (posterImg) {
+        posterImg.addEventListener("error", () => {
+          const ph = document.createElement("span");
+          ph.className = "kino-poster kino-poster-empty";
+          ph.setAttribute("aria-hidden", "true");
+          ph.textContent = "🎬";
+          posterImg.replaceWith(ph);
+        });
+      }
       box.appendChild(a);
     });
     return;
