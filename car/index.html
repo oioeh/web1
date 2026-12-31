@@ -218,8 +218,8 @@
     font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; -webkit-appearance: none; white-space: nowrap;
   }
   .seg-btn:active:not(:disabled) { transform: scale(0.97); }
-  .seg-btn.heat { color: #dc2626; }
-  .seg-btn.cool { color: #2563eb; }
+  .seg-btn.heat:not([data-level="0"]) { color: #dc2626; }
+  .seg-btn.cool:not([data-level="0"]) { color: #2563eb; }
   .seg-btn.on { background: #15803d; border-color: transparent; color: #fff; box-shadow: 0 1px 4px rgba(21, 128, 61, 0.25); }
   .seg-btn.on.off-active { background: #64748b; color: #fff; box-shadow: none; }
   .seg-btn.on.heat, .seg-btn.on.cool { background: #15803d; color: #fff; box-shadow: 0 1px 4px rgba(21, 128, 61, 0.25); }
