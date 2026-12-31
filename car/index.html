@@ -740,17 +740,6 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>충전 모드</h3><span class="tag">표준 / 최대</span></div>
-        <div class="row">
-          <div><div class="row-label">충전 한도 방식</div><div class="row-sub">표준은 일상용 한도, 최대는 장거리용 100%</div></div>
-          <div class="acts">
-            <button class="mini" id="chStandard" type="button">표준 충전</button>
-            <button class="mini" id="chMaxRange" type="button">최대 주행거리</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="card">
         <div class="card-head"><h3>충전 스케줄</h3><span class="tag" id="chHint"></span></div>
         <div id="chList"><div class="empty">불러오는 중…</div></div>
         <div class="field-row" style="margin-top: 9px;">
@@ -1946,7 +1935,6 @@
   $("chStop").addEventListener("click", function () { sendCmd("charge_stop", {}, this, "충전을 중지했어요"); });
   $("chPortOpen").addEventListener("click", function () { sendCmd("charge_port_door_open", {}, this, "충전구를 열었어요"); });
   $("chPortClose").addEventListener("click", function () { sendCmd("charge_port_door_close", {}, this, "충전구를 닫았어요"); });
-  $("chStandard").addEventListener("click", function () { sendCmd("charge_standard", {}, this, "표준 충전 모드로 바꿨어요"); });
   $("chMaxRange").addEventListener("click", function () { sendCmd("charge_max_range", {}, this, "최대 주행거리 충전 모드로 바꿨어요"); });
 
   $("limitRange").addEventListener("input", function () { setLimitPct(this.value); });
