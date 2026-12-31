@@ -204,7 +204,8 @@
   }
   .mini:active:not(:disabled) { transform: scale(0.97); }
   .mini:disabled { opacity: 0.5; }
-  .mini.on { background: var(--accent); border-color: transparent; color: #fff; }
+  .mini.on { background: #15803d; border-color: #15803d; color: #fff; box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.22); }
+  .mini.off-active { background: #64748b; border-color: #64748b; color: #fff; }
   .mini.warn { color: var(--amber); }
   .mini.danger { color: var(--red); }
   .mini.primary { background: var(--accent); border-color: transparent; color: #fff; }
@@ -217,9 +218,10 @@
     font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; -webkit-appearance: none; white-space: nowrap;
   }
   .seg-btn:active:not(:disabled) { transform: scale(0.97); }
-  .seg-btn.on { background: var(--accent); border-color: transparent; color: #fff; }
-  .seg-btn.on.cool { background: #0284c7; }
-  .seg-btn.on.heat { background: #ea580c; }
+  .seg-btn.on { background: #15803d; border-color: transparent; color: #fff; box-shadow: 0 1px 4px rgba(21, 128, 61, 0.25); }
+  .seg-btn.on.off-active { background: #64748b; box-shadow: none; }
+  .seg-btn.on.cool { background: #0284c7; box-shadow: 0 1px 4px rgba(2, 132, 199, 0.25); }
+  .seg-btn.on.heat { background: #ea580c; box-shadow: 0 1px 4px rgba(234, 88, 12, 0.25); }
   .seg-btn:disabled { opacity: 0.5; }
 
   .temp-row { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
@@ -694,7 +696,7 @@
         <div class="row" style="margin-top: 8px;">
           <div class="row-label">충전 제어</div>
           <div class="acts">
-            <button class="mini primary" id="chStart" type="button">충전 시작</button>
+            <button class="mini" id="chStart" type="button">충전 시작</button>
             <button class="mini warn" id="chStop" type="button">충전 중지</button>
           </div>
         </div>
@@ -779,7 +781,7 @@
         <div class="row">
           <div><div class="row-label">도어 잠금</div><div class="row-sub" id="doorSub">–</div></div>
           <div class="acts">
-            <button class="mini primary" id="bLock" type="button">잠금</button>
+            <button class="mini" id="bLock" type="button">잠금</button>
             <button class="mini warn" id="bUnlock" type="button">잠금 해제</button>
           </div>
         </div>
@@ -1481,7 +1483,7 @@
     var km = cli.keeperMode;
     $("keeperTag").textContent = (km !== null && km !== undefined) ? (KEEPER_LABEL[km] || "일반") : "–";
     document.querySelectorAll("#keeperSeg .seg-btn").forEach(function (b) {
-      b.classList.toggle("on", km !== null && km !== undefined && Number(b.getAttribute("data-keeper")) === Number(km));
+      var isOnK = km !== null && km !== undefined && Number(b.getAttribute("data-keeper")) === Number(km); b.classList.toggle("on", isOnK); b.classList.toggle("off-active", isOnK && Number(km) === 0);
     });
 
     var heaters = cli.seatHeaters || {};
@@ -1492,7 +1494,7 @@
       var cur = kind === "heater" ? heaters[seatKey[seat]] : (cli.seatCoolers || {})[coolerKey[seat]];
       cur = (cur === undefined || cur === null) ? null : Number(cur);
       seg.querySelectorAll(".seg-btn").forEach(function (b) {
-        b.classList.toggle("on", cur !== null && Number(b.getAttribute("data-level")) === cur);
+        var isOnL = cur !== null && Number(b.getAttribute("data-level")) === cur; b.classList.toggle("on", isOnL); b.classList.toggle("off-active", isOnL && cur === 0);
       });
     });
 
@@ -1503,22 +1505,27 @@
     if (cli.steeringWheelHeatLevel !== null && cli.steeringWheelHeatLevel !== undefined) wsub.push("단계 " + cli.steeringWheelHeatLevel);
     if (cli.autoSteeringWheelHeat === true) wsub.push("자동 핸들 열선 켜짐");
     $("wheelSub").textContent = wsub.join(" · ") || "핸들 열선 지원 차량";
+    $("climateOnBtn").classList.toggle("on", cli.climateOn === true);
+    $("climateOffBtn").classList.toggle("off-active", cli.climateOn === false);
+    $("precondMaxOn").classList.toggle("on", cli.preconditioning === true);
+    $("precondMaxOff").classList.toggle("off-active", cli.preconditioning === false);
+
     $("swHeatOn").classList.toggle("on", wh === true);
-    $("swHeatOff").classList.toggle("on", wh === false);
+    $("swHeatOff").classList.toggle("off-active", wh === false);
 
     $("autoSeatLeftOn").classList.toggle("on", cli.autoSeatClimateLeft === true);
-    $("autoSeatLeftOff").classList.toggle("on", cli.autoSeatClimateLeft === false);
+    $("autoSeatLeftOff").classList.toggle("off-active", cli.autoSeatClimateLeft === false);
     $("autoSeatRightOn").classList.toggle("on", cli.autoSeatClimateRight === true);
-    $("autoSeatRightOff").classList.toggle("on", cli.autoSeatClimateRight === false);
+    $("autoSeatRightOff").classList.toggle("off-active", cli.autoSeatClimateRight === false);
 
     $("bioOn").classList.toggle("on", cli.bioweapon === true);
-    $("bioOff").classList.toggle("on", cli.bioweapon === false);
+    $("bioOff").classList.toggle("off-active", cli.bioweapon === false);
 
     var cop = cli.cabinOverheatProtection;
     $("copTag").textContent = (cop !== null && cop !== undefined) ? (COP_LABEL[cop] || "–") : "–";
     $("copTag").className = "tag" + (cop === 1 || cop === 2 ? " on" : "");
     document.querySelectorAll("#copSeg .seg-btn").forEach(function (b) {
-      b.classList.toggle("on", cop !== null && cop !== undefined && Number(b.getAttribute("data-cop")) === Number(cop));
+      var isOnC = cop !== null && cop !== undefined && Number(b.getAttribute("data-cop")) === Number(cop); b.classList.toggle("on", isOnC); b.classList.toggle("off-active", isOnC && Number(cop) === 0);
     });
     var ct = cli.copActivationTemp;
     document.querySelectorAll("#copTempSeg .seg-btn").forEach(function (b) {
@@ -1591,6 +1598,10 @@
     $("chargeDetailLine").textContent = det.join(" · ") || "충전 중이 아니거나 충전 정보가 없어요";
 
     $("chargePortSub").textContent = bat.chargePortOpen === true ? "열림" : (bat.chargePortOpen === false ? "닫힘" : "–");
+    $("chStart").classList.toggle("on", bat.chargingState === "Charging");
+    $("chStop").classList.toggle("off-active", bat.chargingState === "Stopped" || bat.chargingState === "Disconnected" || bat.chargingState === "Complete");
+    $("chPortOpen").classList.toggle("on", bat.chargePortOpen === true);
+    $("chPortClose").classList.toggle("off-active", bat.chargePortOpen === false);
 
     var ai = [];
     if (bat.chargingAmps !== null && bat.chargingAmps !== undefined) ai.push("설정 " + bat.chargingAmps + "A");
@@ -1643,6 +1654,12 @@
     $("windowTag").textContent = win.anyOpen === true ? "열림" : (win.anyOpen === false ? "닫힘" : "–");
     $("windowTag").className = "tag" + (win.anyOpen === true ? " warn" : (win.anyOpen === false ? " on" : ""));
     $("winSub").textContent = win.anyOpen === true ? "열린 창문이 있어요" : "환기 / 닫기";
+    $("bLock").classList.toggle("on", sec.locked === true);
+    $("bUnlock").classList.toggle("off-active", sec.locked === false);
+    $("bTrunkOpen").classList.toggle("on", doors.trunk === true);
+    $("bTrunkClose").classList.toggle("off-active", doors.trunk === false);
+    $("bVent").classList.toggle("on", win.anyOpen === true);
+    $("bCloseWin").classList.toggle("off-active", win.anyOpen === false);
     $("volRange").value = String(volVal);
     $("volValue").textContent = "볼륨 " + Number(volVal).toFixed(1);
   }
@@ -1653,7 +1670,7 @@
     $("sentryTag").textContent = sec.sentry === true ? "켜짐" : (sec.sentry === false ? "꺼짐" : "–");
     $("sentryTag").className = "tag" + (sec.sentry === true ? " on" : "");
     $("secSentryOn").classList.toggle("on", sec.sentry === true);
-    $("secSentryOff").classList.toggle("on", sec.sentry === false);
+    $("secSentryOff").classList.toggle("off-active", sec.sentry === false);
 
     $("valetTag").textContent = mg.valetMode === true ? "켜짐" : (mg.valetMode === false ? "꺼짐" : "–");
     $("valetTag").className = "tag" + (mg.valetMode === true ? " warn" : "");
@@ -1673,7 +1690,7 @@
 
     $("ptdTag").textContent = mg.pinToDriveEnabled === true ? "켜짐" : (mg.pinToDriveEnabled === false ? "꺼짐" : "–");
     $("guestTag").textContent = mg.guestMode === true ? "켜짐" : (mg.guestMode === false ? "꺼짐" : "–");
-    $("guestOff").classList.toggle("on", mg.guestMode === false);
+    $("guestOff").classList.toggle("off-active", mg.guestMode === false);
     $("guestOn").classList.toggle("on", mg.guestMode === true);
 
     var swBits = [];
