@@ -891,20 +891,6 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>주차 위치</h3><span class="tag" id="locHint"></span></div>
-        <div id="locEmpty" class="empty" style="padding: 0;">위치 정보가 아직 없어요. <b>새로고침</b>을 누르면 차를 깨워 위치를 받아와요.</div>
-        <div id="locBody" hidden>
-          <div class="loc-coords" id="locCoords">–</div>
-          <div class="loc-sub" id="locSub"></div>
-          <div class="loc-links">
-            <a id="linkKakaoMap" href="#" target="_blank" rel="noopener">카카오맵</a>
-            <a id="linkKakaoRoute" href="#" target="_blank" rel="noopener">카카오맵 길찾기</a>
-            <a id="linkNaverRoute" href="#" target="_blank" rel="noopener">네이버맵 길찾기</a>
-          </div>
-        </div>
-      </section>
-
-      <section class="card">
         <div class="card-head"><h3>차량 정보</h3><span class="tag" id="guiHint"></span></div>
         <div class="chips" id="infoChips"></div>
       </section>
@@ -1843,29 +1829,7 @@
     }
   }
 
-  function renderLocation(loc) {
-    if (!loc || loc.lat === null || loc.lat === undefined || loc.lon === null || loc.lon === undefined) {
-      $("locEmpty").hidden = false;
-      $("locBody").hidden = true;
-      $("locHint").textContent = "";
-      return;
-    }
-    var lat = Number(loc.lat), lon = Number(loc.lon);
-    if (!isFinite(lat) || !isFinite(lon)) { $("locEmpty").hidden = false; $("locBody").hidden = true; return; }
-    $("locEmpty").hidden = true;
-    $("locBody").hidden = false;
-    $("locCoords").textContent = lat.toFixed(5) + ", " + lon.toFixed(5);
-    var sub = [];
-    if (loc.since) sub.push("GPS " + fmtDateTime(loc.since) + " (" + relFrom(loc.since) + ")");
-    if (loc.speedKmh !== null && loc.speedKmh !== undefined && loc.speedKmh > 0) sub.push("속도 " + Math.round(loc.speedKmh) + " km/h");
-    $("locSub").textContent = sub.join(" · ");
-    $("locHint").textContent = "새로고침할 때만 수신";
-
-    var nm = encodeURIComponent("주차 위치");
-    $("linkKakaoMap").href = "https://map.kakao.com/link/map/" + nm + "," + lat + "," + lon;
-    $("linkKakaoRoute").href = "https://map.kakao.com/link/to/" + nm + "," + lat + "," + lon;
-    $("linkNaverRoute").href = "https://map.naver.com/p/directions/-/" + lon + "," + lat + "," + nm + ",,/-/car";
-  }
+  function renderLocation() {}
 
 
   /* ---------- 권한 게이트 ---------- */
