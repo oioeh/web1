@@ -731,27 +731,6 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>미디어</h3><span class="tag">재생 · 볼륨</span></div>
-        <div class="seg" style="margin-top: 4px;">
-          <button class="seg-btn" id="mPrevFav" type="button">이전 즐겨찾기</button>
-          <button class="seg-btn" id="mPrev" type="button">이전</button>
-          <button class="seg-btn primary" id="mToggle" type="button" style="flex: 1.4;">재생/일시정지</button>
-          <button class="seg-btn" id="mNext" type="button">다음</button>
-          <button class="seg-btn" id="mNextFav" type="button">다음 즐겨찾기</button>
-        </div>
-        <div class="slider-row" style="margin-top: 10px;">
-          <button class="round-btn" id="volDown" type="button" aria-label="볼륨 줄이기">−</button>
-          <input type="range" id="volRange" min="0" max="10" step="0.5" value="5" aria-label="볼륨">
-          <button class="round-btn" id="volUp" type="button" aria-label="볼륨 키우기">+</button>
-        </div>
-        <div class="field-row">
-          <span class="slider-val" id="volValue" style="flex:1; text-align:left; min-width:0;">볼륨 5.0</span>
-          <button class="mini primary" id="volApply" type="button">볼륨 설정</button>
-        </div>
-        <div class="note">재생 중인 곡 정보는 차량 API가 돌려주지 않아요. 미디어 명령은 실내에 사람이 있을 때만 동작할 수 있어요.</div>
-      </section>
-
-      <section class="card">
         <div class="card-head"><h3>내비게이션 · 붐박스</h3><span class="tag warn">지원 안 됨</span></div>
         <div class="note" style="margin-top: 4px;">내비 목적지·슈퍼차저 전송(<b>navigation_request</b> 등)과 외부 스피커(<b>remote_boombox</b>)는 Tesla가 차량 서명 명령 프로토콜(<b>car_server.proto</b>)에 공개하지 않아 지금은 보낼 수 없어요. Tesla 공식 앱에서만 동작해요.</div>
       </section>
@@ -973,7 +952,6 @@
   var postCmdRefreshTimer = null;
   var limitPct = 80;
   var limitDirty = false;
-  var volVal = 5.0;
   var currentTab = "climate";
   var confirmResolve = null;
 
@@ -1461,8 +1439,6 @@
     $("bTrunkClose").classList.toggle("off-active", doors.trunk === false);
     $("bVent").classList.toggle("on", win.anyOpen === true);
     $("bCloseWin").classList.toggle("off-active", win.anyOpen === false);
-    $("volRange").value = String(volVal);
-    $("volValue").textContent = "볼륨 " + Number(volVal).toFixed(1);
   }
 
   /* ---------- 렌더: 보안·관리 탭 ---------- */
@@ -1816,16 +1792,6 @@
     if (!(await askConfirm("경적", "경적을 울릴까요?", "울리기"))) return;
     sendCmd("honk_horn", {}, $("bHorn"), "경적을 울렸어요");
   });
-
-  $("mPrevFav").addEventListener("click", function () { sendCmd("media_prev_fav", {}, this, "이전 즐겨찾기로 이동했어요"); });
-  $("mPrev").addEventListener("click", function () { sendCmd("media_prev_track", {}, this, "이전 곡으로 이동했어요"); });
-  $("mToggle").addEventListener("click", function () { sendCmd("media_toggle_playback", {}, this, "재생/일시정지를 전환했어요"); });
-  $("mNext").addEventListener("click", function () { sendCmd("media_next_track", {}, this, "다음 곡으로 이동했어요"); });
-  $("mNextFav").addEventListener("click", function () { sendCmd("media_next_fav", {}, this, "다음 즐겨찾기로 이동했어요"); });
-  $("volDown").addEventListener("click", function () { sendCmd("media_volume_down", {}, this, "볼륨을 낮췄어요"); });
-  $("volUp").addEventListener("click", function () { sendCmd("media_volume_up", {}, this, "볼륨을 높였어요"); });
-  $("volRange").addEventListener("input", function () { volVal = Number(this.value); $("volValue").textContent = "볼륨 " + volVal.toFixed(1); });
-  $("volApply").addEventListener("click", function () { sendCmd("adjust_volume", { volume: Number(volVal) }, $("volApply"), "볼륨을 " + Number(volVal).toFixed(1) + "로 설정했어요"); });
 
   /* ---------- 보안·관리 탭 이벤트 ---------- */
   $("secSentryOn").addEventListener("click", function () { sendCmd("set_sentry_mode", { on: true }, this, "센트리 모드를 켰어요"); });
