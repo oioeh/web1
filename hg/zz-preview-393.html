@@ -11,6 +11,9 @@
 </style>
 </head>
 <body>
-<div class="stage"><iframe id="m" src="/hg/?m=1" title="현균이의 하루 393px 미리보기"></iframe></div>
+<div class="stage"><iframe id="m" title="현균이의 하루 393px 미리보기"></iframe></div>
+<script>
+  document.getElementById("m").src = "/hg/?m=" + Date.now();
+</script>
 </body>
 </html>
