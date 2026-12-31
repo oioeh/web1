@@ -665,28 +665,7 @@
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-head"><h3>예열 스케줄</h3><span class="tag" id="pcHint"></span></div>
-        <div id="pcList"><div class="empty">불러오는 중…</div></div>
-        <div class="field-row" style="margin-top: 9px;">
-          <input type="time" id="pcTime" value="07:30" aria-label="예열 시간">
-          <input type="text" id="pcName" placeholder="이름 (예: 출근)" maxlength="30">
-        </div>
-        <div class="day-chips" id="pcDays">
-          <button class="day-chip on" data-bit="1" type="button">일</button>
-          <button class="day-chip on" data-bit="2" type="button">월</button>
-          <button class="day-chip on" data-bit="4" type="button">화</button>
-          <button class="day-chip on" data-bit="8" type="button">수</button>
-          <button class="day-chip on" data-bit="16" type="button">목</button>
-          <button class="day-chip on" data-bit="32" type="button">금</button>
-          <button class="day-chip on" data-bit="64" type="button">토</button>
-        </div>
-        <div class="field-row">
-          <button class="mini primary" id="pcAdd" type="button" style="flex:1;">예열 스케줄 추가</button>
-        </div>
-        <div class="note" id="pcLocNote">스케줄은 차량의 현재 위치를 기준으로 저장돼요. 위치 정보가 없으면 먼저 새로고침을 눌러 주세요.</div>
-      </section>
-    </div>
+      </div>
 
     <!-- 탭 2: 충전 -->
     <div class="tab-panel" id="pane-charge" hidden>
@@ -1467,25 +1446,8 @@
     });
     $("copTempSub").textContent = (ct === 1 ? "30℃" : ct === 2 ? "35℃" : ct === 3 ? "40℃" : "30 / 35 / 40℃") + (cli.copActivelyCooling === true ? " · 작동 중" : "");
 
-    renderPrecondSchedules((s.schedules || {}).precondition || []);
   }
 
-  function renderPrecondSchedules(list) {
-    var el = $("pcList");
-    if (!list || !list.length) {
-      el.innerHTML = '<div class="empty">저장된 예열 스케줄이 없어요.</div>';
-      $("pcHint").textContent = "0개";
-      return;
-    }
-    $("pcHint").textContent = list.length + "개";
-    el.innerHTML = list.map(function (s) {
-      var meta = daysText(s.daysMask) + (s.oneTime === true ? " · 1회" : "") + (s.enabled === false ? " · 꺼짐" : "");
-      return '<div class="sched-item"><div><div class="sched-name">' + escapeHtml(s.name || "예열 스케줄") + '</div>' +
-        '<div class="sched-time">' + escapeHtml(minText(s.preconditionTime)) + '</div>' +
-        '<div class="sched-meta">' + escapeHtml(meta) + '</div></div>' +
-        (s.id ? '<button class="mini danger" data-del-precond="' + escapeHtml(s.id) + '" type="button">삭제</button>' : "") + '</div>';
-    }).join("");
-  }
 
   /* ---------- 렌더: 충전 탭 ---------- */
   function renderLimit() {
@@ -1908,27 +1870,6 @@
     });
   });
 
-  bindDayChips("pcDays");
-  bindDayChips("chDays");
-
-  $("pcAdd").addEventListener("click", function () {
-    var mask = getDayMask("pcDays");
-    if (!mask) { showToast("요일을 하나 이상 선택해 주세요."); return; }
-    var t = parseTimeToMin($("pcTime").value);
-    if (t === null) { showToast("예열 시간을 입력해 주세요."); return; }
-    var loc = st && st.location;
-    if (!loc) { showToast("차량 위치가 없어요. 먼저 새로고침을 눌러 위치를 불러와 주세요."); return; }
-    sendCmd("add_precondition_schedule", {
-      preconditionTime: t, daysMask: mask, name: $("pcName").value.trim(), enabled: true, oneTime: false, lat: loc.lat, lon: loc.lon
-    }, $("pcAdd"), "예열 스케줄을 추가했어요");
-  });
-  $("pcList").addEventListener("click", async function (ev) {
-    var btn = ev.target.closest ? ev.target.closest("[data-del-precond]") : null;
-    if (!btn) return;
-    var id = btn.getAttribute("data-del-precond");
-    if (!(await askConfirm("예열 스케줄 삭제", "이 예열 스케줄을 삭제할까요?", "삭제"))) return;
-    sendCmd("remove_precondition_schedule", { id: Number(id) }, btn, "예열 스케줄을 삭제했어요");
-  });
 
   /* ---------- 충전 탭 이벤트 ---------- */
   $("chStart").addEventListener("click", function () { sendCmd("charge_start", {}, this, "충전을 시작했어요"); });
