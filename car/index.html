@@ -248,6 +248,49 @@
   .seat-sub { font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 3px 0 2px; }
   .seat-card .seg-btn { min-height: 36px; font-size: 12px; padding: 0 2px; }
   .rear-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  /* Cabin visual seat map */
+  .cabin-wrap {
+    margin-top: 8px; padding: 14px 10px 12px; border-radius: 20px;
+    background: linear-gradient(180deg, #eef2f7 0%, #f8fafc 100%);
+    border: 1px solid var(--border); position: relative;
+  }
+  .cabin-windshield {
+    width: 72%; height: 8px; margin: 0 auto 10px;
+    border-top: 2.5px solid #cbd5e1; border-radius: 999px 999px 0 0; opacity: 0.9;
+  }
+  .cabin-row-label {
+    text-align: center; font-size: 10.5px; font-weight: 700; color: var(--muted);
+    letter-spacing: 0.04em; margin: 2px 0 6px;
+  }
+  .seat-vis {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 6px;
+  }
+  .seat-svg { width: 58px; height: 64px; display: block; }
+  .seat-svg.rear { width: 46px; height: 50px; }
+  .seat-svg .s-body { fill: #e2e8f0; stroke: #94a3b8; stroke-width: 1.5; transition: fill 0.2s ease, stroke 0.2s ease; }
+  .seat-svg .s-cushion { fill: #f1f5f9; stroke: #94a3b8; stroke-width: 1.2; transition: fill 0.2s ease, stroke 0.2s ease; }
+  .seat-svg .s-head { fill: #cbd5e1; stroke: #94a3b8; stroke-width: 1.2; transition: fill 0.2s ease, stroke 0.2s ease; }
+  .seat-svg.heat-1 .s-body, .seat-svg.heat-1 .s-cushion { fill: #fee2e2; stroke: #f87171; }
+  .seat-svg.heat-2 .s-body, .seat-svg.heat-2 .s-cushion { fill: #fecaca; stroke: #ef4444; }
+  .seat-svg.heat-3 .s-body, .seat-svg.heat-3 .s-cushion { fill: #fca5a5; stroke: #dc2626; }
+  .seat-svg.heat-1 .s-head, .seat-svg.heat-2 .s-head, .seat-svg.heat-3 .s-head { fill: #fecaca; stroke: #ef4444; }
+  .seat-svg.cool-1 .s-body, .seat-svg.cool-1 .s-cushion { fill: #e0f2fe; stroke: #60a5fa; }
+  .seat-svg.cool-2 .s-body, .seat-svg.cool-2 .s-cushion { fill: #bae6fd; stroke: #3b82f6; }
+  .seat-svg.cool-3 .s-body, .seat-svg.cool-3 .s-cushion { fill: #93c5fd; stroke: #2563eb; }
+  .seat-svg.cool-1 .s-head, .seat-svg.cool-2 .s-head, .seat-svg.cool-3 .s-head { fill: #bfdbfe; stroke: #3b82f6; }
+  .seat-badge {
+    font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    min-height: 18px; line-height: 16px;
+  }
+  .seat-badge.heat { background: #fee2e2; border-color: #fca5a5; color: #dc2626; }
+  .seat-badge.cool { background: #dbeafe; border-color: #93c5fd; color: #2563eb; }
+  .seat-card { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 10px 8px; }
+  .seat-card.rear { padding: 9px 5px; }
+  .seat-title { text-align: center; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
+  .seat-sub { text-align: left; font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 5px 0 2px 2px; }
+  .wheel-dot { width: 18px; height: 6px; border-radius: 999px; border: 2px solid #64748b; margin: 0 auto 2px; opacity: 0.7; }
+
 
   .field-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
   input[type="time"], input[type="number"], input[type="text"], select {
@@ -527,69 +570,121 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>좌석 열선 · 통풍</h3><span class="tag">톡톡 탭</span></div>
-        <div class="seat-grid">
-          <div class="seat-card">
-            <div class="seat-title">운전석 (앞좌)</div>
-            <div class="seat-sub">열선</div>
-            <div class="seg" data-seat-kind="heater" data-seat="frontLeft">
-              <button class="seg-btn heat" data-level="0" type="button">끔</button>
-              <button class="seg-btn heat" data-level="1" type="button">1</button>
-              <button class="seg-btn heat" data-level="2" type="button">2</button>
-              <button class="seg-btn heat" data-level="3" type="button">3</button>
+        <div class="card-head"><h3>좌석 열선 · 통풍</h3><span class="tag">시트 그림</span></div>
+        <div class="cabin-wrap">
+          <div class="cabin-windshield" aria-hidden="true"></div>
+          <div class="cabin-row-label">1열 · 앞좌석</div>
+          <div class="seat-grid">
+            <div class="seat-card">
+              <div class="seat-title">운전석</div>
+              <div class="seat-vis">
+                <div class="wheel-dot" title="운전대"></div>
+                <svg class="seat-svg" id="seatSvg-frontLeft" viewBox="0 0 60 66" aria-hidden="true">
+                  <rect class="s-head" x="20" y="3" width="20" height="9" rx="4.5"/>
+                  <path class="s-body" d="M12 20 Q12 14 20 14 L40 14 Q48 14 48 20 L49 38 Q49 44 43 44 L17 44 Q11 44 11 38 Z"/>
+                  <rect class="s-cushion" x="12" y="42" width="36" height="19" rx="6"/>
+                  <rect class="s-body" x="10" y="18" width="5" height="22" rx="2.5"/>
+                  <rect class="s-body" x="45" y="18" width="5" height="22" rx="2.5"/>
+                </svg>
+                <span class="seat-badge" id="seatBadge-frontLeft">꺼짐</span>
+              </div>
+              <div class="seat-sub">열선</div>
+              <div class="seg" data-seat-kind="heater" data-seat="frontLeft">
+                <button class="seg-btn heat" data-level="0" type="button">끔</button>
+                <button class="seg-btn heat" data-level="1" type="button">1</button>
+                <button class="seg-btn heat" data-level="2" type="button">2</button>
+                <button class="seg-btn heat" data-level="3" type="button">3</button>
+              </div>
+              <div class="seat-sub">통풍</div>
+              <div class="seg" data-seat-kind="cooler" data-seat="frontLeft">
+                <button class="seg-btn cool" data-level="0" type="button">끔</button>
+                <button class="seg-btn cool" data-level="1" type="button">1</button>
+                <button class="seg-btn cool" data-level="2" type="button">2</button>
+                <button class="seg-btn cool" data-level="3" type="button">3</button>
+              </div>
             </div>
-            <div class="seat-sub">통풍</div>
-            <div class="seg" data-seat-kind="cooler" data-seat="frontLeft">
-              <button class="seg-btn cool" data-level="0" type="button">끔</button>
-              <button class="seg-btn cool" data-level="1" type="button">1</button>
-              <button class="seg-btn cool" data-level="2" type="button">2</button>
-              <button class="seg-btn cool" data-level="3" type="button">3</button>
+            <div class="seat-card">
+              <div class="seat-title">조수석</div>
+              <div class="seat-vis">
+                <div style="height:8px;"></div>
+                <svg class="seat-svg" id="seatSvg-frontRight" viewBox="0 0 60 66" aria-hidden="true">
+                  <rect class="s-head" x="20" y="3" width="20" height="9" rx="4.5"/>
+                  <path class="s-body" d="M12 20 Q12 14 20 14 L40 14 Q48 14 48 20 L49 38 Q49 44 43 44 L17 44 Q11 44 11 38 Z"/>
+                  <rect class="s-cushion" x="12" y="42" width="36" height="19" rx="6"/>
+                  <rect class="s-body" x="10" y="18" width="5" height="22" rx="2.5"/>
+                  <rect class="s-body" x="45" y="18" width="5" height="22" rx="2.5"/>
+                </svg>
+                <span class="seat-badge" id="seatBadge-frontRight">꺼짐</span>
+              </div>
+              <div class="seat-sub">열선</div>
+              <div class="seg" data-seat-kind="heater" data-seat="frontRight">
+                <button class="seg-btn heat" data-level="0" type="button">끔</button>
+                <button class="seg-btn heat" data-level="1" type="button">1</button>
+                <button class="seg-btn heat" data-level="2" type="button">2</button>
+                <button class="seg-btn heat" data-level="3" type="button">3</button>
+              </div>
+              <div class="seat-sub">통풍</div>
+              <div class="seg" data-seat-kind="cooler" data-seat="frontRight">
+                <button class="seg-btn cool" data-level="0" type="button">끔</button>
+                <button class="seg-btn cool" data-level="1" type="button">1</button>
+                <button class="seg-btn cool" data-level="2" type="button">2</button>
+                <button class="seg-btn cool" data-level="3" type="button">3</button>
+              </div>
             </div>
           </div>
-          <div class="seat-card">
-            <div class="seat-title">조수석 (앞우)</div>
-            <div class="seat-sub">열선</div>
-            <div class="seg" data-seat-kind="heater" data-seat="frontRight">
-              <button class="seg-btn heat" data-level="0" type="button">끔</button>
-              <button class="seg-btn heat" data-level="1" type="button">1</button>
-              <button class="seg-btn heat" data-level="2" type="button">2</button>
-              <button class="seg-btn heat" data-level="3" type="button">3</button>
+
+          <div class="cabin-row-label" style="margin-top: 12px;">2열 · 뒷좌석 (열선)</div>
+          <div class="rear-grid">
+            <div class="seat-card rear">
+              <div class="seat-title">좌</div>
+              <div class="seat-vis">
+                <svg class="seat-svg rear" id="seatSvg-rearLeft" viewBox="0 0 60 60" aria-hidden="true">
+                  <rect class="s-head" x="20" y="3" width="20" height="8" rx="4"/>
+                  <rect class="s-body" x="10" y="13" width="40" height="24" rx="7"/>
+                  <rect class="s-cushion" x="10" y="35" width="40" height="19" rx="6"/>
+                </svg>
+                <span class="seat-badge" id="seatBadge-rearLeft">꺼짐</span>
+              </div>
+              <div class="seg" data-seat-kind="heater" data-seat="rearLeft">
+                <button class="seg-btn heat" data-level="0" type="button">끔</button>
+                <button class="seg-btn heat" data-level="1" type="button">1</button>
+                <button class="seg-btn heat" data-level="2" type="button">2</button>
+                <button class="seg-btn heat" data-level="3" type="button">3</button>
+              </div>
             </div>
-            <div class="seat-sub">통풍</div>
-            <div class="seg" data-seat-kind="cooler" data-seat="frontRight">
-              <button class="seg-btn cool" data-level="0" type="button">끔</button>
-              <button class="seg-btn cool" data-level="1" type="button">1</button>
-              <button class="seg-btn cool" data-level="2" type="button">2</button>
-              <button class="seg-btn cool" data-level="3" type="button">3</button>
+            <div class="seat-card rear">
+              <div class="seat-title">중</div>
+              <div class="seat-vis">
+                <svg class="seat-svg rear" id="seatSvg-rearCenter" viewBox="0 0 60 60" aria-hidden="true">
+                  <rect class="s-head" x="20" y="3" width="20" height="8" rx="4"/>
+                  <rect class="s-body" x="10" y="13" width="40" height="24" rx="7"/>
+                  <rect class="s-cushion" x="10" y="35" width="40" height="19" rx="6"/>
+                </svg>
+                <span class="seat-badge" id="seatBadge-rearCenter">꺼짐</span>
+              </div>
+              <div class="seg" data-seat-kind="heater" data-seat="rearCenter">
+                <button class="seg-btn heat" data-level="0" type="button">끔</button>
+                <button class="seg-btn heat" data-level="1" type="button">1</button>
+                <button class="seg-btn heat" data-level="2" type="button">2</button>
+                <button class="seg-btn heat" data-level="3" type="button">3</button>
+              </div>
             </div>
-          </div>
-        </div>
-        <div class="rear-grid">
-          <div class="seat-card rear">
-            <div class="seat-title">뒷좌석 좌</div>
-            <div class="seg" data-seat-kind="heater" data-seat="rearLeft">
-              <button class="seg-btn heat" data-level="0" type="button">끔</button>
-              <button class="seg-btn heat" data-level="1" type="button">1</button>
-              <button class="seg-btn heat" data-level="2" type="button">2</button>
-              <button class="seg-btn heat" data-level="3" type="button">3</button>
-            </div>
-          </div>
-          <div class="seat-card rear">
-            <div class="seat-title">뒷좌석 중</div>
-            <div class="seg" data-seat-kind="heater" data-seat="rearCenter">
-              <button class="seg-btn heat" data-level="0" type="button">끔</button>
-              <button class="seg-btn heat" data-level="1" type="button">1</button>
-              <button class="seg-btn heat" data-level="2" type="button">2</button>
-              <button class="seg-btn heat" data-level="3" type="button">3</button>
-            </div>
-          </div>
-          <div class="seat-card rear">
-            <div class="seat-title">뒷좌석 우</div>
-            <div class="seg" data-seat-kind="heater" data-seat="rearRight">
-              <button class="seg-btn heat" data-level="0" type="button">끔</button>
-              <button class="seg-btn heat" data-level="1" type="button">1</button>
-              <button class="seg-btn heat" data-level="2" type="button">2</button>
-              <button class="seg-btn heat" data-level="3" type="button">3</button>
+            <div class="seat-card rear">
+              <div class="seat-title">우</div>
+              <div class="seat-vis">
+                <svg class="seat-svg rear" id="seatSvg-rearRight" viewBox="0 0 60 60" aria-hidden="true">
+                  <rect class="s-head" x="20" y="3" width="20" height="8" rx="4"/>
+                  <rect class="s-body" x="10" y="13" width="40" height="24" rx="7"/>
+                  <rect class="s-cushion" x="10" y="35" width="40" height="19" rx="6"/>
+                </svg>
+                <span class="seat-badge" id="seatBadge-rearRight">꺼짐</span>
+              </div>
+              <div class="seg" data-seat-kind="heater" data-seat="rearRight">
+                <button class="seg-btn heat" data-level="0" type="button">끔</button>
+                <button class="seg-btn heat" data-level="1" type="button">1</button>
+                <button class="seg-btn heat" data-level="2" type="button">2</button>
+                <button class="seg-btn heat" data-level="3" type="button">3</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1318,6 +1413,25 @@
     var heaters = cli.seatHeaters || {};
     var seatKey = { frontLeft: "left", frontRight: "right", rearLeft: "rearLeft", rearCenter: "rearCenter", rearRight: "rearRight" };
     var coolerKey = { frontLeft: "left", frontRight: "right" };
+    ["frontLeft", "frontRight", "rearLeft", "rearCenter", "rearRight"].forEach(function (k) {
+      var svg = $("seatSvg-" + k), badge = $("seatBadge-" + k);
+      if (!svg || !badge) return;
+      svg.classList.remove("heat-1", "heat-2", "heat-3", "cool-1", "cool-2", "cool-3");
+      badge.classList.remove("heat", "cool");
+      var h = Number(heaters[seatKey[k]]) || 0;
+      var c = coolerKey[k] ? (Number((cli.seatCoolers || {})[coolerKey[k]]) || 0) : 0;
+      if (h > 0) {
+        svg.classList.add("heat-" + Math.min(3, h));
+        badge.classList.add("heat");
+        badge.textContent = "열선 " + h;
+      } else if (c > 0) {
+        svg.classList.add("cool-" + Math.min(3, c));
+        badge.classList.add("cool");
+        badge.textContent = "통풍 " + c;
+      } else {
+        badge.textContent = "꺼짐";
+      }
+    });
     document.querySelectorAll(".seg[data-seat-kind]").forEach(function (seg) {
       var kind = seg.getAttribute("data-seat-kind"), seat = seg.getAttribute("data-seat");
       var cur = kind === "heater" ? heaters[seatKey[seat]] : (cli.seatCoolers || {})[coolerKey[seat]];
