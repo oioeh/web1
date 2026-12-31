@@ -715,13 +715,6 @@
             <button class="mini warn" id="chStop" type="button">충전 중지</button>
           </div>
         </div>
-        <div class="row">
-          <div><div class="row-label">충전구</div><div class="row-sub" id="chargePortSub">–</div></div>
-          <div class="acts">
-            <button class="mini" id="chPortOpen" type="button">열기</button>
-            <button class="mini" id="chPortClose" type="button">닫기</button>
-          </div>
-        </div>
       </section>
 
       <section class="card">
@@ -1457,12 +1450,8 @@
     if (bat.chargeEnergyAddedKwh) det.push("+" + bat.chargeEnergyAddedKwh + " kWh");
     if (bat.scheduledChargingPending === true) det.push("예약 충전 대기");
     $("chargeDetailLine").textContent = det.join(" · ") || "충전 중이 아니거나 충전 정보가 없어요";
-
-    $("chargePortSub").textContent = bat.chargePortOpen === true ? "열림" : (bat.chargePortOpen === false ? "닫힘" : "–");
     $("chStart").classList.toggle("on", bat.chargingState === "Charging");
     $("chStop").classList.toggle("off-active", bat.chargingState === "Stopped" || bat.chargingState === "Disconnected" || bat.chargingState === "Complete");
-    $("chPortOpen").classList.toggle("on", bat.chargePortOpen === true);
-    $("chPortClose").classList.toggle("off-active", bat.chargePortOpen === false);
     var lim = Number(bat.chargeLimitSoc);
     if (!limitDirty && isFinite(lim) && lim >= 50 && lim <= 100) {
       limitPct = Math.min(100, Math.max(50, Math.round(lim / 5) * 5));
@@ -1791,8 +1780,6 @@
   /* ---------- 충전 탭 이벤트 ---------- */
   $("chStart").addEventListener("click", function () { sendCmd("charge_start", {}, this, "충전을 시작했어요"); });
   $("chStop").addEventListener("click", function () { sendCmd("charge_stop", {}, this, "충전을 중지했어요"); });
-  $("chPortOpen").addEventListener("click", function () { sendCmd("charge_port_door_open", {}, this, "충전구를 열었어요"); });
-  $("chPortClose").addEventListener("click", function () { sendCmd("charge_port_door_close", {}, this, "충전구를 닫았어요"); });
 
   $("limitRange").addEventListener("input", function () { setLimitPct(this.value); });
   $("limitDown").addEventListener("click", function () { setLimitPct(limitPct - 5); });
