@@ -552,8 +552,8 @@
           <div><div class="row-label">공조</div><div class="row-sub" id="climateSub">–</div></div>
           <div class="acts">
             <button class="mini primary" id="tempApply" type="button">온도 설정</button>
-            <button class="mini" id="climateOnBtn" type="button">켜기</button>
-            <button class="mini" id="climateOffBtn" type="button">끄기</button>
+            <button class="mini" id="climateOnBtn" type="button">공조 켜기</button>
+            <button class="mini" id="climateOffBtn" type="button">공조 끄기</button>
           </div>
         </div>
       </section>
@@ -1719,7 +1719,7 @@
       }
       var rawErr = String(data.upstreamMessage || data.message || data.error || "");
       if (/cabin[_ ]?comfort/i.test(rawErr)) {
-        showToast("공조(예열)가 꺼져 있어서 열선·통풍을 켤 수 없어요.\n먼저 위에서 '공조 시작'을 눌러 주세요!", 6000);
+        showToast("공조(예열)가 꺼져 있어서 열선·통풍을 켤 수 없어요.\n먼저 맨 위 '공조 켜기'를 눌러 주세요!", 6000);
         return null;
       }
       var errText = data.message || "명령이 실패했어요";
