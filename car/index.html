@@ -930,40 +930,6 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>속도 제한 모드</h3><span class="tag" id="slTag">–</span></div>
-        <div class="info-sub" id="slStatus">–</div>
-        <div class="field-row" style="margin-top: 8px;">
-          <input type="number" id="slLimitKmh" min="24" max="160" step="5" value="100" aria-label="제한 속도 km/h">
-          <span class="muted" style="font-size:12px; font-weight:700;">km/h</span>
-          <button class="mini" id="slSetLimit" type="button">제한 속도 설정</button>
-        </div>
-        <div class="field-row">
-          <input type="text" id="slPin" inputmode="numeric" maxlength="4" placeholder="4자리 PIN" style="flex:1 1 110px;" aria-label="속도 제한 PIN">
-        </div>
-        <div class="field-row">
-          <button class="mini primary" id="slActivate" type="button" style="flex:1;">활성화</button>
-          <button class="mini" id="slDeactivate" type="button" style="flex:1;">비활성화</button>
-          <button class="mini danger" id="slClearPin" type="button" style="flex:1;">PIN 지우기</button>
-        </div>
-        <div class="field-row">
-          <button class="mini danger" id="slClearAdmin" type="button" style="flex:1;">관리자 PIN 초기화</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head"><h3>PIN to Drive</h3><span class="tag" id="ptdTag">–</span></div>
-        <div class="field-row" style="margin-top: 4px;">
-          <input type="text" id="ptdPin" inputmode="numeric" maxlength="4" placeholder="4자리 PIN" style="flex:1 1 110px;" aria-label="PIN to Drive PIN">
-        </div>
-        <div class="field-row">
-          <button class="mini primary" id="ptdOn" type="button" style="flex:1;">PIN 설정 · 켜기</button>
-          <button class="mini" id="ptdReset" type="button" style="flex:1;">PIN 재설정</button>
-          <button class="mini danger" id="ptdAdmin" type="button" style="flex:1;">관리자 초기화</button>
-        </div>
-        <div class="note">PIN을 바꾸려면 먼저 재설정(또는 관리자 초기화)을 한 뒤 새 PIN으로 다시 켜 주세요.</div>
-      </section>
-
-      <section class="card">
         <div class="card-head"><h3>게스트 모드</h3><span class="tag" id="guestTag">–</span></div>
         <div class="row">
           <div><div class="row-label">게스트 모드</div><div class="row-sub">게스트에게 일부 기능만 허용</div></div>
@@ -996,19 +962,11 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>차량 이름 · 홈링크</h3><span class="tag" id="nameTag"></span></div>
+        <div class="card-head"><h3>차량 이름</h3><span class="tag" id="nameTag"></span></div>
         <div class="field-row" style="margin-top: 4px;">
           <input type="text" id="carNameInput" maxlength="30" placeholder="차 이름" aria-label="차 이름">
           <button class="mini" id="carNameApply" type="button">이름 변경</button>
         </div>
-        <div class="field-row" style="margin-top: 6px;">
-          <input type="number" id="hlLat" step="0.000001" placeholder="위도" aria-label="홈링크 위도" style="flex:1 1 100px; width:auto;">
-          <input type="number" id="hlLon" step="0.000001" placeholder="경도" aria-label="홈링크 경도" style="flex:1 1 100px; width:auto;">
-        </div>
-        <div class="field-row">
-          <button class="mini" id="hlRun" type="button" style="flex:1;">홈링크 실행</button>
-        </div>
-        <div class="note">홈링크는 차고 문 개폐 장치가 설치된 차량만 동작해요. 좌표는 차량 위치로 미리 채워져요.</div>
       </section>
 
       <section class="card">
@@ -1662,20 +1620,7 @@
     $("valetTag").textContent = mg.valetMode === true ? "켜짐" : (mg.valetMode === false ? "꺼짐" : "–");
     $("valetTag").className = "tag" + (mg.valetMode === true ? " warn" : "");
 
-    var sl = mg.speedLimit || {};
-    var slText = "상태 정보 없음";
-    if (sl.active !== null && sl.active !== undefined) {
-      var bits = [sl.active ? "활성" : "비활성"];
-      if (sl.currentLimitMph !== null && sl.currentLimitMph !== undefined) bits.push("제한 " + mphToKmh(sl.currentLimitMph) + " km/h (" + sl.currentLimitMph + " mph)");
-      if (sl.pinCodeSet !== null && sl.pinCodeSet !== undefined) bits.push("PIN " + (sl.pinCodeSet ? "설정됨" : "없음"));
-      slText = bits.join(" · ");
-    }
-    $("slTag").textContent = sl.active === true ? "활성" : (sl.active === false ? "비활성" : "–");
-    $("slTag").className = "tag" + (sl.active === true ? " warn" : "");
-    $("slStatus").textContent = slText;
-    if (document.activeElement !== $("slLimitKmh") && sl.currentLimitMph) $("slLimitKmh").value = String(mphToKmh(sl.currentLimitMph));
 
-    $("ptdTag").textContent = mg.pinToDriveEnabled === true ? "켜짐" : (mg.pinToDriveEnabled === false ? "꺼짐" : "–");
     $("guestTag").textContent = mg.guestMode === true ? "켜짐" : (mg.guestMode === false ? "꺼짐" : "–");
     $("guestOff").classList.toggle("off-active", mg.guestMode === false);
     $("guestOn").classList.toggle("on", mg.guestMode === true);
@@ -1695,10 +1640,6 @@
     $("swStatus").textContent = swBits.join(" · ") || "업데이트 정보 없음";
 
     if (document.activeElement !== $("carNameInput") && !$("carNameInput").value) $("carNameInput").value = s.name || "";
-    if (s.location) {
-      if (document.activeElement !== $("hlLat") && !$("hlLat").value) $("hlLat").value = String(s.location.lat);
-      if (document.activeElement !== $("hlLon") && !$("hlLon").value) $("hlLon").value = String(s.location.lon);
-    }
   }
 
   /* ---------- 렌더: 상태·정비 탭 ---------- */
@@ -2106,49 +2047,6 @@
     sendCmd("reset_valet_pin", {}, $("valetReset"), "발렛 PIN을 초기화했어요");
   });
 
-  $("slSetLimit").addEventListener("click", async function () {
-    var mph = readLimitMph("slLimitKmh");
-    if (mph === null) return;
-    if (!(await askConfirm("속도 제한 설정", "제한 속도를 " + $("slLimitKmh").value + " km/h (" + mph + " mph)로 설정할까요?", "설정"))) return;
-    sendCmd("speed_limit_set_limit", { limitMph: mph }, $("slSetLimit"), "속도 제한을 " + $("slLimitKmh").value + " km/h로 설정했어요");
-  });
-  $("slActivate").addEventListener("click", async function () {
-    var pin = readPin("slPin", "속도 제한");
-    if (!pin) return;
-    if (!(await askConfirm("속도 제한 활성화", "속도 제한 모드를 활성화할까요?", "활성화"))) return;
-    sendCmd("speed_limit_activate", { pin: pin }, $("slActivate"), "속도 제한 모드를 활성화했어요");
-  });
-  $("slDeactivate").addEventListener("click", async function () {
-    var pin = readPin("slPin", "속도 제한");
-    if (!pin) return;
-    if (!(await askConfirm("속도 제한 비활성화", "속도 제한 모드를 비활성화할까요?", "비활성화"))) return;
-    sendCmd("speed_limit_deactivate", { pin: pin }, $("slDeactivate"), "속도 제한 모드를 비활성화했어요");
-  });
-  $("slClearPin").addEventListener("click", async function () {
-    var pin = readPin("slPin", "속도 제한");
-    if (!pin) return;
-    if (!(await askConfirm("속도 제한 PIN 지우기", "속도 제한 모드 PIN을 지울까요?", "지우기"))) return;
-    sendCmd("speed_limit_clear_pin", { pin: pin }, $("slClearPin"), "속도 제한 PIN을 지웠어요");
-  });
-  $("slClearAdmin").addEventListener("click", async function () {
-    if (!(await askConfirm("관리자 PIN 초기화", "관리자 권한으로 속도 제한 PIN을 초기화할까요?", "초기화"))) return;
-    sendCmd("speed_limit_clear_pin_admin", {}, $("slClearAdmin"), "속도 제한 PIN을 초기화했어요");
-  });
-
-  $("ptdOn").addEventListener("click", async function () {
-    var pin = readPin("ptdPin", "PIN to Drive");
-    if (!pin) return;
-    if (!(await askConfirm("PIN to Drive 켜기", "PIN to Drive를 켜고 PIN을 " + pin + "로 설정할까요?", "켜기"))) return;
-    sendCmd("set_pin_to_drive", { on: true, password: pin }, $("ptdOn"), "PIN to Drive를 켰어요");
-  });
-  $("ptdReset").addEventListener("click", async function () {
-    if (!(await askConfirm("PIN to Drive 재설정", "PIN to Drive를 끄고 저장된 PIN을 지울까요?", "재설정"))) return;
-    sendCmd("reset_pin_to_drive_pin", {}, $("ptdReset"), "PIN to Drive PIN을 초기화했어요");
-  });
-  $("ptdAdmin").addEventListener("click", async function () {
-    if (!(await askConfirm("PIN to Drive 관리자 초기화", "관리자 권한으로 PIN to Drive를 끄고 PIN을 지울까요?", "초기화"))) return;
-    sendCmd("clear_pin_to_drive_admin", {}, $("ptdAdmin"), "PIN to Drive를 초기화했어요");
-  });
 
   $("guestOn").addEventListener("click", async function () {
     if (!(await askConfirm("게스트 모드 켜기", "게스트 모드를 켤까요? 게스트에게 일부 기능만 허용돼요.", "켜기"))) return;
@@ -2183,12 +2081,6 @@
     if (!name) { showToast("차 이름을 입력해 주세요."); return; }
     if (!(await askConfirm("차 이름 변경", "차 이름을 '" + name + "'로 바꿀까요?", "변경"))) return;
     sendCmd("set_vehicle_name", { name: name }, $("carNameApply"), "차 이름을 '" + name + "'로 바꿨어요");
-  });
-  $("hlRun").addEventListener("click", async function () {
-    var lat = Number($("hlLat").value), lon = Number($("hlLon").value);
-    if (!isFinite(lat) || !isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) { showToast("위도·경도를 올바르게 입력해 주세요."); return; }
-    if (!(await askConfirm("홈링크 실행", "홈링크(차고 문 개폐)를 실행할까요?", "실행"))) return;
-    sendCmd("trigger_homelink", { lat: lat, lon: lon }, $("hlRun"), "홈링크를 실행했어요");
   });
 
   $("lowPowerOn").addEventListener("click", function () { sendCmd("set_low_power_mode", { on: true }, this, "저전력 모드를 켰어요"); });
