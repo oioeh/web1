@@ -1245,7 +1245,9 @@
   }
 
   /* ---------- 렌더: 히어로 ---------- */
+  var lastData = null;
   function renderStatus(d) {
+    lastData = d;
     var s = d.status || {};
     st = s;
     var veh = d.vehicle || {};
@@ -1690,8 +1692,9 @@
       }
       if (res.ok && data.ok === true) {
         showToast((okMsg || "명령을 보냈어요") + " · 잠시 후 상태를 자동으로 갱신해요");
-        if (lastStatus) {
-          var _cli = (lastStatus.climate = lastStatus.climate || {});
+        if (lastData && lastData.status) {
+          var _st = lastData.status;
+          var _cli = (_st.climate = _st.climate || {});
           var _skMap = { frontLeft: "left", frontRight: "right", rearLeft: "rearLeft", rearCenter: "rearCenter", rearRight: "rearRight" };
           var _ckMap = { frontLeft: "left", frontRight: "right" };
           if (action === "remote_seat_heater_request" && params && _skMap[params.seat]) {
@@ -1709,13 +1712,13 @@
           } else if (action === "remote_steering_wheel_heater_request" && params) {
             _cli.steeringWheelHeater = !!params.on;
           } else if (action === "door_lock") {
-            lastStatus.locked = true;
+            _st.locked = true;
           } else if (action === "door_unlock") {
-            lastStatus.locked = false;
+            _st.locked = false;
           } else if (action === "set_sentry_mode" && params) {
-            lastStatus.sentryMode = !!params.on;
+            _st.sentryMode = !!params.on;
           }
-          try { renderAll(lastStatus); } catch (_) {}
+          try { renderStatus(lastData); } catch (_) {}
         }
         if (action === "set_temps") tempDirty = false;
         if (action === "set_charge_limit") limitDirty = false;
