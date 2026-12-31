@@ -178,11 +178,77 @@
     box-shadow: inset 0 3px 0 var(--accent);
   }
   .view-tab:active { color: var(--text); }
-  main.grid[data-view="home"] .schedule-panel { display: none; }
+  main.grid[data-view="home"] .schedule-panel,
+  main.grid[data-view="home"] .ranking-panel { display: none; }
   main.grid[data-view="schedule"] .left-col,
-  main.grid[data-view="schedule"] .right-col { display: none; }
+  main.grid[data-view="schedule"] .right-col,
+  main.grid[data-view="schedule"] .ranking-panel { display: none; }
+  main.grid[data-view="ranking"] .left-col,
+  main.grid[data-view="ranking"] .right-col,
+  main.grid[data-view="ranking"] .schedule-panel { display: none; }
   @media (min-width: 680px) {
-    main.grid[data-view="schedule"] { grid-template-columns: 1fr; }
+    main.grid[data-view="schedule"],
+    main.grid[data-view="ranking"] { grid-template-columns: 1fr; }
+  }
+  .ranking-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 12px;
+    margin-top: 8px;
+  }
+  @media (max-width: 679px) {
+    .ranking-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  }
+  .kino-card {
+    display: flex; flex-direction: column;
+    text-decoration: none; color: inherit;
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+    transition: transform .12s ease, box-shadow .12s ease;
+    min-width: 0;
+  }
+  .kino-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.12); }
+  .kino-card-media {
+    position: relative; width: 100%; aspect-ratio: 2 / 3;
+    background: var(--surface); overflow: hidden;
+  }
+  .kino-card-poster {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .kino-card-poster-empty {
+    width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 36px; background: var(--surface-2); color: var(--muted);
+  }
+  .kino-card-rank {
+    position: absolute; top: 8px; left: 8px;
+    min-width: 28px; height: 28px; padding: 0 7px;
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums;
+    color: #fff; background: rgba(15, 23, 42, .82); backdrop-filter: blur(4px);
+    box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
+  .kino-card-rank.top1 { background: #d97706; }
+  .kino-card-rank.top2 { background: #64748b; }
+  .kino-card-rank.top3 { background: #b45309; }
+  .kino-card-diff {
+    position: absolute; top: 8px; right: 8px;
+    padding: 2px 6px; border-radius: 6px;
+    font-size: 11px; font-weight: 800; color: #fff;
+    background: rgba(15, 23, 42, .78); backdrop-filter: blur(4px);
+  }
+  .kino-card-diff.up { background: rgba(21, 128, 61, .92); }
+  .kino-card-diff.down { background: rgba(185, 28, 28, .92); }
+  .kino-card-diff.new { background: #ef4444; }
+  .kino-card-body {
+    padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 5px; flex: 1;
+  }
+  .kino-card-title {
+    font-size: 14px; font-weight: 800; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; word-break: keep-all;
+  }
+  .kino-card-meta {
+    display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: auto;
   }
 
   /* ---------- 일정 탭: 테슬라 모니터 한 화면(720~760px)에 달력+시간표 컴팩트 ---------- */
@@ -1135,6 +1201,7 @@
   <nav class="view-tabs" role="tablist" aria-label="화면 전환">
     <button type="button" class="view-tab active" data-view="home" role="tab" aria-selected="true">홈</button>
     <button type="button" class="view-tab" data-view="schedule" role="tab" aria-selected="false">일정</button>
+    <button type="button" class="view-tab" data-view="ranking" role="tab" aria-selected="false">랭킹</button>
   </nav>
 
   <main class="grid" id="mainGrid" data-view="home">
@@ -1146,7 +1213,6 @@
           <div style="display:flex;align-items:center;gap:4px">
             <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티</button>
             <button type="button" class="cal-nav-btn feed-btn" data-feed="breaking" id="breakingTabBtn">속보<span class="breaking-badge" id="breakingNewBadge" hidden></span><span class="feed-dot" aria-hidden="true"></span></button>
-            <button type="button" class="cal-nav-btn feed-btn" data-feed="kino">랭킹</button>
           </div>
           <div class="head-actions">
             <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
@@ -1264,6 +1330,21 @@
           </div>
         </div>
       </section>
+    <!-- ===== ranking tab: full-width kinolights big poster grid ===== -->
+    <section class="panel ranking-panel" style="grid-column: 1 / -1">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">키노라이츠 전체 랭킹</h2>
+          <div class="kino-meta" id="kinoFullMeta" style="margin-top:2px;font-size:12px;color:var(--muted)">상위 30 · 불러오기 대기 중</div>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="toggle-btn" id="kinoRefreshBtn">새로고침</button>
+        </div>
+      </div>
+      <div class="ranking-grid" id="kinoFullGrid">
+        <div class="empty" style="grid-column:1/-1">랭킹을 불러오는 중…</div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -5526,16 +5607,96 @@ window.addEventListener("resize", () => {
 
 /* ================= 상단 책갈피 탭 (홈 | 일정) ================= */
 let viewTab = "home";
+async function loadAndRenderKinoFull(force) {
+  const grid = document.getElementById("kinoFullGrid");
+  const meta = document.getElementById("kinoFullMeta");
+  if (!grid) return;
+  if (force || !(feedCache.kino || []).length) {
+    if (!(feedCache.kino || []).length) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">키노라이츠 랭킹 불러오는 중…</div>';
+    }
+    try {
+      const res = await fetch(AUTH_API + "/ranking/kino");
+      if (res.ok) {
+        const d = await res.json();
+        feedCache.kino = Array.isArray(d.items) ? d.items : [];
+        kinoUpdatedAt = d.updatedAt || new Date().toISOString();
+      }
+    } catch (_) {}
+  }
+  const list = feedCache.kino || [];
+  if (meta) {
+    meta.textContent = "키노라이츠 전체 랭킹" + (kinoUpdatedAt ? " · " + fmtKinoUpdated(kinoUpdatedAt) + " 기준" : "") + " · 상위 " + list.length;
+  }
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty" style="grid-column:1/-1">랭킹을 불러오지 못했어요 · 새로고침을 눌러 보세요</div>';
+    return;
+  }
+  grid.innerHTML = "";
+  list.forEach((it) => {
+    const a = document.createElement("a");
+    a.className = "kino-card";
+    a.href = it.url || ("https://kinolights.com/season/" + encodeURIComponent(it.id));
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    const rankNum = Number(it.rank) || 0;
+    const rankCls = rankNum >= 1 && rankNum <= 3 ? " top" + rankNum : "";
+    let diffHtml = "";
+    if (it.isNew) diffHtml = `<span class="kino-card-diff new">NEW</span>`;
+    else if (it.rankDiff > 0) diffHtml = `<span class="kino-card-diff up">▲${it.rankDiff}</span>`;
+    else if (it.rankDiff < 0) diffHtml = `<span class="kino-card-diff down">▼${Math.abs(it.rankDiff)}</span>`;
+    const badges = [];
+    if (it.inTheaters) badges.push(`<span class="kino-ott kino-ott-theater">극장</span>`);
+    (it.otts || []).forEach((n) => badges.push(`<span class="kino-ott ${kinoOttClass(n)}">${escapeHtml(n)}</span>`));
+    const scoreHtml = typeof it.score === "number" ? `<span class="kino-score">지수 ${it.score.toFixed(1)}</span>` : "";
+    a.innerHTML =
+      `<div class="kino-card-media">` +
+        (it.poster
+          ? `<img class="kino-card-poster" src="${escapeHtml(it.poster)}" alt="${escapeHtml(it.title)}" loading="lazy" referrerpolicy="no-referrer" />`
+          : `<div class="kino-card-poster-empty" aria-hidden="true">🎬</div>`) +
+        `<span class="kino-card-rank${rankCls}">${rankNum}</span>` +
+        diffHtml +
+      `</div>` +
+      `<div class="kino-card-body">` +
+        `<div class="kino-card-title">${escapeHtml(it.title)}</div>` +
+        `<div class="kino-card-meta">${badges.join("")}${scoreHtml}</div>` +
+      `</div>`;
+    const img = a.querySelector("img.kino-card-poster");
+    if (img) {
+      img.addEventListener("error", () => {
+        const cur = img.getAttribute("src") || "";
+        const orig = cur.replace("https://file-dit.kinolights.com/fit-in/0x300/", "https://file.kinolights.com/");
+        if (!img.getAttribute("data-fb") && orig !== cur) {
+          img.setAttribute("data-fb", "1");
+          img.src = orig;
+          return;
+        }
+        const ph = document.createElement("div");
+        ph.className = "kino-card-poster-empty";
+        ph.setAttribute("aria-hidden", "true");
+        ph.textContent = "🎬";
+        img.replaceWith(ph);
+      });
+    }
+    grid.appendChild(a);
+  });
+}
+document.getElementById("kinoRefreshBtn")?.addEventListener("click", () => loadAndRenderKinoFull(true));
+
 function setViewTab(view) {
-  viewTab = view === "schedule" ? "schedule" : "home";
+  viewTab = (view === "schedule" || view === "ranking") ? view : "home";
   const gridEl = document.getElementById("mainGrid") || document.querySelector("main.grid");
   if (gridEl) gridEl.dataset.view = viewTab;
   document.body.classList.toggle("view-schedule", viewTab === "schedule");
+  document.body.classList.toggle("view-ranking", viewTab === "ranking");
   document.querySelectorAll(".view-tab").forEach((b) => {
     const on = b.dataset.view === viewTab;
     b.classList.toggle("active", on);
     b.setAttribute("aria-selected", on ? "true" : "false");
   });
+  if (viewTab === "ranking") {
+    loadAndRenderKinoFull(false);
+  }
   if (viewTab === "schedule") {
     if (!calOpen) {
       calOpen = true;
