@@ -327,12 +327,15 @@
     padding: 9px 8px; text-align: center;
   }
   .tire .t-label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
-  .tire .t-bar { font-size: 21px; font-weight: 800; margin-top: 1px; }
-  .tire .t-bar small { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-left: 2px; }
-  .tire .t-psi { font-size: 11.5px; font-weight: 700; color: var(--muted); }
-  .tire.ok .t-bar { color: var(--green); }
-  .tire.low .t-bar { color: var(--red); }
-  .tire.high .t-bar { color: var(--amber); }
+  .tire .t-bar { font-size: 22px; font-weight: 800; margin-top: 1px; }
+  .tire .t-bar small { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 2px; }
+  .tire .t-psi { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .tire.ok { border-color: rgba(21, 128, 61, 0.25); background: rgba(21, 128, 61, 0.05); }
+  .tire.ok .t-bar, .tire.ok .t-psi { color: var(--green); }
+  .tire.warn { border-color: rgba(180, 83, 9, 0.45); background: rgba(245, 158, 11, 0.12); }
+  .tire.warn .t-bar, .tire.warn .t-psi { color: var(--amber); }
+  .tire.bad { border-color: rgba(185, 28, 28, 0.45); background: rgba(239, 68, 68, 0.12); }
+  .tire.bad .t-bar, .tire.bad .t-psi { color: var(--red); }
   .tire.na .t-bar { color: var(--muted); }
   .car-mid {
     grid-column: 1 / -1; display: flex; align-items: center; justify-content: center;
@@ -876,11 +879,11 @@
       <section class="card">
         <div class="card-head"><h3>타이어 공기압</h3><span class="tag" id="tireHint"></span></div>
         <div class="tire-widget">
-          <div class="tire na" id="tireFl"><div class="t-label">전좌 (운전석 앞)</div><div class="t-bar"><span id="tireFlBar">–</span><small>bar</small></div><div class="t-psi" id="tireFlPsi">– psi</div></div>
-          <div class="tire na" id="tireFr"><div class="t-label">전우 (조수석 앞)</div><div class="t-bar"><span id="tireFrBar">–</span><small>bar</small></div><div class="t-psi" id="tireFrPsi">– psi</div></div>
+          <div class="tire na" id="tireFl"><div class="t-label">전좌 (운전석 앞)</div><div class="t-bar"><span id="tireFlPsi">–</span><small>psi</small></div><div class="t-psi" id="tireFlState">–</div></div>
+          <div class="tire na" id="tireFr"><div class="t-label">전우 (조수석 앞)</div><div class="t-bar"><span id="tireFrPsi">–</span><small>psi</small></div><div class="t-psi" id="tireFrState">–</div></div>
           <div class="car-mid">A P P ─ 모 델 Y ─</div>
-          <div class="tire na" id="tireRl"><div class="t-label">후좌 (운전석 뒤)</div><div class="t-bar"><span id="tireRlBar">–</span><small>bar</small></div><div class="t-psi" id="tireRlPsi">– psi</div></div>
-          <div class="tire na" id="tireRr"><div class="t-label">후우 (조수석 뒤)</div><div class="t-bar"><span id="tireRrBar">–</span><small>bar</small></div><div class="t-psi" id="tireRrPsi">– psi</div></div>
+          <div class="tire na" id="tireRl"><div class="t-label">후좌 (운전석 뒤)</div><div class="t-bar"><span id="tireRlPsi">–</span><small>psi</small></div><div class="t-psi" id="tireRlState">–</div></div>
+          <div class="tire na" id="tireRr"><div class="t-label">후우 (조수석 뒤)</div><div class="t-bar"><span id="tireRrPsi">–</span><small>psi</small></div><div class="t-psi" id="tireRrState">–</div></div>
         </div>
       </section>
 
@@ -902,12 +905,7 @@
         <div class="card-head"><h3>차량 정보</h3><span class="tag" id="guiHint"></span></div>
         <div class="chips" id="infoChips"></div>
       </section>
-
       <section class="card">
-        <div class="card-head"><h3>정비 이력</h3><span class="tag" id="historyHint"></span></div>
-        <div id="historyList" class="empty">불러오는 중…</div>
-      </section>
-    <section class="card">
         <details class="fold">
           <summary>보안 · 관리 설정 (센트리 · 발렛 · SW 업데이트)</summary>
           <div style="margin-top: 10px;">
@@ -1109,7 +1107,6 @@
   var conn = null;
   var busy = false;
   var toastTimer = null;
-  var historyLoaded = false;
   var st = null;
   var tempC = 22.0;
   var tempDirty = false;
@@ -1295,7 +1292,6 @@
     document.querySelectorAll(".tab-btn").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-tab") === name); });
     showOnlyPane(name);
     try { localStorage.setItem(TAB_KEY, name); } catch (_) {}
-    if (name === "status" && !historyLoaded) loadHistory();
   }
   document.querySelectorAll(".tab-btn").forEach(function (b) {
     b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); });
@@ -1321,7 +1317,6 @@
     showView("main");
     renderControlGate();
     await loadStatus();
-    if (!historyLoaded) loadHistory();
   }
 
   /* ---------- 상태 불러오기 (항상 실시간 조회 = 차 깨우기 포함) ---------- */
@@ -1438,14 +1433,19 @@
     if (sec.sentry === true) items.push(["info", "센트리 켜짐"]);
     else if (sec.sentry === false) items.push(["", "센트리 꺼짐"]);
 
-    var lowTire = false, anyTire = false, anyHigh = false;
+    var anyTire = false, tireBad = false, tireWarn = false;
     ["fl", "fr", "rl", "rr"].forEach(function (k) {
       var t = tires[k];
-      if (t && t.psi !== null && t.psi !== undefined) { anyTire = true; if (t.psi < 33) lowTire = true; if (t.psi > 50) anyHigh = true; }
+      if (t && t.psi !== null && t.psi !== undefined) {
+        var pv = Number(t.psi);
+        anyTire = true;
+        if (pv < 36 || pv > 48) tireBad = true;
+        else if (pv < 39 || pv > 45) tireWarn = true;
+      }
     });
     if (!anyTire) items.push(["", "타이어 –"]);
-    else if (lowTire) items.push(["bad", "타이어 공기압 낮음"]);
-    else if (anyHigh) items.push(["warn", "타이어 공기압 높음"]);
+    else if (tireBad) items.push(["bad", "타이어 공기압 주의"]);
+    else if (tireWarn) items.push(["warn", "타이어 기준 이탈"]);
     else items.push(["ok", "타이어 정상"]);
 
     if (sw.expectedVersion && sw.expectedVersion !== sw.version) items.push(["warn", "SW " + (sw.version || "–") + " → " + sw.expectedVersion]);
@@ -1775,7 +1775,7 @@
     setTire("Rl", tires.rl);
     setTire("Rr", tires.rr);
     var anyTire = ["fl", "fr", "rl", "rr"].some(function (k) { return tires[k] && tires[k].psi !== null && tires[k].psi !== undefined; });
-    $("tireHint").textContent = anyTire ? "권장 42 psi(2.9 bar) 전후" : "정보 없음";
+    $("tireHint").textContent = anyTire ? "권장 42 psi (39~45 정상)" : "정보 없음";
 
     // 차량 정보
     var gui = s.gui || {};
@@ -1800,11 +1800,28 @@
 
   function setTire(prefix, t) {
     var card = $("tire" + prefix);
-    var bar = t && t.bar !== null && t.bar !== undefined ? Number(t.bar) : null;
     var psi = t && t.psi !== null && t.psi !== undefined ? Number(t.psi) : null;
-    $("tire" + prefix + "Bar").textContent = bar === null ? "–" : bar.toFixed(1);
-    $("tire" + prefix + "Psi").textContent = psi === null ? "– psi" : (Math.round(psi * 10) / 10).toFixed(1) + " psi";
-    card.className = "tire " + (psi === null ? "na" : psi < 33 ? "low" : psi > 50 ? "high" : "ok");
+    var stateEl = $("tire" + prefix + "State");
+    $("tire" + prefix + "Psi").textContent = psi === null ? "–" : (Math.round(psi * 10) / 10).toFixed(1);
+    if (psi === null) {
+      card.className = "tire na";
+      stateEl.textContent = "–";
+    } else if (psi < 36) {
+      card.className = "tire bad";
+      stateEl.textContent = "매우 낮음";
+    } else if (psi > 48) {
+      card.className = "tire bad";
+      stateEl.textContent = "매우 높음";
+    } else if (psi < 39) {
+      card.className = "tire warn";
+      stateEl.textContent = "약간 낮음";
+    } else if (psi > 45) {
+      card.className = "tire warn";
+      stateEl.textContent = "약간 높음";
+    } else {
+      card.className = "tire ok";
+      stateEl.textContent = "정상";
+    }
   }
 
   function renderLocation(loc) {
@@ -1831,109 +1848,6 @@
     $("linkNaverRoute").href = "https://map.naver.com/p/directions/-/" + lon + "," + lat + "," + nm + ",,/-/car";
   }
 
-  /* ---------- 정비 이력 ---------- */
-  async function loadHistory() {
-    var list = $("historyList");
-    list.className = "empty";
-    list.textContent = "불러오는 중…";
-    $("historyHint").textContent = "Tesla 공식 서비스 기록";
-    try {
-      var r = await apiGet("/tesla/service-history");
-      if (r.status === 401) {
-        if (r.data && r.data.error === "reauth-required") { $("historyHint").textContent = "다시 연결 필요"; list.textContent = "Tesla 연결을 다시 해 주세요."; }
-        else { list.textContent = "인증이 필요해요."; }
-        return;
-      }
-      if (!r.data || r.data.ok !== true) {
-        if (r.data && (r.data.error === "service-history-unavailable" || r.data.error === "service-history-failed")) {
-          historyLoaded = true;
-          list.textContent = "아직 정비 이력을 불러올 수 없어요. (Tesla 서버에 기록이 없거나 일시적으로 불가)";
-        } else {
-          list.textContent = "정비 이력을 불러오지 못했어요" + (r.data && r.data.error ? " (" + r.data.error + ")" : "");
-        }
-        return;
-      }
-      historyLoaded = true;
-      var visits = extractVisits(r.data.data);
-      renderVisits(visits);
-    } catch (_) {
-      list.textContent = "정비 이력을 불러오지 못했어요";
-    }
-  }
-
-  function extractVisits(data) {
-    if (!data) return [];
-    if (Array.isArray(data)) return data;
-    if (typeof data !== "object") return [];
-    var keys = ["visits", "service_visits", "serviceVisits", "service_history", "records", "items", "results", "history", "data"];
-    for (var i = 0; i < keys.length; i++) {
-      if (Array.isArray(data[keys[i]])) return data[keys[i]];
-    }
-    for (var k in data) {
-      if (Object.prototype.hasOwnProperty.call(data, k) && Array.isArray(data[k])) return data[k];
-    }
-    return [];
-  }
-
-  function fmtVisitDate(v) {
-    var raw = v.completed_at || v.completedAt || v.ended_at || v.endedAt || v.started_at || v.startedAt || v.created_at || v.createdAt || v.scheduled_at || v.scheduledAt || v.date || null;
-    if (!raw) return "";
-    var ms = typeof raw === "number" ? (raw > 100000000000 ? raw : raw * 1000) : Date.parse(raw);
-    if (!isFinite(ms)) return String(raw);
-    var d = new Date(ms);
-    return d.getFullYear() + "." + pad2(d.getMonth() + 1) + "." + pad2(d.getDate()) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes());
-  }
-
-  function renderVisits(visits) {
-    var list = $("historyList");
-    if (!visits || !visits.length) {
-      list.className = "empty";
-      list.textContent = "표시할 정비 기록이 없어요.";
-      $("historyHint").textContent = "0건";
-      return;
-    }
-    list.className = "";
-    $("historyHint").textContent = visits.length + "건";
-    var html = visits.map(function (v) {
-      if (v === null || v === undefined) return "";
-      if (typeof v !== "object") return '<div class="visit"><div class="visit-desc">' + escapeHtml(String(v)) + "</div></div>";
-      var dateText = fmtVisitDate(v);
-      var typeRaw = v.visit_type || v.visitType || v.type || "";
-      var typeLabel = VISIT_TYPE_LABEL[typeRaw] || typeRaw || "";
-      var statusRaw = v.status || "";
-      var statusLabel = VISIT_STATUS_LABEL[statusRaw] || statusRaw || "";
-      var desc = v.description || v.summary || v.title || v.concern || v.reason || v.notes || v.work_summary || "";
-      var metaBits = [];
-      var facility = v.service_center_name || v.serviceCenterName || v.facility_name || v.facilityName || v.center_name || v.dealer_name || v.dealerName || v.location_name || v.locationName || v.address || "";
-      if (facility) metaBits.push(String(facility));
-      if (v.odometer !== undefined && v.odometer !== null) metaBits.push("주행 " + Math.round(Number(v.odometer)).toLocaleString("ko-KR") + " mi");
-
-      var used = { visit_type: 1, visitType: 1, type: 1, status: 1, description: 1, summary: 1, title: 1, concern: 1, reason: 1, notes: 1, work_summary: 1,
-        completed_at: 1, completedAt: 1, ended_at: 1, endedAt: 1, started_at: 1, startedAt: 1, created_at: 1, createdAt: 1, scheduled_at: 1, scheduledAt: 1, date: 1,
-        service_center_name: 1, serviceCenterName: 1, facility_name: 1, facilityName: 1, center_name: 1, dealer_name: 1, dealerName: 1, location_name: 1, locationName: 1, address: 1, odometer: 1 };
-      var rest = {};
-      Object.keys(v).forEach(function (k) {
-        if (used[k]) return;
-        if (k === "service_visit_id" || k === "serviceVisitId" || k === "id" || k === "vin") return;
-        var val = v[k];
-        if (val === null || val === undefined || val === "" || typeof val === "object") return;
-        rest[k] = val;
-      });
-      var hasRest = Object.keys(rest).length > 0;
-
-      var h = '<div class="visit"><div class="visit-top">';
-      h += '<span class="visit-date">' + escapeHtml(dateText || "날짜 정보 없음") + "</span>";
-      if (typeLabel) h += '<span class="visit-tag">' + escapeHtml(typeLabel) + "</span>";
-      if (statusLabel) h += '<span class="visit-tag' + (statusRaw === "delivered" ? " done" : "") + '">' + escapeHtml(statusLabel) + "</span>";
-      h += "</div>";
-      if (desc) h += '<div class="visit-desc">' + escapeHtml(String(desc)) + "</div>";
-      if (metaBits.length) h += '<div class="visit-meta">' + escapeHtml(metaBits.join(" · ")) + "</div>";
-      if (hasRest) h += "<details><summary>자세히</summary><pre>" + escapeHtml(JSON.stringify(rest, null, 1)) + "</pre></details>";
-      h += "</div>";
-      return h;
-    }).join("");
-    list.innerHTML = html || '<div class="empty">표시할 정비 기록이 없어요.</div>';
-  }
 
   /* ---------- 권한 게이트 ---------- */
   function renderControlGate() {
