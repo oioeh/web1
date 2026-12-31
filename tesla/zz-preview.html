@@ -23,10 +23,10 @@
     --up: #f04452;
     --down: #3182f6;
     --flat: #8f9bb0;
-    --hs-bg: rgba(56, 189, 248, 0.14);
-    --hs-text: #38bdf8;
-    --hg-bg: rgba(251, 191, 36, 0.14);
-    --hg-text: #fbbf24;
+    --hs-bg: rgba(148, 163, 184, 0.20);
+    --hs-text: #cbd5e1;
+    --hg-bg: rgba(148, 163, 184, 0.12);
+    --hg-text: #aeb9c6;
     --accent: #14b8a6;
     --next: #a78bfa;
     --font-sans: "NanumSquareRound", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -43,10 +43,10 @@
     --up: #e11d48;
     --down: #2563eb;
     --flat: #64748b;
-    --hs-bg: #e0f2fe;
-    --hs-text: #0284c7;
-    --hg-bg: #fef3c7;
-    --hg-text: #d97706;
+    --hs-bg: #e8edf3;
+    --hs-text: #3f4a59;
+    --hg-bg: #f1f3f5;
+    --hg-text: #5b6675;
     --accent: #0f766e;
     --next: #7c3aed;
   }
@@ -63,10 +63,10 @@
       --up: #e11d48;
       --down: #2563eb;
       --flat: #64748b;
-      --hs-bg: #e0f2fe;
-      --hs-text: #0284c7;
-      --hg-bg: #fef3c7;
-      --hg-text: #d97706;
+      --hs-bg: #e8edf3;
+      --hs-text: #3f4a59;
+      --hg-bg: #f1f3f5;
+      --hg-text: #5b6675;
       --accent: #0f766e;
       --next: #7c3aed;
     }
@@ -191,35 +191,34 @@
     main.grid[data-view="schedule"] .cal-nav-row { margin-bottom: 4px; }
     main.grid[data-view="schedule"] .cal-weekdays { margin-bottom: 2px; }
     main.grid[data-view="schedule"] .cal-grid { gap: 2px; margin-bottom: 6px; }
-    main.grid[data-view="schedule"] .cal-cell { min-height: 74px; padding: 3px 5px; gap: 2px; }
-    main.grid[data-view="schedule"] .cal-num { margin-bottom: 1px; }
-    main.grid[data-view="schedule"] .cal-evs { gap: 2px; }
-    main.grid[data-view="schedule"] .cal-ev { padding: 1.5px 5px; }
+    main.grid[data-view="schedule"] .cal-cell { min-height: 74px; padding: 3px 4px; gap: 1px; }
+    main.grid[data-view="schedule"] .cal-num { font-size: 12px; margin-bottom: 0; }
+    main.grid[data-view="schedule"] .cal-evs { gap: 1.5px; }
+    main.grid[data-view="schedule"] .cal-ev { font-size: 10.5px; line-height: 1.25; padding: 1px 4px; border-left-width: 2px; }
+    main.grid[data-view="schedule"] .cal-more { font-size: 10px; }
     main.grid[data-view="schedule"] .day-detail-head { margin-bottom: 4px; padding-top: 4px; }
     main.grid[data-view="schedule"] #kidDayTabs { margin-bottom: 4px !important; }
     main.grid[data-view="schedule"] .sched-list { gap: 4px; }
     main.grid[data-view="schedule"] .sched-row { padding: 5px 10px; }
     main.grid[data-view="schedule"] .sched-name { font-size: 14.5px; }
     main.grid[data-view="schedule"] .sched-time { font-size: 13px; }
+    main.grid[data-view="schedule"] .today-events { padding: 4px 7px; margin-bottom: 5px; }
+    main.grid[data-view="schedule"] .today-events-head { margin-bottom: 2px; }
+    main.grid[data-view="schedule"] .today-ev-row { font-size: 11.5px; padding: 1px 0; }
   }
 
   /* 넓은 모니터에서는 시간표를 달력 오른쪽에 컴팩트하게 나란히 */
   @media (min-width: 900px) {
     main.grid[data-view="schedule"] .schedule-panel {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 318px;
+      grid-template-columns: minmax(0, 1fr) 300px;
       column-gap: 14px;
       align-items: start;
     }
     main.grid[data-view="schedule"] .schedule-panel > .panel-head { grid-column: 1; grid-row: 1; }
     main.grid[data-view="schedule"] .schedule-panel > .cal-filter-bar { grid-column: 1; grid-row: 2; }
     main.grid[data-view="schedule"] .schedule-panel > .cal-body { grid-column: 1; grid-row: 3; }
-    main.grid[data-view="schedule"] .schedule-panel > .day-detail-head {
-      grid-column: 2; grid-row: 1; align-self: start;
-      border-top: none; padding-top: 2px; margin-bottom: 2px;
-    }
-    main.grid[data-view="schedule"] .schedule-panel > #kidDayTabs { grid-column: 2; grid-row: 2; }
-    main.grid[data-view="schedule"] .schedule-panel > .sched-list { grid-column: 2; grid-row: 3; }
+    main.grid[data-view="schedule"] .schedule-panel > .sched-side { grid-column: 2; grid-row: 1 / span 3; }
     main.grid[data-view="schedule"] .sched-list > div { grid-template-columns: 1fr !important; gap: 4px !important; }
   }
 
@@ -440,6 +439,24 @@
     flex-shrink: 0;
   }
   .sched-list.collapsed { display: none; }
+
+  /* ---------- 오늘의 일정 (일정 탭) ---------- */
+  .sched-side { min-width: 0; display: flex; flex-direction: column; }
+  .today-events {
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface-2); padding: 6px 9px; margin-bottom: 8px;
+  }
+  .today-events-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 4px;
+  }
+  .today-events-date { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .today-events-list { display: flex; flex-direction: column; gap: 2px; }
+  .today-ev-row { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; line-height: 1.3; color: var(--text); min-width: 0; }
+  .today-ev-dot { flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: #94a3b8; align-self: center; }
+  .today-ev-time { flex-shrink: 0; min-width: 42px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .today-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .today-ev-empty { font-size: 12px; color: var(--muted); padding: 1px 0; }
 
   /* ---------- schedule rows ---------- */
   .sched-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1212,16 +1229,27 @@
           </div>
           <div class="cal-grid" id="calGrid"></div>
         </div>
-        <div class="day-detail-head" id="dayDetailHead" style="flex-wrap:wrap;gap:6px">
-          <span class="detail-date">🎒 현서·현균 시간표</span>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span id="kidSyncHint" style="font-size:11px;color:var(--accent)"></span>
-            <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
+        <div class="sched-side" id="schedSide">
+          <div class="today-events" id="todayEvents">
+            <div class="today-events-head">
+              <span>📌 오늘의 일정</span>
+              <span class="today-events-date" id="todayEventsDate"></span>
+            </div>
+            <div class="today-events-list" id="todayEventsList">
+              <div class="today-ev-empty">일정 불러오는 중…</div>
+            </div>
           </div>
-        </div>
-        <div id="kidDayTabs" style="display:flex;gap:4px;margin-bottom:8px"></div>
-        <div class="sched-list" id="schedList">
-          <div class="empty">잠금을 풀면 시간표가 표시됩니다</div>
+          <div class="day-detail-head" id="dayDetailHead" style="flex-wrap:wrap;gap:6px">
+            <span class="detail-date">🎒 현서·현균 시간표</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span id="kidSyncHint" style="font-size:11px;color:var(--accent)"></span>
+              <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
+            </div>
+          </div>
+          <div id="kidDayTabs" style="display:flex;gap:4px;margin-bottom:8px"></div>
+          <div class="sched-list" id="schedList">
+            <div class="empty">잠금을 풀면 시간표가 표시됩니다</div>
+          </div>
         </div>
       </section>
   </main>
@@ -2677,12 +2705,51 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
     `</button>`;
   }).join("") : '<div class="empty" style="padding:14px 6px;font-size:12px">수업 없음</div>';
   return `<div style="min-width:0;display:flex;flex-direction:column;gap:5px">` +
-    `<div style="font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:${headBg};color:${headClr};text-align:center">${childName}</div>` +
+    `<div style="font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:${headBg};color:${headClr};text-align:center"><span style="font-size:9px;vertical-align:1px;opacity:0.75">${isHs ? "●" : "○"}</span> ${childName}</div>` +
     rows +
   `</div>`;
 }
 
+function isKidCalEvent(ev) {
+  const kc = getKidsCalMeta();
+  if (kc && ev.calId && ev.calId === kc.id) return true;
+  if ((ev.calName || "").includes("시간표")) return true;
+  const s = ev.summary || "";
+  return s.startsWith("현서.") || s.startsWith("현균.");
+}
+
+function renderTodayEvents() {
+  const listEl = document.getElementById("todayEventsList");
+  const dateEl = document.getElementById("todayEventsDate");
+  if (!listEl) return;
+  const ds = selectedDate || kstDateStr(0);
+  const d = new Date(ds + "T00:00:00");
+  const wd = ["일", "월", "화", "수", "목", "금", "토"][d.getDay()] || "";
+  const isToday = ds === kstDateStr(0);
+  if (dateEl) dateEl.textContent = `${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))} (${wd})${isToday ? " · 오늘" : ""}`;
+  if (!decrypted) {
+    listEl.innerHTML = '<div class="today-ev-empty">잠금을 풀면 일정이 표시됩니다</div>';
+    return;
+  }
+  const evs = (typeof visibleDetailEvents === "function" ? visibleDetailEvents(allEvents()) : allEvents())
+    .filter((ev) => ev && ev.date === ds && !isKidCalEvent(ev))
+    .sort(sortEvents);
+  if (!evs.length) {
+    listEl.innerHTML = '<div class="today-ev-empty">이 날 일정이 없어요</div>';
+    return;
+  }
+  listEl.innerHTML = evs.map((ev) => {
+    const time = ev.allDay ? "종일" : (ev.start ? `${ev.start}${ev.end ? "~" + ev.end : ""}` : "");
+    return `<div class="today-ev-row" title="${escapeHtml(ev.summary || "")}">` +
+      `<span class="today-ev-dot" aria-hidden="true"></span>` +
+      `<span class="today-ev-time">${escapeHtml(time)}</span>` +
+      `<span class="today-ev-title">${escapeHtml(ev.summary || "")}</span>` +
+      `</div>`;
+  }).join("");
+}
+
 function renderDayDetail() {
+  renderTodayEvents();
   const tabsEl = document.getElementById("kidDayTabs");
   const list = document.getElementById("schedList");
   if (!decrypted) {
