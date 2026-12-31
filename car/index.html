@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f5f5f7">
+<meta name="theme-color" content="#f3f6fa">
 <title>내 차 상태판</title>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -12,22 +12,22 @@
 <link rel="stylesheet" href="https://oioeh.com/nsr.css">
 <style>
   :root {
-    --bg: #f5f5f7;
+    --bg: #f3f6fa;
     --card: #ffffff;
-    --card-2: #f0f0f2;
-    --text: #111111;
-    --muted: #71717a;
-    --border: #e4e4e7;
-    --accent: #18181b;
-    --accent-soft: rgba(24, 24, 27, 0.08);
-    --green: #16a34a;
-    --green-soft: rgba(22, 163, 74, 0.12);
+    --card-2: #f1f5f9;
+    --text: #141b26;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.12);
     --amber: #b45309;
     --amber-soft: rgba(217, 119, 6, 0.12);
     --red: #dc2626;
-    --red-soft: rgba(220, 38, 38, 0.1);
-    --gray-soft: rgba(113, 113, 122, 0.12);
-    --shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+    --red-soft: rgba(220, 38, 38, 0.10);
+    --gray-soft: rgba(100, 116, 139, 0.12);
+    --shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
   }
   :root[data-theme="dark"] {
     --bg: #09090b;
@@ -36,8 +36,8 @@
     --text: #f4f4f5;
     --muted: #a1a1aa;
     --border: #3f3f46;
-    --accent: #f4f4f5;
-    --accent-soft: rgba(244, 244, 245, 0.14);
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
     --green: #22c55e;
     --green-soft: rgba(34, 197, 94, 0.16);
     --amber: #fbbf24;
@@ -180,7 +180,7 @@
     color: var(--muted); font-family: inherit; font-size: 12.5px; font-weight: 800; letter-spacing: -0.02em;
     cursor: pointer; white-space: nowrap; -webkit-appearance: none;
   }
-  .tab-btn.on { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(31, 36, 48, 0.08); }
+  .tab-btn.on { background: var(--card); color: var(--accent); box-shadow: 0 2px 8px rgba(37, 99, 235, 0.12); }
   @media (max-width: 400px) {
     .tab-btn { font-size: 11.5px; letter-spacing: -0.04em; }
   }
@@ -204,8 +204,8 @@
   }
   .mini:active:not(:disabled) { transform: scale(0.97); }
   .mini:disabled { opacity: 0.5; }
-  .mini.on { background: #18181b; border-color: #18181b; color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); }
-  .mini.off-active { background: #e4e4e7; border-color: #d4d4d8; color: #3f3f46; }
+  .mini.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.24); }
+  .mini.off-active { background: #e2e8f0; border-color: #cbd5e1; color: #334155; }
   .mini.warn { color: var(--amber); }
   .mini.danger { color: var(--red); }
   .mini.primary { background: var(--accent); border-color: transparent; color: #fff; }
@@ -220,9 +220,9 @@
   .seg-btn:active:not(:disabled) { transform: scale(0.97); }
   .seg-btn.heat:not([data-level="0"]) { color: #dc2626; }
   .seg-btn.cool:not([data-level="0"]) { color: #2563eb; }
-  .seg-btn.on { background: #18181b; border-color: transparent; color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); }
-  .seg-btn.on.off-active { background: #e4e4e7; border-color: #d4d4d8; color: #3f3f46; box-shadow: none; }
-  .seg-btn.on.heat, .seg-btn.on.cool { background: #18181b; color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14); }
+  .seg-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22); }
+  .seg-btn.on.off-active { background: #e2e8f0; border-color: #cbd5e1; color: #334155; box-shadow: none; }
+  .seg-btn.on.heat, .seg-btn.on.cool { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22); }
   .seg-btn:disabled { opacity: 0.5; }
 
   .temp-row { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
