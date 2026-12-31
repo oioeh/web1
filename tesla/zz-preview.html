@@ -2710,14 +2710,6 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
   `</div>`;
 }
 
-function isKidCalEvent(ev) {
-  const kc = getKidsCalMeta();
-  if (kc && ev.calId && ev.calId === kc.id) return true;
-  if ((ev.calName || "").includes("시간표")) return true;
-  const s = ev.summary || "";
-  return s.startsWith("현서.") || s.startsWith("현균.");
-}
-
 function renderTodayEvents() {
   const listEl = document.getElementById("todayEventsList");
   const dateEl = document.getElementById("todayEventsDate");
@@ -2731,9 +2723,7 @@ function renderTodayEvents() {
     listEl.innerHTML = '<div class="today-ev-empty">잠금을 풀면 일정이 표시됩니다</div>';
     return;
   }
-  const evs = (typeof visibleDetailEvents === "function" ? visibleDetailEvents(allEvents()) : allEvents())
-    .filter((ev) => ev && ev.date === ds && !isKidCalEvent(ev))
-    .sort(sortEvents);
+  const evs = allEvents().filter((ev) => ev && ev.date === ds).sort(sortEvents);
   if (!evs.length) {
     listEl.innerHTML = '<div class="today-ev-empty">이 날 일정이 없어요</div>';
     return;
@@ -6048,6 +6038,10 @@ document.addEventListener("visibilitychange", () => {
     events: [
       { date: "2026-12-31", allDay: true, start: "", end: "", summary: "가족 저녁 외식", location: "", calId: "pv1", calName: "가족 일정", calColor: "#14b8a6" },
       { date: "2026-12-31", allDay: false, start: "15:00", end: "16:00", summary: "병원 예약", location: "", calId: "pv1", calName: "가족 일정", calColor: "#14b8a6" },
+      { date: "2026-12-31", allDay: false, start: "14:20", end: "15:10", summary: "현서.피아노", location: "", calId: "pv2", calName: "시간표(현서,현균)", calColor: "#38bdf8" },
+      { date: "2026-12-31", allDay: false, start: "16:00", end: "17:00", summary: "현서.줄넘기", location: "", calId: "pv2", calName: "시간표(현서,현균)", calColor: "#38bdf8" },
+      { date: "2026-12-31", allDay: false, start: "17:00", end: "18:00", summary: "현균.리틀팍스", location: "셔틀 4:30 - 6:05", calId: "pv2", calName: "시간표(현서,현균)", calColor: "#38bdf8" },
+      { date: "2026-12-31", allDay: false, start: "19:00", end: "20:00", summary: "현균.태권도", location: "", calId: "pv2", calName: "시간표(현서,현균)", calColor: "#38bdf8" },
       { date: "2027-01-01", allDay: true, start: "", end: "", summary: "신정", location: "", calId: "pv1", calName: "가족 일정", calColor: "#14b8a6" },
       { date: "2027-01-05", allDay: false, start: "10:00", end: "11:00", summary: "업무 미팅", location: "", calId: "pv3", calName: "업무", calColor: "#a78bfa" },
       { date: "2027-01-08", allDay: false, start: "14:00", end: "15:30", summary: "현서 미술학원", location: "", calId: "pv2", calName: "시간표(현서,현균)", calColor: "#38bdf8" },

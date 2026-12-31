@@ -2710,14 +2710,6 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
   `</div>`;
 }
 
-function isKidCalEvent(ev) {
-  const kc = getKidsCalMeta();
-  if (kc && ev.calId && ev.calId === kc.id) return true;
-  if ((ev.calName || "").includes("시간표")) return true;
-  const s = ev.summary || "";
-  return s.startsWith("현서.") || s.startsWith("현균.");
-}
-
 function renderTodayEvents() {
   const listEl = document.getElementById("todayEventsList");
   const dateEl = document.getElementById("todayEventsDate");
@@ -2731,9 +2723,7 @@ function renderTodayEvents() {
     listEl.innerHTML = '<div class="today-ev-empty">잠금을 풀면 일정이 표시됩니다</div>';
     return;
   }
-  const evs = (typeof visibleDetailEvents === "function" ? visibleDetailEvents(allEvents()) : allEvents())
-    .filter((ev) => ev && ev.date === ds && !isKidCalEvent(ev))
-    .sort(sortEvents);
+  const evs = allEvents().filter((ev) => ev && ev.date === ds).sort(sortEvents);
   if (!evs.length) {
     listEl.innerHTML = '<div class="today-ev-empty">이 날 일정이 없어요</div>';
     return;
