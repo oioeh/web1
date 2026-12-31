@@ -1733,6 +1733,11 @@
         showToast(data.message || "명령 권한을 다시 승인해 주세요.", 5000);
         return null;
       }
+      var rawErr = String(data.upstreamMessage || data.message || data.error || "");
+      if (/cabin[_ ]?comfort/i.test(rawErr)) {
+        showToast("공조(예열)가 꺼져 있어서 열선·통풍을 켤 수 없어요.\n먼저 위에서 '공조 시작'을 눌러 주세요!", 6000);
+        return null;
+      }
       var errText = data.message || "명령이 실패했어요";
       if (data.upstreamMessage) errText += "\n사유: " + data.upstreamMessage;
       showToast(errText, data.upstreamMessage ? 9000 : 4800);
