@@ -27,6 +27,8 @@
     --hs-text: #cbd5e1;
     --hg-bg: rgba(148, 163, 184, 0.12);
     --hg-text: #aeb9c6;
+    --kid-head-bg: #3f4a5c;
+    --kid-head-text: #f1f5f9;
     --accent: #14b8a6;
     --next: #a78bfa;
     --font-sans: "NanumSquareRound", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -47,6 +49,8 @@
     --hs-text: #3f4a59;
     --hg-bg: #f1f3f5;
     --hg-text: #5b6675;
+    --kid-head-bg: #334155;
+    --kid-head-text: #ffffff;
     --accent: #0f766e;
     --next: #7c3aed;
   }
@@ -67,6 +71,8 @@
       --hs-text: #3f4a59;
       --hg-bg: #f1f3f5;
       --hg-text: #5b6675;
+      --kid-head-bg: #334155;
+      --kid-head-text: #ffffff;
       --accent: #0f766e;
       --next: #7c3aed;
     }
@@ -457,6 +463,12 @@
   .today-ev-time { flex-shrink: 0; min-width: 42px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .today-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .today-ev-empty { font-size: 12px; color: var(--muted); padding: 1px 0; }
+
+  .kid-head {
+    font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px;
+    background: var(--kid-head-bg); color: var(--kid-head-text);
+    text-align: center; letter-spacing: 0.02em;
+  }
 
   /* ---------- schedule rows ---------- */
   .sched-list { display: flex; flex-direction: column; gap: 8px; }
@@ -2657,9 +2669,6 @@ document.querySelectorAll("[data-kid-filter]").forEach((btn) => {
 });
 
 function renderKidCol(childName, items, isToday, nowMin, statusMap) {
-  const isHs = childName === "현서";
-  const headBg = isHs ? "var(--hs-bg)" : "var(--hg-bg)";
-  const headClr = isHs ? "var(--hs-text)" : "var(--hg-text)";
   const nextIdx = isToday ? items.findIndex((it) => toMin(it.start) > nowMin) : -1;
   const rows = items.length ? items.map((it, idx) => {
     const st = toMin(it.start);
@@ -2690,7 +2699,7 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
         ? "background:rgba(148,163,184,0.2);color:var(--muted)"
         : "";
     const dimStyle = (status === "결석" || status === "휴강") ? "opacity:0.62;" : "";
-    const rowClr = it.calColor || headClr;
+    const rowClr = it.calColor || "var(--muted)";
     return `<button type="button" class="sched-row${isNow ? " now" : ""}" data-kid-item="${it.id}" style="width:100%;text-align:left;cursor:pointer;color:var(--text);font-family:var(--font-sans);border:1px solid var(--border);border-left:3px solid ${escapeHtml(rowClr)};padding:4px 7px;${dimStyle}">` +
       `<div class="sched-left"><div class="sched-info">` +
         `<div class="sched-name" style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
@@ -2705,7 +2714,7 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
     `</button>`;
   }).join("") : '<div class="empty" style="padding:14px 6px;font-size:12px">수업 없음</div>';
   return `<div style="min-width:0;display:flex;flex-direction:column;gap:5px">` +
-    `<div style="font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;background:${headBg};color:${headClr};text-align:center"><span style="font-size:9px;vertical-align:1px;opacity:0.75">${isHs ? "●" : "○"}</span> ${childName}</div>` +
+    `<div class="kid-head">${childName}</div>` +
     rows +
   `</div>`;
 }
