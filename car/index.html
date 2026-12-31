@@ -171,7 +171,7 @@
 
   /* Tabs */
   .tabbar {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
     background: var(--card-2); padding: 4px; border-radius: 14px; margin-bottom: 10px;
     position: sticky; top: 0; z-index: 30;
   }
@@ -481,23 +481,12 @@
       <p class="ctrl-note">처음 한 번은 차에 <b>가상 키</b>를 추가해야 해요. 휴대폰에서 <a href="https://tesla.com/_ak/oioeh.com" target="_blank" rel="noopener">tesla.com/_ak/oioeh.com</a> 을 열어 차량에 키를 추가해 주세요.</p>
     </section>
 
-    <!-- 빠른 버튼 -->
-    <div class="quick-grid" id="quickBar" hidden>
-      <button class="qbtn" id="qLock" type="button"><span class="ql" id="qLockLabel">잠금</span></button>
-      <button class="qbtn" id="qClimate" type="button"><span class="ql" id="qClimateLabel">공조 켜기</span></button>
-      <button class="qbtn" id="qFrunk" type="button"><span class="ql">프렁크</span></button>
-      <button class="qbtn" id="qTrunk" type="button"><span class="ql" id="qTrunkLabel">트렁크 열기</span></button>
-      <button class="qbtn" id="qChargePort" type="button"><span class="ql" id="qChargePortLabel">충전구 열기</span></button>
-      <button class="qbtn" id="qLights" type="button"><span class="ql">라이트</span></button>
-    </div>
-
     <!-- 탭 바 -->
     <div class="tabbar" id="tabbar" role="tablist" hidden>
-      <button class="tab-btn on" data-tab="climate" role="tab" type="button">공조·차박</button>
+      <button class="tab-btn on" data-tab="climate" role="tab" type="button">공조</button>
       <button class="tab-btn" data-tab="charge" role="tab" type="button">충전</button>
-      <button class="tab-btn" data-tab="body" role="tab" type="button">차체·미디어</button>
-      <button class="tab-btn" data-tab="security" role="tab" type="button">보안·관리</button>
-      <button class="tab-btn" data-tab="status" role="tab" type="button">상태·정비</button>
+      <button class="tab-btn" data-tab="body" role="tab" type="button">차체</button>
+      <button class="tab-btn" data-tab="status" role="tab" type="button">상태</button>
     </div>
 
     <!-- 탭 1: 공조·차박 -->
@@ -849,8 +838,80 @@
       </section>
     </div>
 
-    <!-- 탭 4: 보안·관리 -->
-    <div class="tab-panel" id="pane-security" hidden>
+    <!-- 탭 5: 상태·정비 -->
+    <div class="tab-panel" id="pane-status" hidden>
+      <div class="grid4" style="margin-bottom: 10px;">
+        <div class="info-card">
+          <div class="info-label">실내 온도</div>
+          <div class="info-value" id="insideTemp">–</div>
+          <div class="info-sub" id="insideSub"></div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">실외 온도</div>
+          <div class="info-value" id="outsideTemp">–</div>
+          <div class="info-sub" id="outsideSub"></div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">누적 주행거리</div>
+          <div class="info-value" id="odoText">–</div>
+          <div class="info-sub" id="odoSub"></div>
+        </div>
+        <div class="info-card">
+          <div class="info-label">소프트웨어</div>
+          <div class="info-value" id="swText">–</div>
+          <div class="info-sub" id="swSub"></div>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="card-head"><h3>문 · 창문 · 잠금</h3><span class="tag" id="chipHint"></span></div>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>공조 · 보안 상태</h3><span class="tag" id="envHint"></span></div>
+        <div class="chips" id="envChips"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>타이어 공기압</h3><span class="tag" id="tireHint"></span></div>
+        <div class="tire-widget">
+          <div class="tire na" id="tireFl"><div class="t-label">전좌 (운전석 앞)</div><div class="t-bar"><span id="tireFlBar">–</span><small>bar</small></div><div class="t-psi" id="tireFlPsi">– psi</div></div>
+          <div class="tire na" id="tireFr"><div class="t-label">전우 (조수석 앞)</div><div class="t-bar"><span id="tireFrBar">–</span><small>bar</small></div><div class="t-psi" id="tireFrPsi">– psi</div></div>
+          <div class="car-mid">A P P ─ 모 델 Y ─</div>
+          <div class="tire na" id="tireRl"><div class="t-label">후좌 (운전석 뒤)</div><div class="t-bar"><span id="tireRlBar">–</span><small>bar</small></div><div class="t-psi" id="tireRlPsi">– psi</div></div>
+          <div class="tire na" id="tireRr"><div class="t-label">후우 (조수석 뒤)</div><div class="t-bar"><span id="tireRrBar">–</span><small>bar</small></div><div class="t-psi" id="tireRrPsi">– psi</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>주차 위치</h3><span class="tag" id="locHint"></span></div>
+        <div id="locEmpty" class="empty" style="padding: 0;">위치 정보가 아직 없어요. <b>새로고침</b>을 누르면 차를 깨워 위치를 받아와요.</div>
+        <div id="locBody" hidden>
+          <div class="loc-coords" id="locCoords">–</div>
+          <div class="loc-sub" id="locSub"></div>
+          <div class="loc-links">
+            <a id="linkKakaoMap" href="#" target="_blank" rel="noopener">카카오맵</a>
+            <a id="linkKakaoRoute" href="#" target="_blank" rel="noopener">카카오맵 길찾기</a>
+            <a id="linkNaverRoute" href="#" target="_blank" rel="noopener">네이버맵 길찾기</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>차량 정보</h3><span class="tag" id="guiHint"></span></div>
+        <div class="chips" id="infoChips"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>정비 이력</h3><span class="tag" id="historyHint"></span></div>
+        <div id="historyList" class="empty">불러오는 중…</div>
+      </section>
+    <section class="card">
+        <details class="fold">
+          <summary>보안 · 관리 설정 (센트리 · 발렛 · SW 업데이트)</summary>
+          <div style="margin-top: 10px;">
+
       <section class="card">
         <div class="card-head"><h3>센트리 · 원격 시동</h3><span class="tag" id="sentryTag">꺼짐</span></div>
         <div class="row">
@@ -1013,78 +1074,11 @@
           </div>
         </section>
       </details>
-    </div>
-
-    <!-- 탭 5: 상태·정비 -->
-    <div class="tab-panel" id="pane-status" hidden>
-      <div class="grid4" style="margin-bottom: 10px;">
-        <div class="info-card">
-          <div class="info-label">실내 온도</div>
-          <div class="info-value" id="insideTemp">–</div>
-          <div class="info-sub" id="insideSub"></div>
-        </div>
-        <div class="info-card">
-          <div class="info-label">실외 온도</div>
-          <div class="info-value" id="outsideTemp">–</div>
-          <div class="info-sub" id="outsideSub"></div>
-        </div>
-        <div class="info-card">
-          <div class="info-label">누적 주행거리</div>
-          <div class="info-value" id="odoText">–</div>
-          <div class="info-sub" id="odoSub"></div>
-        </div>
-        <div class="info-card">
-          <div class="info-label">소프트웨어</div>
-          <div class="info-value" id="swText">–</div>
-          <div class="info-sub" id="swSub"></div>
-        </div>
-      </div>
-
-      <section class="card">
-        <div class="card-head"><h3>문 · 창문 · 잠금</h3><span class="tag" id="chipHint"></span></div>
-        <div class="chips" id="chips"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head"><h3>공조 · 보안 상태</h3><span class="tag" id="envHint"></span></div>
-        <div class="chips" id="envChips"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head"><h3>타이어 공기압</h3><span class="tag" id="tireHint"></span></div>
-        <div class="tire-widget">
-          <div class="tire na" id="tireFl"><div class="t-label">전좌 (운전석 앞)</div><div class="t-bar"><span id="tireFlBar">–</span><small>bar</small></div><div class="t-psi" id="tireFlPsi">– psi</div></div>
-          <div class="tire na" id="tireFr"><div class="t-label">전우 (조수석 앞)</div><div class="t-bar"><span id="tireFrBar">–</span><small>bar</small></div><div class="t-psi" id="tireFrPsi">– psi</div></div>
-          <div class="car-mid">A P P ─ 모 델 Y ─</div>
-          <div class="tire na" id="tireRl"><div class="t-label">후좌 (운전석 뒤)</div><div class="t-bar"><span id="tireRlBar">–</span><small>bar</small></div><div class="t-psi" id="tireRlPsi">– psi</div></div>
-          <div class="tire na" id="tireRr"><div class="t-label">후우 (조수석 뒤)</div><div class="t-bar"><span id="tireRrBar">–</span><small>bar</small></div><div class="t-psi" id="tireRrPsi">– psi</div></div>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head"><h3>주차 위치</h3><span class="tag" id="locHint"></span></div>
-        <div id="locEmpty" class="empty" style="padding: 0;">위치 정보가 아직 없어요. <b>새로고침</b>을 누르면 차를 깨워 위치를 받아와요.</div>
-        <div id="locBody" hidden>
-          <div class="loc-coords" id="locCoords">–</div>
-          <div class="loc-sub" id="locSub"></div>
-          <div class="loc-links">
-            <a id="linkKakaoMap" href="#" target="_blank" rel="noopener">카카오맵</a>
-            <a id="linkKakaoRoute" href="#" target="_blank" rel="noopener">카카오맵 길찾기</a>
-            <a id="linkNaverRoute" href="#" target="_blank" rel="noopener">네이버맵 길찾기</a>
+    
           </div>
-        </div>
+        </details>
       </section>
-
-      <section class="card">
-        <div class="card-head"><h3>차량 정보</h3><span class="tag" id="guiHint"></span></div>
-        <div class="chips" id="infoChips"></div>
-      </section>
-
-      <section class="card">
-        <div class="card-head"><h3>정비 이력</h3><span class="tag" id="historyHint"></span></div>
-        <div id="historyList" class="empty">불러오는 중…</div>
-      </section>
-    </div>
+      </div>
   </main>
 </div>
 
@@ -1109,7 +1103,7 @@
   var AUTH_API = "https://auth.oioeh.com";
   var SESSION_KEY = "tesla_auth_session";
   var TAB_KEY = "car_tab_v1";
-  var TABS = ["climate", "charge", "body", "security", "status"];
+  var TABS = ["climate", "charge", "body", "status"];
 
   var session = null;
   var conn = null;
@@ -1427,7 +1421,6 @@
       + (d.fetchedAt ? "<br>불러온 시각 " + fmtTime(new Date(d.fetchedAt).getTime()) : "");
 
     renderHeroBadges(s);
-    renderQuick(s);
     renderClimateTab(s);
     renderChargeTab(s);
     renderBodyTab(s);
@@ -1468,24 +1461,6 @@
     }).join("");
   }
 
-  function renderQuick(s) {
-    var sec = s.security || {}, cli = s.climate || {}, doors = s.doors || {}, bat = s.battery || {};
-    var locked = sec.locked;
-    $("qLockLabel").textContent = locked === false ? "잠금" : (locked === true ? "잠금 해제" : "잠금");
-    $("qLock").className = "qbtn" + (locked === true ? " on" : "");
-
-    var on = cli.climateOn === true;
-    $("qClimateLabel").textContent = on ? "공조 끄기" : "공조 켜기";
-    $("qClimate").className = "qbtn" + (on ? " on" : "");
-
-    var trunkOpen = doors.trunk === true;
-    $("qTrunkLabel").textContent = trunkOpen ? "트렁크 닫기" : "트렁크 열기";
-    $("qTrunk").className = "qbtn" + (trunkOpen ? " on" : "");
-
-    var portOpen = bat.chargePortOpen === true;
-    $("qChargePortLabel").textContent = portOpen ? "충전구 닫기" : "충전구 열기";
-    $("qChargePort").className = "qbtn" + (portOpen ? " on" : "");
-  }
 
   /* ---------- 렌더: 공조·차박 탭 ---------- */
   function clampTemp(v) { return Math.min(28, Math.max(15, Math.round(v * 2) / 2)); }
@@ -1964,7 +1939,6 @@
   function renderControlGate() {
     var allowed = !!(conn && conn.commandsAllowed === true && conn.hasSigningKey !== false);
     $("ctrlGate").hidden = allowed;
-    $("quickBar").hidden = !allowed;
     $("tabbar").hidden = !allowed;
     var missing = "";
     if (!allowed && conn && conn.scope && conn.scope.indexOf("vehicle_cmds") < 0) {
@@ -2046,43 +2020,6 @@
     return kmhToMph(kmh);
   }
 
-  /* ---------- 빠른 버튼 ---------- */
-  $("qLock").addEventListener("click", async function () {
-    var locked = st && st.security ? st.security.locked : null;
-    if (locked === true) {
-      if (!(await askConfirm("도어 잠금 해제", "차 문 잠금을 해제할까요?", "잠금 해제"))) return;
-      sendCmd("door_unlock", {}, this, "도어 잠금을 풀었어요");
-    } else {
-      sendCmd("door_lock", {}, this, "도어를 잠갔어요");
-    }
-  });
-  $("qClimate").addEventListener("click", function () {
-    var on = st && st.climate ? st.climate.climateOn === true : false;
-    if (on) sendCmd("auto_conditioning_stop", {}, this, "공조를 껐어요");
-    else sendCmd("auto_conditioning_start", {}, this, "공조를 켰어요");
-  });
-  $("qFrunk").addEventListener("click", async function () {
-    if (!(await askConfirm("프렁크 열기", "프렁크를 열까요?", "열기"))) return;
-    sendCmd("actuate_trunk", { which: "front", move: "open" }, this, "프렁크를 열었어요");
-  });
-  $("qTrunk").addEventListener("click", async function () {
-    var open = st && st.doors ? st.doors.trunk === true : false;
-    if (open) {
-      if (!(await askConfirm("트렁크 닫기", "트렁크를 닫을까요?", "닫기"))) return;
-      sendCmd("actuate_trunk", { which: "rear", move: "close" }, this, "트렁크를 닫았어요");
-    } else {
-      if (!(await askConfirm("트렁크 열기", "트렁크를 열까요?", "열기"))) return;
-      sendCmd("actuate_trunk", { which: "rear", move: "open" }, this, "트렁크를 열었어요");
-    }
-  });
-  $("qChargePort").addEventListener("click", function () {
-    var open = st && st.battery ? st.battery.chargePortOpen === true : false;
-    if (open) sendCmd("charge_port_door_close", {}, this, "충전구를 닫았어요");
-    else sendCmd("charge_port_door_open", {}, this, "충전구를 열었어요");
-  });
-  $("qLights").addEventListener("click", function () {
-    sendCmd("flash_lights", {}, this, "라이트를 깜빡였어요");
-  });
 
   /* ---------- 공조·차박 탭 이벤트 ---------- */
   $("tempMinus").addEventListener("click", function () { tempDirty = true; tempC = clampTemp(tempC - 0.5); renderTemp(); });
