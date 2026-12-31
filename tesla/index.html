@@ -2732,7 +2732,7 @@ function renderTodayEvents() {
     listEl.innerHTML = '<div class="today-ev-empty">잠금을 풀면 일정이 표시됩니다</div>';
     return;
   }
-  const evs = allEvents().filter((ev) => ev && ev.date === ds).sort(sortEvents);
+  const evs = visibleEvents(allEvents()).filter((ev) => ev && ev.date === ds).sort(sortEvents);
   if (!evs.length) {
     listEl.innerHTML = '<div class="today-ev-empty">이 날 일정이 없어요</div>';
     return;
