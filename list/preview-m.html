@@ -6,6 +6,6 @@
 <script>
 var q = new URLSearchParams(location.search);
 var v = q.get("modal") === "1" ? "?modal=1" : (q.get("edit") === "1" ? "?edit=1" : "");
-document.getElementById("f").src = "/list/preview.html" + v + "&m=" + Date.now();
+document.getElementById("f").src = (v ? "/list/preview.html" + v + "&m=" : "/list/?m=") + Date.now();
 </script>
 </body></html>
