@@ -223,7 +223,7 @@
   .seg-btn.cool:not([data-level="0"]) { color: #2563eb; }
   .seg-btn.on { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22); }
   .seg-btn.on.off-active { background: #e2e8f0; border-color: #cbd5e1; color: #334155; box-shadow: none; }
-  .seg-btn.on.heat, .seg-btn.on.cool { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22); }
+  .seg-btn.on.heat:not(.off-active), .seg-btn.on.cool:not(.off-active) { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.22); }
   .seg-btn:disabled { opacity: 0.5; }
 
   .temp-row { display: flex; align-items: center; gap: 7px; margin-top: 4px; }
@@ -246,7 +246,7 @@
   .seat-card.rear { padding: 8px 6px; }
   .seat-title { font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
   .seat-sub { font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 3px 0 2px; }
-  .seat-card .seg-btn { min-height: 36px; font-size: 12px; padding: 0 2px; }
+  .seat-card .seg-btn { min-height: 36px; font-size: 12px; padding: 0 1px; min-width: 0; }
   .rear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 6px; }
   /* Cabin visual seat map */
   .cabin-wrap {
@@ -285,7 +285,7 @@
   }
   .seat-badge.heat { background: #fee2e2; border-color: #fca5a5; color: #dc2626; }
   .seat-badge.cool { background: #dbeafe; border-color: #93c5fd; color: #2563eb; }
-  .seat-card { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 10px 8px; }
+  .seat-card { background: var(--card); border: 1px solid var(--border); border-radius: 15px; padding: 10px 6px; min-width: 0; overflow: hidden; }
   .seat-card.rear { padding: 9px 5px; }
   .seat-title { text-align: center; font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
   .seat-sub { text-align: left; font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 5px 0 2px 2px; }
@@ -1690,6 +1690,33 @@
       }
       if (res.ok && data.ok === true) {
         showToast((okMsg || "명령을 보냈어요") + " · 잠시 후 상태를 자동으로 갱신해요");
+        if (lastStatus) {
+          var _cli = (lastStatus.climate = lastStatus.climate || {});
+          var _skMap = { frontLeft: "left", frontRight: "right", rearLeft: "rearLeft", rearCenter: "rearCenter", rearRight: "rearRight" };
+          var _ckMap = { frontLeft: "left", frontRight: "right" };
+          if (action === "remote_seat_heater_request" && params && _skMap[params.seat]) {
+            _cli.seatHeaters = _cli.seatHeaters || {};
+            _cli.seatHeaters[_skMap[params.seat]] = Number(params.level);
+            if (Number(params.level) > 0 && _ckMap[params.seat] && _cli.seatCoolers) _cli.seatCoolers[_ckMap[params.seat]] = 0;
+          } else if (action === "remote_seat_cooler_request" && params && _ckMap[params.seat]) {
+            _cli.seatCoolers = _cli.seatCoolers || {};
+            _cli.seatCoolers[_ckMap[params.seat]] = Number(params.level);
+            if (Number(params.level) > 0 && _cli.seatHeaters) _cli.seatHeaters[_ckMap[params.seat]] = 0;
+          } else if (action === "auto_conditioning_start") {
+            _cli.climateOn = true;
+          } else if (action === "auto_conditioning_stop") {
+            _cli.climateOn = false;
+          } else if (action === "remote_steering_wheel_heater_request" && params) {
+            _cli.steeringWheelHeater = !!params.on;
+          } else if (action === "door_lock") {
+            lastStatus.locked = true;
+          } else if (action === "door_unlock") {
+            lastStatus.locked = false;
+          } else if (action === "set_sentry_mode" && params) {
+            lastStatus.sentryMode = !!params.on;
+          }
+          try { renderAll(lastStatus); } catch (_) {}
+        }
         if (action === "set_temps") tempDirty = false;
         if (action === "set_charge_limit") limitDirty = false;
         if (postCmdRefreshTimer) clearTimeout(postCmdRefreshTimer);
