@@ -1935,7 +1935,6 @@
   $("chStop").addEventListener("click", function () { sendCmd("charge_stop", {}, this, "충전을 중지했어요"); });
   $("chPortOpen").addEventListener("click", function () { sendCmd("charge_port_door_open", {}, this, "충전구를 열었어요"); });
   $("chPortClose").addEventListener("click", function () { sendCmd("charge_port_door_close", {}, this, "충전구를 닫았어요"); });
-  $("chMaxRange").addEventListener("click", function () { sendCmd("charge_max_range", {}, this, "최대 주행거리 충전 모드로 바꿨어요"); });
 
   $("limitRange").addEventListener("input", function () { setLimitPct(this.value); });
   $("limitDown").addEventListener("click", function () { setLimitPct(limitPct - 5); });
