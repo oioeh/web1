@@ -179,6 +179,48 @@
     main.grid[data-view="schedule"] { grid-template-columns: 1fr; }
   }
 
+  /* ---------- 일정 탭: 테슬라 모니터 한 화면(720~760px)에 달력+시간표 컴팩트 ---------- */
+  body.view-schedule .wrap { padding-top: 8px; padding-bottom: 10px; }
+  body.view-schedule .quick-nav { display: none; }
+  body.view-schedule .view-tabs { margin-bottom: 6px; }
+  body.view-schedule .view-tab { min-height: 42px; padding: 8px 22px; }
+  main.grid[data-view="schedule"] .panel { padding: 8px 11px; }
+  main.grid[data-view="schedule"] .panel-head { margin-bottom: 2px; }
+  main.grid[data-view="schedule"] .cal-body { margin-top: 4px; }
+  main.grid[data-view="schedule"] .cal-nav-row { margin-bottom: 4px; }
+  main.grid[data-view="schedule"] .cal-weekdays { margin-bottom: 2px; }
+  main.grid[data-view="schedule"] .cal-grid { gap: 2px; margin-bottom: 6px; }
+  main.grid[data-view="schedule"] .cal-cell { min-height: 68px; padding: 3px 5px; gap: 2px; }
+  main.grid[data-view="schedule"] .cal-num { margin-bottom: 1px; }
+  main.grid[data-view="schedule"] .cal-evs { gap: 2px; }
+  main.grid[data-view="schedule"] .cal-ev { padding: 1.5px 5px; }
+  main.grid[data-view="schedule"] .day-detail-head { margin-bottom: 4px; padding-top: 4px; }
+  main.grid[data-view="schedule"] #kidDayTabs { margin-bottom: 4px !important; }
+  main.grid[data-view="schedule"] .sched-list { gap: 4px; }
+  main.grid[data-view="schedule"] .sched-row { padding: 5px 10px; }
+  main.grid[data-view="schedule"] .sched-name { font-size: 14.5px; }
+  main.grid[data-view="schedule"] .sched-time { font-size: 13px; }
+
+  /* 넓은 모니터에서는 시간표를 달력 오른쪽에 컴팩트하게 나란히 */
+  @media (min-width: 900px) {
+    main.grid[data-view="schedule"] .schedule-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 318px;
+      column-gap: 14px;
+      align-items: start;
+    }
+    main.grid[data-view="schedule"] .schedule-panel > .panel-head { grid-column: 1; grid-row: 1; }
+    main.grid[data-view="schedule"] .schedule-panel > .cal-filter-bar { grid-column: 1; grid-row: 2; }
+    main.grid[data-view="schedule"] .schedule-panel > .cal-body { grid-column: 1; grid-row: 3; }
+    main.grid[data-view="schedule"] .schedule-panel > .day-detail-head {
+      grid-column: 2; grid-row: 1; align-self: start;
+      border-top: none; padding-top: 2px; margin-bottom: 2px;
+    }
+    main.grid[data-view="schedule"] .schedule-panel > #kidDayTabs { grid-column: 2; grid-row: 2; }
+    main.grid[data-view="schedule"] .schedule-panel > .sched-list { grid-column: 2; grid-row: 3; }
+    main.grid[data-view="schedule"] .sched-list > div { grid-template-columns: 1fr !important; gap: 4px !important; }
+  }
+
   /* ---------- layout ---------- */
   .grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
   @media (min-width: 680px) {
@@ -4212,6 +4254,13 @@ function renderIssues() {
       const posterImg = a.querySelector("img.kino-poster");
       if (posterImg) {
         posterImg.addEventListener("error", () => {
+          const cur = posterImg.getAttribute("src") || "";
+          const orig = cur.replace("https://file-dit.kinolights.com/fit-in/0x300/", "https://file.kinolights.com/");
+          if (!posterImg.getAttribute("data-fb") && orig !== cur) {
+            posterImg.setAttribute("data-fb", "1");
+            posterImg.src = orig;
+            return;
+          }
           const ph = document.createElement("span");
           ph.className = "kino-poster kino-poster-empty";
           ph.setAttribute("aria-hidden", "true");
@@ -5413,6 +5462,7 @@ function setViewTab(view) {
   viewTab = view === "schedule" ? "schedule" : "home";
   const gridEl = document.getElementById("mainGrid") || document.querySelector("main.grid");
   if (gridEl) gridEl.dataset.view = viewTab;
+  document.body.classList.toggle("view-schedule", viewTab === "schedule");
   document.querySelectorAll(".view-tab").forEach((b) => {
     const on = b.dataset.view === viewTab;
     b.classList.toggle("active", on);
