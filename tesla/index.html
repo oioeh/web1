@@ -180,26 +180,28 @@
   }
 
   /* ---------- 일정 탭: 테슬라 모니터 한 화면(720~760px)에 달력+시간표 컴팩트 ---------- */
-  body.view-schedule .wrap { padding-top: 8px; padding-bottom: 10px; }
-  body.view-schedule .quick-nav { display: none; }
-  body.view-schedule .view-tabs { margin-bottom: 6px; }
-  body.view-schedule .view-tab { min-height: 42px; padding: 8px 22px; }
-  main.grid[data-view="schedule"] .panel { padding: 8px 11px; }
-  main.grid[data-view="schedule"] .panel-head { margin-bottom: 2px; }
-  main.grid[data-view="schedule"] .cal-body { margin-top: 4px; }
-  main.grid[data-view="schedule"] .cal-nav-row { margin-bottom: 4px; }
-  main.grid[data-view="schedule"] .cal-weekdays { margin-bottom: 2px; }
-  main.grid[data-view="schedule"] .cal-grid { gap: 2px; margin-bottom: 6px; }
-  main.grid[data-view="schedule"] .cal-cell { min-height: 74px; padding: 3px 5px; gap: 2px; }
-  main.grid[data-view="schedule"] .cal-num { margin-bottom: 1px; }
-  main.grid[data-view="schedule"] .cal-evs { gap: 2px; }
-  main.grid[data-view="schedule"] .cal-ev { padding: 1.5px 5px; }
-  main.grid[data-view="schedule"] .day-detail-head { margin-bottom: 4px; padding-top: 4px; }
-  main.grid[data-view="schedule"] #kidDayTabs { margin-bottom: 4px !important; }
-  main.grid[data-view="schedule"] .sched-list { gap: 4px; }
-  main.grid[data-view="schedule"] .sched-row { padding: 5px 10px; }
-  main.grid[data-view="schedule"] .sched-name { font-size: 14.5px; }
-  main.grid[data-view="schedule"] .sched-time { font-size: 13px; }
+  @media (min-width: 680px) {
+    body.view-schedule .wrap { padding-top: 8px; padding-bottom: 10px; }
+    body.view-schedule .quick-nav { display: none; }
+    body.view-schedule .view-tabs { margin-bottom: 6px; }
+    body.view-schedule .view-tab { min-height: 42px; padding: 8px 22px; }
+    main.grid[data-view="schedule"] .panel { padding: 8px 11px; }
+    main.grid[data-view="schedule"] .panel-head { margin-bottom: 2px; }
+    main.grid[data-view="schedule"] .cal-body { margin-top: 4px; }
+    main.grid[data-view="schedule"] .cal-nav-row { margin-bottom: 4px; }
+    main.grid[data-view="schedule"] .cal-weekdays { margin-bottom: 2px; }
+    main.grid[data-view="schedule"] .cal-grid { gap: 2px; margin-bottom: 6px; }
+    main.grid[data-view="schedule"] .cal-cell { min-height: 74px; padding: 3px 5px; gap: 2px; }
+    main.grid[data-view="schedule"] .cal-num { margin-bottom: 1px; }
+    main.grid[data-view="schedule"] .cal-evs { gap: 2px; }
+    main.grid[data-view="schedule"] .cal-ev { padding: 1.5px 5px; }
+    main.grid[data-view="schedule"] .day-detail-head { margin-bottom: 4px; padding-top: 4px; }
+    main.grid[data-view="schedule"] #kidDayTabs { margin-bottom: 4px !important; }
+    main.grid[data-view="schedule"] .sched-list { gap: 4px; }
+    main.grid[data-view="schedule"] .sched-row { padding: 5px 10px; }
+    main.grid[data-view="schedule"] .sched-name { font-size: 14.5px; }
+    main.grid[data-view="schedule"] .sched-time { font-size: 13px; }
+  }
 
   /* 넓은 모니터에서는 시간표를 달력 오른쪽에 컴팩트하게 나란히 */
   @media (min-width: 900px) {
