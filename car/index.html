@@ -247,7 +247,7 @@
   .seat-title { font-size: 12.5px; font-weight: 700; margin-bottom: 4px; }
   .seat-sub { font-size: 10.5px; font-weight: 700; color: var(--muted); margin: 3px 0 2px; }
   .seat-card .seg-btn { min-height: 36px; font-size: 12px; padding: 0 2px; }
-  .rear-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .rear-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin-top: 6px; }
   /* Cabin visual seat map */
   .cabin-wrap {
     margin-top: 8px; padding: 14px 10px 12px; border-radius: 20px;
@@ -652,23 +652,7 @@
                 <button class="seg-btn heat" data-level="3" type="button">3</button>
               </div>
             </div>
-            <div class="seat-card rear">
-              <div class="seat-title">중</div>
-              <div class="seat-vis">
-                <svg class="seat-svg rear" id="seatSvg-rearCenter" viewBox="0 0 60 60" aria-hidden="true">
-                  <rect class="s-head" x="20" y="3" width="20" height="8" rx="4"/>
-                  <rect class="s-body" x="10" y="13" width="40" height="24" rx="7"/>
-                  <rect class="s-cushion" x="10" y="35" width="40" height="19" rx="6"/>
-                </svg>
-                <span class="seat-badge" id="seatBadge-rearCenter">꺼짐</span>
-              </div>
-              <div class="seg" data-seat-kind="heater" data-seat="rearCenter">
-                <button class="seg-btn heat" data-level="0" type="button">끔</button>
-                <button class="seg-btn heat" data-level="1" type="button">1</button>
-                <button class="seg-btn heat" data-level="2" type="button">2</button>
-                <button class="seg-btn heat" data-level="3" type="button">3</button>
-              </div>
-            </div>
+
             <div class="seat-card rear">
               <div class="seat-title">우</div>
               <div class="seat-vis">
@@ -1390,7 +1374,7 @@
     var heaters = cli.seatHeaters || {};
     var seatKey = { frontLeft: "left", frontRight: "right", rearLeft: "rearLeft", rearCenter: "rearCenter", rearRight: "rearRight" };
     var coolerKey = { frontLeft: "left", frontRight: "right" };
-    ["frontLeft", "frontRight", "rearLeft", "rearCenter", "rearRight"].forEach(function (k) {
+    ["frontLeft", "frontRight", "rearLeft", "rearRight"].forEach(function (k) {
       var svg = $("seatSvg-" + k), badge = $("seatBadge-" + k);
       if (!svg || !badge) return;
       svg.classList.remove("heat-1", "heat-2", "heat-3", "cool-1", "cool-2", "cool-3");
