@@ -287,10 +287,10 @@
 
     <div class="kw-row">
       <input type="text" class="kw-input" id="kwInput" maxlength="20" autocomplete="off" autocapitalize="off" enterkeyhint="done"
-             placeholder="키워드를 2개 이상 넣어 보세요! 예: 공룡, 소방차" aria-label="키워드 입력">
+             placeholder="예: 공룡, 소방차" aria-label="키워드 입력">
       <button type="button" class="kw-add" id="kwAdd">추가</button>
     </div>
-    <div class="kw-help">쉼표(,)나 Enter로 나눠 여러 개를 넣을 수 있어요 · 키워드는 20자까지, 최대 6개</div>
+    <div class="kw-help">키워드를 2개 이상 넣어 보세요! 쉼표(,)나 Enter로 나눠 넣을 수 있어요 · 키워드는 20자까지, 최대 6개</div>
     <div class="pills" id="kwPills" aria-live="polite"></div>
 
     <div class="label">빠른 키워드 <span>눌러서 더하기 · 다시 누르면 빼기</span></div>
@@ -463,10 +463,6 @@
   }
 
   function renderKeywordPills() {
-    if (!selected.length) {
-      kwPills.innerHTML = `<span class="pills-empty">아직 고른 키워드가 없어요. 키워드를 2개 이상 넣어 보세요!</span>`;
-      return;
-    }
     kwPills.innerHTML = selected.map((k) =>
       `<button type="button" class="kw-pill" data-kw="${esc(k)}" aria-label="${esc(k)} 빼기">` +
         `<span class="kw-txt">${esc(k)}</span><span class="x" aria-hidden="true">×</span>` +
