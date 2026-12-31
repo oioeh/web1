@@ -702,17 +702,6 @@
       </section>
 
       <section class="card">
-        <div class="card-head"><h3>충전 전류</h3><span class="tag" id="ampsValue">16A</span></div>
-        <div class="slider-row">
-          <button class="round-btn" id="ampsDown" type="button" aria-label="전류 내리기">−</button>
-          <input type="range" id="ampsRange" min="5" max="48" step="1" value="16" aria-label="충전 전류">
-          <button class="round-btn" id="ampsUp" type="button" aria-label="전류 올리기">+</button>
-        </div>
-        <div class="info-sub" id="ampsInfo" style="margin-top: 4px;">–</div>
-        <div class="field-row"><button class="mini primary" id="ampsApply" type="button" style="flex:1;">충전 전류 적용</button></div>
-      </section>
-
-      <section class="card">
         <div class="card-head"><h3>충전 스케줄</h3><span class="tag" id="chHint"></span></div>
         <div id="chList"><div class="empty">불러오는 중…</div></div>
         <div class="field-row" style="margin-top: 9px;">
@@ -1022,8 +1011,6 @@
   var postCmdRefreshTimer = null;
   var limitPct = 80;
   var limitDirty = false;
-  var ampsVal = 16;
-  var ampsDirty = false;
   var volVal = 5.0;
   var currentTab = "climate";
   var confirmResolve = null;
@@ -1448,19 +1435,10 @@
     $("limitRange").value = String(limitPct);
     $("limitValue").textContent = limitPct + "%";
   }
-  function renderAmps() {
-    $("ampsRange").value = String(ampsVal);
-    $("ampsValue").textContent = ampsVal + "A";
-  }
   function setLimitPct(v) {
     limitDirty = true;
     limitPct = Math.min(100, Math.max(50, Math.round(Number(v) / 5) * 5));
     renderLimit();
-  }
-  function setAmps(v) {
-    ampsDirty = true;
-    ampsVal = Math.min(48, Math.max(5, Math.round(Number(v))));
-    renderAmps();
   }
 
   function renderChargeTab(s) {
@@ -1492,17 +1470,6 @@
     $("chStop").classList.toggle("off-active", bat.chargingState === "Stopped" || bat.chargingState === "Disconnected" || bat.chargingState === "Complete");
     $("chPortOpen").classList.toggle("on", bat.chargePortOpen === true);
     $("chPortClose").classList.toggle("off-active", bat.chargePortOpen === false);
-
-    var ai = [];
-    if (bat.chargingAmps !== null && bat.chargingAmps !== undefined) ai.push("설정 " + bat.chargingAmps + "A");
-    if (bat.chargeCurrentRequest !== null && bat.chargeCurrentRequest !== undefined) ai.push("요청 " + bat.chargeCurrentRequest + "A");
-    if (bat.chargeCurrentRequestMax !== null && bat.chargeCurrentRequestMax !== undefined) ai.push("최대 " + bat.chargeCurrentRequestMax + "A");
-    if (bat.chargerCurrent !== null && bat.chargerCurrent !== undefined) ai.push("실제 " + bat.chargerCurrent + "A");
-    $("ampsInfo").textContent = ai.length ? ai.join(" · ") : "차량에서 전류 값을 받지 못했어요.";
-    if (!ampsDirty && bat.chargeCurrentRequest !== null && bat.chargeCurrentRequest !== undefined) {
-      ampsVal = Math.min(48, Math.max(5, Math.round(Number(bat.chargeCurrentRequest))));
-      renderAmps();
-    }
     var lim = Number(bat.chargeLimitSoc);
     if (!limitDirty && isFinite(lim) && lim >= 50 && lim <= 100) {
       limitPct = Math.min(100, Math.max(50, Math.round(lim / 5) * 5));
@@ -1766,7 +1733,6 @@
         showToast((okMsg || "명령을 보냈어요") + " · 잠시 후 상태를 자동으로 갱신해요");
         if (action === "set_temps") tempDirty = false;
         if (action === "set_charge_limit") limitDirty = false;
-        if (action === "set_charging_amps") ampsDirty = false;
         if (postCmdRefreshTimer) clearTimeout(postCmdRefreshTimer);
         postCmdRefreshTimer = setTimeout(function () {
           postCmdRefreshTimer = null;
@@ -1880,14 +1846,6 @@
   $("limitApply").addEventListener("click", function () {
     limitDirty = true;
     sendCmd("set_charge_limit", { percent: limitPct }, $("limitApply"), "충전 한도를 " + limitPct + "%로 설정했어요");
-  });
-
-  $("ampsRange").addEventListener("input", function () { setAmps(this.value); });
-  $("ampsDown").addEventListener("click", function () { setAmps(ampsVal - 1); });
-  $("ampsUp").addEventListener("click", function () { setAmps(ampsVal + 1); });
-  $("ampsApply").addEventListener("click", function () {
-    ampsDirty = true;
-    sendCmd("set_charging_amps", { amps: ampsVal }, $("ampsApply"), "충전 전류를 " + ampsVal + "A로 설정했어요");
   });
 
   $("chAdd").addEventListener("click", function () {
@@ -2080,7 +2038,6 @@
     } catch (_) {}
     renderTemp();
     renderLimit();
-    renderAmps();
     await checkConnection();
   })();
 })();
