@@ -157,12 +157,11 @@
   .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin-bottom: 10px; }
   .qbtn {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    min-height: 60px; padding: 4px 2px; border-radius: 15px;
+    min-height: 46px; padding: 8px 6px; border-radius: 14px;
     border: 1px solid var(--border); background: var(--card); color: var(--text);
     font-family: inherit; cursor: pointer; -webkit-appearance: none; box-shadow: var(--shadow);
   }
-  .qbtn .qi { font-size: 19px; line-height: 1; }
-  .qbtn .ql { font-size: 12.5px; font-weight: 800; white-space: nowrap; }
+  .qbtn .ql { font-size: 13.5px; font-weight: 800; white-space: nowrap; }
   .qbtn:active:not(:disabled) { transform: scale(0.97); }
   .qbtn:disabled { opacity: 0.5; }
   .qbtn.on { border-color: var(--accent); background: var(--accent-soft); }
@@ -420,7 +419,6 @@
 
   <!-- 잠금(인증 안내) -->
   <section id="viewAuth" class="card center" hidden>
-    <div class="big-emoji">🔒</div>
     <h2>인증이 필요해요</h2>
     <p class="muted">응태의 하루에서 Face ID나 QR로 오늘 하루 열면 이 페이지도 함께 열려요. 한 번 인증하면 오늘 자정까지 유지돼요.</p>
     <a class="btn primary" href="https://oioeh.com/tesla/">응태의 하루에서 인증하기</a>
@@ -431,7 +429,6 @@
 
   <!-- 설정 전 -->
   <section id="viewSetup" class="card center" hidden>
-    <div class="big-emoji">🧰</div>
     <h2>Tesla 연결 준비 중</h2>
     <p class="muted">Cloudflare Worker에 Tesla 앱 인증 정보가 아직 등록되지 않았어요. 등록이 끝나면 여기에서 Tesla 계정을 연결할 수 있어요.</p>
     <div class="btn-stack">
@@ -441,7 +438,6 @@
 
   <!-- 미연결 -->
   <section id="viewConnect" class="card center" hidden>
-    <div class="big-emoji">🔗</div>
     <h2>Tesla 계정을 연결해 주세요</h2>
     <p class="muted">한 번만 승인하면 차 상태를 볼 수 있어요. 원격 제어는 명령 권한 승인과 차량 가상 키 등록이 한 번 더 필요해요.</p>
     <a class="btn primary" id="connectBtn" href="https://auth.oioeh.com/tesla/oauth/start">Tesla 계정 연결하기</a>
@@ -487,12 +483,12 @@
 
     <!-- 빠른 버튼 -->
     <div class="quick-grid" id="quickBar" hidden>
-      <button class="qbtn" id="qLock" type="button"><span class="qi" id="qLockIcon">🔒</span><span class="ql" id="qLockLabel">잠금</span></button>
-      <button class="qbtn" id="qClimate" type="button"><span class="qi" id="qClimateIcon">❄️</span><span class="ql" id="qClimateLabel">공조 켜기</span></button>
-      <button class="qbtn" id="qFrunk" type="button"><span class="qi">🎒</span><span class="ql">프렁크</span></button>
-      <button class="qbtn" id="qTrunk" type="button"><span class="qi">🧳</span><span class="ql" id="qTrunkLabel">트렁크 열기</span></button>
-      <button class="qbtn" id="qChargePort" type="button"><span class="qi">🔌</span><span class="ql" id="qChargePortLabel">충전구 열기</span></button>
-      <button class="qbtn" id="qLights" type="button"><span class="qi">💡</span><span class="ql">라이트</span></button>
+      <button class="qbtn" id="qLock" type="button"><span class="ql" id="qLockLabel">잠금</span></button>
+      <button class="qbtn" id="qClimate" type="button"><span class="ql" id="qClimateLabel">공조 켜기</span></button>
+      <button class="qbtn" id="qFrunk" type="button"><span class="ql">프렁크</span></button>
+      <button class="qbtn" id="qTrunk" type="button"><span class="ql" id="qTrunkLabel">트렁크 열기</span></button>
+      <button class="qbtn" id="qChargePort" type="button"><span class="ql" id="qChargePortLabel">충전구 열기</span></button>
+      <button class="qbtn" id="qLights" type="button"><span class="ql">라이트</span></button>
     </div>
 
     <!-- 탭 바 -->
@@ -829,11 +825,11 @@
       <section class="card">
         <div class="card-head"><h3>미디어</h3><span class="tag">재생 · 볼륨</span></div>
         <div class="seg" style="margin-top: 4px;">
-          <button class="seg-btn" id="mPrevFav" type="button">♡ 이전</button>
-          <button class="seg-btn" id="mPrev" type="button">⏮ 이전</button>
-          <button class="seg-btn primary" id="mToggle" type="button" style="flex: 1.4;">⏯ 재생/일시정지</button>
-          <button class="seg-btn" id="mNext" type="button">다음 ⏭</button>
-          <button class="seg-btn" id="mNextFav" type="button">다음 ♡</button>
+          <button class="seg-btn" id="mPrevFav" type="button">이전 즐겨찾기</button>
+          <button class="seg-btn" id="mPrev" type="button">이전</button>
+          <button class="seg-btn primary" id="mToggle" type="button" style="flex: 1.4;">재생/일시정지</button>
+          <button class="seg-btn" id="mNext" type="button">다음</button>
+          <button class="seg-btn" id="mNextFav" type="button">다음 즐겨찾기</button>
         </div>
         <div class="slider-row" style="margin-top: 10px;">
           <button class="round-btn" id="volDown" type="button" aria-label="볼륨 줄이기">−</button>
@@ -1443,11 +1439,11 @@
   function renderHeroBadges(s) {
     var sec = s.security || {}, mg = s.management || {}, sw = s.software || {}, tires = s.tires || {};
     var items = [];
-    if (sec.locked === true) items.push(["ok", "🔒 잠김"]);
-    else if (sec.locked === false) items.push(["bad", "🔓 잠금 풀림"]);
-    else items.push(["", "🔒 잠금 –"]);
-    if (sec.sentry === true) items.push(["info", "🛡 센트리 켜짐"]);
-    else if (sec.sentry === false) items.push(["", "🛡 센트리 꺼짐"]);
+    if (sec.locked === true) items.push(["ok", "잠김"]);
+    else if (sec.locked === false) items.push(["bad", "잠금 풀림"]);
+    else items.push(["", "잠금 –"]);
+    if (sec.sentry === true) items.push(["info", "센트리 켜짐"]);
+    else if (sec.sentry === false) items.push(["", "센트리 꺼짐"]);
 
     var lowTire = false, anyTire = false, anyHigh = false;
     ["fl", "fr", "rl", "rr"].forEach(function (k) {
@@ -1462,8 +1458,8 @@
     if (sw.expectedVersion && sw.expectedVersion !== sw.version) items.push(["warn", "SW " + (sw.version || "–") + " → " + sw.expectedVersion]);
     else if (sw.version) items.push(["", "SW " + sw.version]);
 
-    if ((s.climate || {}).climateOn === true) items.push(["info", "❄️ 공조 켜짐"]);
-    if ((s.climate || {}).keeperMode > 0) items.push(["info", "⛺ " + KEEPER_LABEL[(s.climate || {}).keeperMode]]);
+    if ((s.climate || {}).climateOn === true) items.push(["info", "공조 켜짐"]);
+    if ((s.climate || {}).keeperMode > 0) items.push(["info", KEEPER_LABEL[(s.climate || {}).keeperMode]]);
     if (mg.valetMode === true) items.push(["warn", "발렛 모드"]);
     if (mg.guestMode === true) items.push(["warn", "게스트 모드"]);
 
@@ -1475,12 +1471,10 @@
   function renderQuick(s) {
     var sec = s.security || {}, cli = s.climate || {}, doors = s.doors || {}, bat = s.battery || {};
     var locked = sec.locked;
-    $("qLockIcon").textContent = locked === false ? "🔓" : "🔒";
     $("qLockLabel").textContent = locked === false ? "잠금" : (locked === true ? "잠금 해제" : "잠금");
     $("qLock").className = "qbtn" + (locked === true ? " on" : "");
 
     var on = cli.climateOn === true;
-    $("qClimateIcon").textContent = on ? "🌡️" : "❄️";
     $("qClimateLabel").textContent = on ? "공조 끄기" : "공조 켜기";
     $("qClimate").className = "qbtn" + (on ? " on" : "");
 
@@ -2012,7 +2006,7 @@
         return null;
       }
       if (res.ok && data.ok === true) {
-        showToast("✓ " + (okMsg || "명령을 보냈어요") + " · 새로고침하면 상태에 반영돼요");
+        showToast((okMsg || "명령을 보냈어요") + " · 새로고침하면 상태에 반영돼요");
         if (action === "set_temps") tempDirty = false;
         if (action === "set_charge_limit") limitDirty = false;
         if (action === "set_charging_amps") ampsDirty = false;
@@ -2022,12 +2016,12 @@
         conn = conn || {};
         conn.commandsAllowed = false;
         renderControlGate();
-        showToast("⚠️ " + (data.message || "명령 권한을 다시 승인해 주세요."), 5000);
+        showToast(data.message || "명령 권한을 다시 승인해 주세요.", 5000);
         return null;
       }
       var errText = data.message || "명령이 실패했어요";
       if (data.upstreamMessage) errText += "\n사유: " + data.upstreamMessage;
-      showToast("⚠️ " + errText, data.upstreamMessage ? 9000 : 4800);
+      showToast(errText, data.upstreamMessage ? 9000 : 4800);
       return null;
     } catch (_) {
       showToast("네트워크 오류로 명령을 보내지 못했어요");
