@@ -758,30 +758,7 @@
         <div class="field-row"><button class="mini primary" id="limitApply" type="button" style="flex:1;">목표 충전량 적용</button></div>
       </section>
 
-      <section class="card">
-        <div class="card-head"><h3>충전 스케줄</h3><span class="tag" id="chHint"></span></div>
-        <div id="chList"><div class="empty">불러오는 중…</div></div>
-        <div class="field-row" style="margin-top: 9px;">
-          <input type="time" id="chStartTime" value="23:00" aria-label="충전 시작 시간">
-          <span class="muted" style="font-weight:800;">~</span>
-          <input type="time" id="chEndTime" value="07:00" aria-label="충전 종료 시간">
-          <input type="text" id="chName" placeholder="이름 (예: 집)" maxlength="30">
-        </div>
-        <div class="day-chips" id="chDays">
-          <button class="day-chip on" data-bit="1" type="button">일</button>
-          <button class="day-chip on" data-bit="2" type="button">월</button>
-          <button class="day-chip on" data-bit="4" type="button">화</button>
-          <button class="day-chip on" data-bit="8" type="button">수</button>
-          <button class="day-chip on" data-bit="16" type="button">목</button>
-          <button class="day-chip on" data-bit="32" type="button">금</button>
-          <button class="day-chip on" data-bit="64" type="button">토</button>
-        </div>
-        <div class="field-row">
-          <button class="mini primary" id="chAdd" type="button" style="flex:1;">충전 스케줄 추가</button>
-        </div>
-        <div class="note">스케줄은 차량의 현재 위치를 기준으로 저장돼요. 위치 정보가 없으면 먼저 새로고침을 눌러 주세요.</div>
-      </section>
-    </div>
+      </div>
 
     <!-- 탭 3: 차체·미디어 -->
     <div class="tab-panel" id="pane-body" hidden>
@@ -1507,26 +1484,8 @@
       limitPct = Math.min(100, Math.max(50, Math.round(lim / 5) * 5));
       renderLimit();
     }
-    renderChargeSchedules((s.schedules || {}).charge || []);
   }
 
-  function renderChargeSchedules(list) {
-    var el = $("chList");
-    if (!list || !list.length) {
-      el.innerHTML = '<div class="empty">저장된 충전 스케줄이 없어요.</div>';
-      $("chHint").textContent = "0개";
-      return;
-    }
-    $("chHint").textContent = list.length + "개";
-    el.innerHTML = list.map(function (s) {
-      var t = (s.startEnabled === false ? "끔" : minText(s.startTime)) + " ~ " + (s.endEnabled === false ? "끔" : minText(s.endTime));
-      var meta = daysText(s.daysMask) + (s.oneTime === true ? " · 1회" : "") + (s.enabled === false ? " · 꺼짐" : "");
-      return '<div class="sched-item"><div><div class="sched-name">' + escapeHtml(s.name || "충전 스케줄") + '</div>' +
-        '<div class="sched-time">' + escapeHtml(t) + '</div>' +
-        '<div class="sched-meta">' + escapeHtml(meta) + '</div></div>' +
-        (s.id ? '<button class="mini danger" data-del-charge="' + escapeHtml(s.id) + '" type="button">삭제</button>' : "") + '</div>';
-    }).join("");
-  }
 
   /* ---------- 렌더: 차체·미디어 탭 ---------- */
   function renderBodyTab(s) {
@@ -1857,25 +1816,6 @@
     sendCmd("set_charge_limit", { percent: limitPct }, $("limitApply"), "충전 한도를 " + limitPct + "%로 설정했어요");
   });
 
-  $("chAdd").addEventListener("click", function () {
-    var mask = getDayMask("chDays");
-    if (!mask) { showToast("요일을 하나 이상 선택해 주세요."); return; }
-    var sMin = parseTimeToMin($("chStartTime").value), eMin = parseTimeToMin($("chEndTime").value);
-    if (sMin === null || eMin === null) { showToast("충전 시작·종료 시간을 입력해 주세요."); return; }
-    var loc = st && st.location;
-    if (!loc) { showToast("차량 위치가 없어요. 먼저 새로고침을 눌러 위치를 불러와 주세요."); return; }
-    sendCmd("add_charge_schedule", {
-      startTime: sMin, endTime: eMin, daysMask: mask, name: $("chName").value.trim(),
-      startEnabled: true, endEnabled: true, enabled: true, oneTime: false, lat: loc.lat, lon: loc.lon
-    }, $("chAdd"), "충전 스케줄을 추가했어요");
-  });
-  $("chList").addEventListener("click", async function (ev) {
-    var btn = ev.target.closest ? ev.target.closest("[data-del-charge]") : null;
-    if (!btn) return;
-    var id = btn.getAttribute("data-del-charge");
-    if (!(await askConfirm("충전 스케줄 삭제", "이 충전 스케줄을 삭제할까요?", "삭제"))) return;
-    sendCmd("remove_charge_schedule", { id: Number(id) }, btn, "충전 스케줄을 삭제했어요");
-  });
 
   /* ---------- 차체·미디어 탭 이벤트 ---------- */
   $("bLock").addEventListener("click", function () { sendCmd("door_lock", {}, this, "도어를 잠갔어요"); });
