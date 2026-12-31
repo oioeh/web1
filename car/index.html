@@ -1110,6 +1110,7 @@
   var st = null;
   var tempC = 22.0;
   var tempDirty = false;
+  var postCmdRefreshTimer = null;
   var limitPct = 80;
   var limitDirty = false;
   var ampsVal = 16;
@@ -1327,11 +1328,11 @@
     rb.textContent = on ? "차 깨우는 중… (10~20초)" : "새로고침";
   }
 
-  async function loadStatus() {
+  async function loadStatus(forceWake) {
     if (busy) return;
     setBusy(true);
     try {
-      var r = await apiGet("/tesla/status?wake=1");
+      var r = await apiGet(forceWake === false ? "/tesla/status" : "/tesla/status?wake=1");
       if (r.status === 401) {
         if (r.data && r.data.error === "reauth-required") {
           showView("connect");
@@ -1894,10 +1895,15 @@
         return null;
       }
       if (res.ok && data.ok === true) {
-        showToast((okMsg || "명령을 보냈어요") + " · 새로고침하면 상태에 반영돼요");
+        showToast((okMsg || "명령을 보냈어요") + " · 잠시 후 상태를 자동으로 갱신해요");
         if (action === "set_temps") tempDirty = false;
         if (action === "set_charge_limit") limitDirty = false;
         if (action === "set_charging_amps") ampsDirty = false;
+        if (postCmdRefreshTimer) clearTimeout(postCmdRefreshTimer);
+        postCmdRefreshTimer = setTimeout(function () {
+          postCmdRefreshTimer = null;
+          loadStatus(false);
+        }, 2500);
         return data;
       }
       if (data.error === "scope-required") {
