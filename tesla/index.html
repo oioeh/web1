@@ -520,7 +520,9 @@
   }
   .today-events-date { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
   .today-events-list { display: flex; flex-direction: column; gap: 2px; }
-  .today-ev-row { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; line-height: 1.3; color: var(--text); min-width: 0; }
+  .today-ev-row { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; line-height: 1.3; color: var(--text); min-width: 0; width: 100%; background: none; border: none; font-family: var(--font-sans); text-align: left; padding: 1px 0; }
+  .today-ev-row.editable { cursor: pointer; border-radius: 6px; }
+  .today-ev-row.editable:active { background: rgba(20, 184, 166, 0.14); }
   .today-ev-dot { flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: #94a3b8; align-self: center; }
   .today-ev-time { flex-shrink: 0; min-width: 42px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .today-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1386,6 +1388,57 @@
   </div>
 </div>
 
+<div class="post-modal-backdrop" id="calEditModalBackdrop">
+  <div class="post-modal" style="max-width:420px">
+    <div class="post-modal-head">
+      <div class="post-modal-title">✏️ 일정 수정</div>
+      <span id="calEditStatus" style="font-size:12px;color:var(--accent)"></span>
+    </div>
+    <div class="post-modal-body" style="white-space:normal;display:flex;flex-direction:column;gap:10px">
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">캘린더</div>
+        <div id="calEditCalName" style="font-size:13px;color:var(--text)"></div>
+      </div>
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">날짜</div>
+        <input type="date" id="calEditDate" class="todo-input" style="width:100%" />
+      </div>
+      <div>
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">제목</div>
+        <input type="text" id="calEditTitle" class="todo-input" style="width:100%" placeholder="예: 치과 예약, 회의" />
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="calEditAllDay" style="width:16px;height:16px" />
+        <label for="calEditAllDay" style="font-size:13px;cursor:pointer">종일 일정</label>
+      </div>
+      <div id="calEditTimeRow" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">시작</div>
+          <input type="time" id="calEditStart" class="todo-input" style="width:100%" value="10:00" />
+        </div>
+        <div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:4px">종료</div>
+          <input type="time" id="calEditEnd" class="todo-input" style="width:100%" value="11:00" />
+        </div>
+      </div>
+      <div id="calEditConfirmRow" style="display:none;flex-direction:column;gap:8px;padding:10px;background:rgba(240,68,82,0.08);border:1px solid rgba(240,68,82,0.35);border-radius:10px">
+        <div id="calEditConfirmText" style="font-size:12.5px;color:var(--text);line-height:1.35"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button type="button" class="post-modal-close" id="calEditDelCancel" style="min-height:44px">취소</button>
+          <button type="button" id="calEditDelConfirm" style="min-height:44px;border-radius:10px;border:1px solid #dc2626;background:#dc2626;color:#ffffff;font-weight:700;font-size:14px;cursor:pointer">삭제</button>
+        </div>
+      </div>
+    </div>
+    <div class="post-modal-foot" style="justify-content:space-between;gap:8px">
+      <button type="button" id="calEditDelete" style="min-height:44px;padding:10px 16px;font-size:14px;border-radius:10px;background:rgba(240,68,82,0.12);border:1px solid rgba(240,68,82,0.45);color:#f04452;font-weight:700;cursor:pointer">삭제</button>
+      <div style="display:flex;gap:8px;margin-left:auto">
+        <button type="button" class="post-modal-close" id="calEditCancel" style="min-height:44px">닫기</button>
+        <button type="button" class="todo-add" id="calEditSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="post-modal-backdrop" id="kidAttModalBackdrop">
   <div class="post-modal" style="max-width:420px">
     <div class="post-modal-head">
@@ -1791,6 +1844,7 @@ const AUTH_API = "https://auth.oioeh.com";
 const SESSION_KEY = "tesla_auth_session";
 let lockBusy = false;
 let decrypted = null;        // { calendars, events, syncUrl, pin, updatedAt }
+let calEditCapable = false;  // syncUrl이 update_event/delete_event를 지원한다고 알려올 때만 일정 수정·삭제 UI를 연다
 let session = null;          // { token, expiresAt }
 const TODO_KEY = "tesla_todos_v1";
 const todoInput = document.getElementById("todoInput");
@@ -1945,6 +1999,7 @@ async function fetchLiveCalendarEvents() {
     const j = await res.json();
     if (j && j.ok && Array.isArray(j.events)) {
       decrypted.events = j.events;
+      calEditCapable = Array.isArray(j.capabilities) && j.capabilities.indexOf("update_event") !== -1 && j.capabilities.indexOf("delete_event") !== -1;
       renderCalendar();
       renderDayDetail();
       return true;
@@ -2286,6 +2341,7 @@ function lockNow() {
   session = null;
   clearSessionData();
   decrypted = null;
+  calEditCapable = false;
   document.getElementById("schedList").innerHTML = '<div class="empty">잠금을 풀면 시간표가 표시됩니다</div>';
   document.getElementById("kidDayTabs").innerHTML = "";
   document.getElementById("calGrid").innerHTML = "";
@@ -2437,7 +2493,7 @@ function findKidItemById(itemId, dayNum) {
 
 function allEvents() {
   if (!decrypted || !Array.isArray(decrypted.events)) return [];
-  const evs = decrypted.events.map((e) => ({ ...e }));
+  const evs = decrypted.events.map((e, i) => ({ ...e, _origIdx: i }));
   const statusMap = loadKidStatuses();
   const kidsCal = getKidsCalMeta() || {};
   const kidsCalId = kidsCal.id || "";
@@ -2600,7 +2656,8 @@ function evChipHtml(e) {
   const style = clr
     ? ` style="border-left-color:${escapeHtml(clr)};${bg ? `background:${bg};` : ""}color:var(--text)"`
     : "";
-  return `<div class="cal-ev${adCls}"${style}>${escapeHtml(s)}</div>`;
+  const idxAttr = (e._origIdx !== undefined && e._origIdx !== null) ? ` data-ev-idx="${e._origIdx}"` : "";
+  return `<div class="cal-ev${adCls}"${idxAttr}${style}>${escapeHtml(s)}</div>`;
 }
 
 function renderCalendar() {
@@ -2670,7 +2727,12 @@ function renderCalendar() {
   }
   grid.innerHTML = html;
   grid.querySelectorAll("[data-date]").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      const chip = e.target && e.target.closest ? e.target.closest(".cal-ev") : null;
+      if (chip && calEditCapable) {
+        const idx = chip.getAttribute("data-ev-idx");
+        if (idx !== null && idx !== "" && openCalEditModal(Number(idx))) return;
+      }
       selectedDate = btn.getAttribute("data-date");
       const [yy, mm] = selectedDate.split("-").map(Number);
       viewYear = yy;
@@ -2817,12 +2879,22 @@ function renderTodayEvents() {
   }
   listEl.innerHTML = evs.map((ev) => {
     const time = ev.allDay ? "종일" : (ev.start ? `${ev.start}${ev.end ? "~" + ev.end : ""}` : "");
-    return `<div class="today-ev-row" title="${escapeHtml(ev.summary || "")}">` +
+    const editable = calEditCapable && ev._origIdx !== undefined && ev._origIdx !== null;
+    const tag = editable ? "button" : "div";
+    const evAttr = editable ? ` type="button" data-ev-idx="${ev._origIdx}"` : "";
+    return `<${tag} class="today-ev-row${editable ? " editable" : ""}"${evAttr} title="${escapeHtml(ev.summary || "")}">` +
       `<span class="today-ev-dot" aria-hidden="true"></span>` +
       `<span class="today-ev-time">${escapeHtml(time)}</span>` +
       `<span class="today-ev-title">${escapeHtml(ev.summary || "")}</span>` +
-      `</div>`;
+      `</${tag}>`;
   }).join("");
+  if (calEditCapable) {
+    listEl.querySelectorAll("[data-ev-idx]").forEach((row) => {
+      row.addEventListener("click", () => {
+        openCalEditModal(Number(row.getAttribute("data-ev-idx")));
+      });
+    });
+  }
 }
 
 function renderDayDetail() {
@@ -5514,6 +5586,179 @@ calAddSaveBtn.addEventListener("click", async () => {
     calAddStatus.textContent = "저장 실패";
   } finally {
     calAddSaveBtn.disabled = false;
+  }
+});
+
+/* ================= 일정 수정 · 삭제 모달 ================= */
+const calEditBackdrop = document.getElementById("calEditModalBackdrop");
+const calEditCalName = document.getElementById("calEditCalName");
+const calEditDate = document.getElementById("calEditDate");
+const calEditTitle = document.getElementById("calEditTitle");
+const calEditAllDay = document.getElementById("calEditAllDay");
+const calEditTimeRow = document.getElementById("calEditTimeRow");
+const calEditStart = document.getElementById("calEditStart");
+const calEditEnd = document.getElementById("calEditEnd");
+const calEditStatus = document.getElementById("calEditStatus");
+const calEditSaveBtn = document.getElementById("calEditSave");
+const calEditDeleteBtn = document.getElementById("calEditDelete");
+const calEditConfirmRow = document.getElementById("calEditConfirmRow");
+const calEditConfirmText = document.getElementById("calEditConfirmText");
+const calEditDelCancel = document.getElementById("calEditDelCancel");
+const calEditDelConfirm = document.getElementById("calEditDelConfirm");
+let calEditEventIdx = -1;
+let calEditBusy = false;
+
+function setCalEditConfirm(show) {
+  calEditConfirmRow.style.display = show ? "flex" : "none";
+  calEditDeleteBtn.style.visibility = show ? "hidden" : "visible";
+}
+function closeCalEditModal() {
+  calEditBackdrop.classList.remove("show");
+  calEditEventIdx = -1;
+  calEditBusy = false;
+  calEditStatus.textContent = "";
+  setCalEditConfirm(false);
+}
+function calEditTarget() {
+  if (!decrypted || !Array.isArray(decrypted.events) || calEditEventIdx < 0) return null;
+  return decrypted.events[calEditEventIdx] || null;
+}
+function calEditBasePayload(ev) {
+  return {
+    pin: currentPin(),
+    eventId: ev.evId || "",
+    calendarId: ev.calId || "",
+    calendarName: ev.calName || "",
+    origDate: ev.date || "",
+    origAllDay: !!ev.allDay,
+    origStart: ev.start || "",
+    origEnd: ev.end || "",
+    origSummary: ev.summary || ""
+  };
+}
+calEditAllDay.addEventListener("change", () => {
+  calEditTimeRow.style.display = calEditAllDay.checked ? "none" : "grid";
+});
+function openCalEditModal(idx) {
+  if (!decrypted) {
+    showLock("Face ID로 먼저 잠금을 풀어 주세요");
+    return false;
+  }
+  if (!calEditCapable) return false;
+  if (!decrypted.events || !decrypted.events[idx]) return false;
+  const ev = decrypted.events[idx];
+  calEditEventIdx = idx;
+  calEditBusy = false;
+  calEditCalName.textContent = ev.calName || "";
+  calEditDate.value = ev.date || kstDateStr(0);
+  calEditTitle.value = ev.summary || "";
+  const isAll = !!ev.allDay;
+  calEditAllDay.checked = isAll;
+  calEditTimeRow.style.display = isAll ? "none" : "grid";
+  calEditStart.value = ev.start || "10:00";
+  calEditEnd.value = ev.end || "11:00";
+  calEditStatus.textContent = "";
+  setCalEditConfirm(false);
+  calEditBackdrop.classList.add("show");
+  return true;
+}
+document.getElementById("calEditCancel").addEventListener("click", closeCalEditModal);
+calEditBackdrop.addEventListener("click", (e) => {
+  if (e.target === calEditBackdrop) closeCalEditModal();
+});
+calEditDeleteBtn.addEventListener("click", () => {
+  const ev = calEditTarget();
+  if (!ev) return;
+  const when = ev.allDay ? `${ev.date || ""} 종일` : `${ev.date || ""} ${ev.start || ""}~${ev.end || ""}`;
+  calEditConfirmText.textContent = `이 일정을 구글 캘린더에서 삭제할까요?\n${when} · ${ev.summary || ""}`;
+  calEditConfirmText.style.whiteSpace = "pre-line";
+  setCalEditConfirm(true);
+});
+calEditDelCancel.addEventListener("click", () => setCalEditConfirm(false));
+calEditDelConfirm.addEventListener("click", async () => {
+  const ev = calEditTarget();
+  if (!ev || calEditBusy) return;
+  const pin = currentPin();
+  if (!decrypted.syncUrl || !pin) {
+    calEditStatus.textContent = "잠금 해제 필요";
+    return;
+  }
+  calEditBusy = true;
+  calEditDelConfirm.disabled = true;
+  calEditStatus.textContent = "삭제 중…";
+  try {
+    const res = await fetch(decrypted.syncUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({ ...calEditBasePayload(ev), action: "delete_event" })
+    });
+    const j = await res.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || "delete_failed");
+    decrypted.events.splice(calEditEventIdx, 1);
+    closeCalEditModal();
+    renderCalendar();
+    renderDayDetail();
+  } catch (_) {
+    calEditBusy = false;
+    calEditStatus.textContent = "삭제 실패";
+  } finally {
+    calEditDelConfirm.disabled = false;
+  }
+});
+calEditSaveBtn.addEventListener("click", async () => {
+  const ev = calEditTarget();
+  if (!ev || calEditBusy) return;
+  const title = calEditTitle.value.trim();
+  const dateStr = calEditDate.value || ev.date || kstDateStr(0);
+  if (!title) { calEditTitle.focus(); return; }
+  const allDay = calEditAllDay.checked;
+  const start = allDay ? "" : (calEditStart.value || "10:00");
+  const end = allDay ? "" : (calEditEnd.value || "11:00");
+  if (!allDay && toMin(end) <= toMin(start)) {
+    calEditStatus.textContent = "종료 시간을 시작보다 늦게";
+    return;
+  }
+  const pin = currentPin();
+  if (!decrypted.syncUrl || !pin) {
+    calEditStatus.textContent = "잠금 해제 필요";
+    return;
+  }
+  calEditBusy = true;
+  calEditSaveBtn.disabled = true;
+  calEditStatus.textContent = "저장 중…";
+  try {
+    const res = await fetch(decrypted.syncUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify({
+        ...calEditBasePayload(ev),
+        action: "update_event",
+        date: dateStr,
+        allDay,
+        start,
+        end,
+        summary: title
+      })
+    });
+    const j = await res.json();
+    if (!j || !j.ok) throw new Error((j && j.error) || "update_failed");
+    ev.date = dateStr;
+    ev.allDay = allDay;
+    ev.start = start;
+    ev.end = end;
+    ev.summary = title;
+    selectedDate = dateStr;
+    const [yy, mm] = dateStr.split("-").map(Number);
+    viewYear = yy;
+    viewMonth = mm;
+    closeCalEditModal();
+    renderCalendar();
+    renderDayDetail();
+  } catch (_) {
+    calEditBusy = false;
+    calEditStatus.textContent = "저장 실패";
+  } finally {
+    calEditSaveBtn.disabled = false;
   }
 });
 
