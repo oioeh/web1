@@ -621,34 +621,6 @@
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-head"><h3>예열 · 바이오웨폰 · 과열 방지</h3><span class="tag" id="copTag">꺼짐</span></div>
-        <div class="row">
-          <div><div class="row-label">최대 예열 (성에 제거)</div><div class="row-sub" id="precondMaxSub">앞유리 성에·김서림을 빠르게 제거</div></div>
-          <div class="acts">
-            <button class="mini" id="precondMaxOn" type="button">켜기</button>
-            <button class="mini" id="precondMaxOff" type="button">끄기</button>
-          </div>
-        </div>
-        <div class="row">
-          <div><div class="row-label">생화학 방어 모드</div><div class="row-sub" id="bioSub">HEPA 필터 장착 차량</div></div>
-          <div class="acts">
-            <button class="mini" id="bioOn" type="button">켜기</button>
-            <button class="mini" id="bioOff" type="button">끄기</button>
-          </div>
-        </div>
-        <div class="row">
-          <div><div class="row-label">실내 과열 방지 (COP)</div><div class="row-sub" id="copSub">주차 중 실내가 뜨거워지면 공조</div></div>
-          <div class="acts" style="flex:1 1 100%;">
-            <div class="seg" id="copSeg">
-              <button class="seg-btn" data-cop="0" type="button">끔</button>
-              <button class="seg-btn" data-cop="2" type="button">환기만</button>
-              <button class="seg-btn" data-cop="1" type="button">켜짐</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
       </div>
 
     <!-- 탭 2: 충전 -->
@@ -1137,7 +1109,6 @@
     Stopped: "충전 멈춤", Starting: "충전 준비 중", NoPower: "전원 없음", Failed: "충전 실패"
   };
   var KEEPER_LABEL = ["일반", "유지", "도그", "캠프"];
-  var COP_LABEL = ["꺼짐", "켜짐", "환기만"];
   var VISIT_TYPE_LABEL = {
     service_center: "서비스센터", mobile: "모바일 서비스", body_shop: "바디샵", collision_partner: "제휴 정비소"
   };
@@ -1391,8 +1362,6 @@
     $("wheelSub").textContent = wsub.join(" · ") || "핸들 열선 지원 차량";
     $("climateOnBtn").classList.toggle("on", cli.climateOn === true);
     $("climateOffBtn").classList.toggle("off-active", cli.climateOn === false);
-    $("precondMaxOn").classList.toggle("on", cli.preconditioning === true);
-    $("precondMaxOff").classList.toggle("off-active", cli.preconditioning === false);
 
     $("swHeatOn").classList.toggle("on", wh === true);
     $("swHeatOff").classList.toggle("off-active", wh === false);
@@ -1401,16 +1370,6 @@
     $("autoSeatLeftOff").classList.toggle("off-active", cli.autoSeatClimateLeft === false);
     $("autoSeatRightOn").classList.toggle("on", cli.autoSeatClimateRight === true);
     $("autoSeatRightOff").classList.toggle("off-active", cli.autoSeatClimateRight === false);
-
-    $("bioOn").classList.toggle("on", cli.bioweapon === true);
-    $("bioOff").classList.toggle("off-active", cli.bioweapon === false);
-
-    var cop = cli.cabinOverheatProtection;
-    $("copTag").textContent = (cop !== null && cop !== undefined) ? (COP_LABEL[cop] || "–") : "–";
-    $("copTag").className = "tag" + (cop === 1 || cop === 2 ? " on" : "");
-    document.querySelectorAll("#copSeg .seg-btn").forEach(function (b) {
-      var isOnC = cop !== null && cop !== undefined && Number(b.getAttribute("data-cop")) === Number(cop); b.classList.toggle("on", isOnC); b.classList.toggle("off-active", isOnC && Number(cop) === 0);
-    });
 
   }
 
@@ -1600,8 +1559,6 @@
     if (sh.rearCenter) seatBits.push("뒤중 " + sh.rearCenter);
     if (sh.rearRight) seatBits.push("뒤우 " + sh.rearRight);
     env.push(["좌석 열선", seatBits.length ? seatBits.join(" ") : "꺼짐", seatBits.length ? "info" : "off"]);
-    if (cli.bioweapon !== null && cli.bioweapon !== undefined) env.push(["바이오웨폰", cli.bioweapon ? "켜짐" : "꺼짐", cli.bioweapon ? "info" : "off"]);
-    if (cli.cabinOverheatProtection !== null && cli.cabinOverheatProtection !== undefined) env.push(["과열 방지", COP_LABEL[cli.cabinOverheatProtection] || "–", cli.cabinOverheatProtection ? "info" : "off"]);
     env.push(["원격 시동", mg.remoteStart === true ? "켜짐" : (mg.remoteStart === false ? "꺼짐" : "–"), mg.remoteStart === true ? "info" : "off"]);
     env.push(["발렛 모드", mg.valetMode === true ? "켜짐" : (mg.valetMode === false ? "꺼짐" : "–"), mg.valetMode === true ? "info" : "off"]);
     env.push(["게스트 모드", mg.guestMode === true ? "켜짐" : (mg.guestMode === false ? "꺼짐" : "–"), mg.guestMode === true ? "info" : "off"]);
@@ -1795,18 +1752,6 @@
   $("autoSeatLeftOff").addEventListener("click", function () { sendCmd("remote_auto_seat_climate_request", { seat: "frontLeft", on: false }, this, "운전석 자동 시트 공조를 껐어요"); });
   $("autoSeatRightOn").addEventListener("click", function () { sendCmd("remote_auto_seat_climate_request", { seat: "frontRight", on: true }, this, "조수석 자동 시트 공조를 켰어요"); });
   $("autoSeatRightOff").addEventListener("click", function () { sendCmd("remote_auto_seat_climate_request", { seat: "frontRight", on: false }, this, "조수석 자동 시트 공조를 껐어요"); });
-
-  $("precondMaxOn").addEventListener("click", function () { sendCmd("set_preconditioning_max", { on: true, manualOverride: true }, this, "최대 예열(성에 제거)을 켰어요"); });
-  $("precondMaxOff").addEventListener("click", function () { sendCmd("set_preconditioning_max", { on: false, manualOverride: false }, this, "최대 예열을 껐어요"); });
-  $("bioOn").addEventListener("click", function () { sendCmd("set_bioweapon_mode", { on: true, manualOverride: true }, this, "생화학 방어 모드를 켰어요"); });
-  $("bioOff").addEventListener("click", function () { sendCmd("set_bioweapon_mode", { on: false, manualOverride: false }, this, "생화학 방어 모드를 껐어요"); });
-
-  document.querySelectorAll("#copSeg .seg-btn").forEach(function (b) {
-    b.addEventListener("click", function () {
-      var v = Number(b.getAttribute("data-cop"));
-      sendCmd("set_cabin_overheat_protection", { on: v !== 0, fan_only: v === 2 }, b, "실내 과열 방지를 '" + COP_LABEL[v] + "'로 바꿨어요");
-    });
-  });
 
 
   /* ---------- 충전 탭 이벤트 ---------- */
