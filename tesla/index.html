@@ -982,41 +982,18 @@
       </section>
 
       <section class="panel">
-        <div class="panel-head">
-          <button type="button" class="panel-title" id="calFilterBtn" style="background:none;border:none;color:var(--text);padding:0;cursor:pointer;font-family:var(--font-sans);text-align:left" title="캘린더 표시 설정">📅 구글 캘린더</button>
+        <div class="panel-head" id="newsHead">
+          <div style="display:flex;align-items:center;gap:4px">
+            <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티</button>
+            <button type="button" class="cal-nav-btn feed-btn" data-feed="breaking" id="breakingTabBtn">속보<span class="breaking-badge" id="breakingNewBadge" hidden></span><span class="feed-dot" aria-hidden="true"></span></button>
+          </div>
           <div class="head-actions">
-            <button type="button" class="toggle-btn" id="toggleCalBtn">▼ 펼치기</button>
+            <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
+            <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
           </div>
         </div>
-        <div class="cal-filter-bar" id="calFilterBar"></div>
-        <div class="cal-body collapsed" id="calBody">
-          <div class="cal-nav-row">
-            <div class="cal-nav">
-              <button type="button" class="cal-nav-btn" id="prevMonthBtn">◀</button>
-              <span class="cal-month-label" id="calMonthLabel">-</span>
-              <button type="button" class="cal-nav-btn" id="nextMonthBtn">▶</button>
-              <button type="button" class="cal-nav-btn" id="todayMonthBtn">오늘</button>
-            </div>
-            <div style="display:flex;align-items:center;gap:4px">
-              <button type="button" class="cal-nav-btn" id="modeWeekBtn">주간</button>
-              <button type="button" class="cal-nav-btn active" id="modeMonthBtn">월간</button>
-            </div>
-          </div>
-          <div class="cal-weekdays">
-            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
-          </div>
-          <div class="cal-grid" id="calGrid"></div>
-        </div>
-        <div class="day-detail-head" id="dayDetailHead" style="flex-wrap:wrap;gap:6px">
-          <span class="detail-date">🎒 현서·현균 시간표</span>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span id="kidSyncHint" style="font-size:11px;color:var(--accent)"></span>
-            <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
-          </div>
-        </div>
-        <div id="kidDayTabs" style="display:flex;gap:4px;margin-bottom:8px"></div>
-        <div class="sched-list" id="schedList">
-          <div class="empty">잠금을 풀면 시간표가 표시됩니다</div>
+        <div class="news-list" id="newsList">
+          <div class="empty">불러오는 중…</div>
         </div>
       </section>
     </div>
@@ -1063,18 +1040,41 @@
       </section>
 
       <section class="panel">
-        <div class="panel-head" id="newsHead">
-          <div style="display:flex;align-items:center;gap:4px">
-            <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티</button>
-            <button type="button" class="cal-nav-btn feed-btn" data-feed="breaking" id="breakingTabBtn">속보<span class="breaking-badge" id="breakingNewBadge" hidden></span><span class="feed-dot" aria-hidden="true"></span></button>
-          </div>
+        <div class="panel-head">
+          <button type="button" class="panel-title" id="calFilterBtn" style="background:none;border:none;color:var(--text);padding:0;cursor:pointer;font-family:var(--font-sans);text-align:left" title="캘린더 표시 설정">📅 구글 캘린더</button>
           <div class="head-actions">
-            <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
-            <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
+            <button type="button" class="toggle-btn" id="toggleCalBtn">▼ 펼치기</button>
           </div>
         </div>
-        <div class="news-list" id="newsList">
-          <div class="empty">불러오는 중…</div>
+        <div class="cal-filter-bar" id="calFilterBar"></div>
+        <div class="cal-body collapsed" id="calBody">
+          <div class="cal-nav-row">
+            <div class="cal-nav">
+              <button type="button" class="cal-nav-btn" id="prevMonthBtn">◀</button>
+              <span class="cal-month-label" id="calMonthLabel">-</span>
+              <button type="button" class="cal-nav-btn" id="nextMonthBtn">▶</button>
+              <button type="button" class="cal-nav-btn" id="todayMonthBtn">오늘</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button type="button" class="cal-nav-btn" id="modeWeekBtn">주간</button>
+              <button type="button" class="cal-nav-btn active" id="modeMonthBtn">월간</button>
+            </div>
+          </div>
+          <div class="cal-weekdays">
+            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div class="day-detail-head" id="dayDetailHead" style="flex-wrap:wrap;gap:6px">
+          <span class="detail-date">🎒 현서·현균 시간표</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span id="kidSyncHint" style="font-size:11px;color:var(--accent)"></span>
+            <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
+          </div>
+        </div>
+        <div id="kidDayTabs" style="display:flex;gap:4px;margin-bottom:8px"></div>
+        <div class="sched-list" id="schedList">
+          <div class="empty">잠금을 풀면 시간표가 표시됩니다</div>
         </div>
       </section>
     </div>
