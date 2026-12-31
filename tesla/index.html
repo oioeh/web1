@@ -204,7 +204,7 @@
     text-decoration: none; color: inherit;
     background: var(--surface-2); border: 1px solid var(--border);
     border-radius: 12px; overflow: hidden;
-    transition: transform .12s ease, box-shadow .12s ease;
+    transition: box-shadow .12s ease;
     min-width: 0;
   }
   .kino-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.12); }
@@ -224,7 +224,7 @@
     min-width: 28px; height: 28px; padding: 0 7px;
     border-radius: 8px; display: flex; align-items: center; justify-content: center;
     font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums;
-    color: #fff; background: rgba(15, 23, 42, .82); backdrop-filter: blur(4px);
+    color: #fff; background: rgba(15, 23, 42, .88);
     box-shadow: 0 2px 6px rgba(0,0,0,.25);
   }
   .kino-card-rank.top1 { background: #d97706; }
@@ -234,7 +234,7 @@
     position: absolute; top: 8px; right: 8px;
     padding: 2px 6px; border-radius: 6px;
     font-size: 11px; font-weight: 800; color: #fff;
-    background: rgba(15, 23, 42, .78); backdrop-filter: blur(4px);
+    background: rgba(15, 23, 42, .88);
   }
   .kino-card-diff.up { background: rgba(21, 128, 61, .92); }
   .kino-card-diff.down { background: rgba(185, 28, 28, .92); }
@@ -5652,7 +5652,7 @@ async function loadAndRenderKinoFull(force) {
     a.innerHTML =
       `<div class="kino-card-media">` +
         (it.poster
-          ? `<img class="kino-card-poster" src="${escapeHtml(it.poster)}" alt="${escapeHtml(it.title)}" loading="lazy" referrerpolicy="no-referrer" />`
+          ? `<img class="kino-card-poster" src="${escapeHtml(it.poster)}" alt="${escapeHtml(it.title)}" decoding="async" referrerpolicy="no-referrer" />`
           : `<div class="kino-card-poster-empty" aria-hidden="true">🎬</div>`) +
         `<span class="kino-card-rank${rankCls}">${rankNum}</span>` +
         diffHtml +
