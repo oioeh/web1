@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="아빠와 아들의 차박">
+<title>아빠와 아들의 차박 · oioeh</title>
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="../theme.js?v=day1" defer></script>
+<link rel="stylesheet" href="https://oioeh.com/nsr.css">
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --card-2: #f1f3f5;
+    --text: #18181b;
+    --muted: #6b7280;
+    --border: #e4e7ec;
+    --accent: #0f766e;
+    --accent-soft: rgba(15, 118, 110, 0.09);
+    --link: #2563eb;
+    --green: #047857;
+    --green-soft: rgba(4, 120, 87, 0.1);
+    --amber: #b45309;
+    --amber-soft: rgba(180, 83, 9, 0.1);
+    --red: #dc2626;
+    --red-soft: rgba(220, 38, 38, 0.09);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1115;
+    --card: #171a20;
+    --card-2: #20242c;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2a2f3a;
+    --accent: #2dd4bf;
+    --accent-soft: rgba(45, 212, 191, 0.12);
+    --link: #60a5fa;
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.14);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.13);
+    --red: #f87171;
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; padding: 0; max-width: 100%; overflow-x: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: "NanumSquareRound", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    -webkit-font-smoothing: antialiased; letter-spacing: -0.01em;
+  }
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+  a { color: inherit; }
+  .app {
+    max-width: 980px; margin: 0 auto;
+    padding: 16px max(14px, env(safe-area-inset-right)) calc(76px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+
+  /* ---------- header ---------- */
+  .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .brand-wrap { min-width: 0; }
+  .brand { margin: 0; font-size: 23px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+  .sub { margin-top: 4px; font-size: 12.5px; color: var(--muted); font-weight: 400; line-height: 1.4; }
+  .home-link {
+    flex: none; text-decoration: none; font-size: 12.5px; font-weight: 700; color: var(--muted);
+    border: 1px solid var(--border); background: var(--card); border-radius: 999px;
+    padding: 0 12px; min-height: 34px; display: inline-flex; align-items: center; white-space: nowrap;
+  }
+  .home-link:active { transform: scale(0.97); }
+
+  /* ---------- tabs ---------- */
+  .tabs {
+    position: sticky; top: 0; z-index: 20;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 14px;
+    padding: 4px; margin-bottom: 14px;
+  }
+  .tab {
+    border: none; background: transparent; color: var(--muted);
+    font-size: 14px; font-weight: 700; padding: 9px 4px; min-height: 42px;
+    border-radius: 10px; cursor: pointer; white-space: nowrap;
+  }
+  .tab.on { background: var(--card); color: var(--text); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08); }
+  .tab:active { transform: scale(0.98); }
+
+  .panel { display: none; }
+  .panel.on { display: block; }
+
+  /* ---------- 공통 카드/버튼 ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 15px;
+  }
+  .card + .card { margin-top: 12px; }
+  .sec-title { margin: 0 0 10px; font-size: 16px; font-weight: 800; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .sec-sub { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .btn {
+    font-weight: 700; font-size: 14px; border: 1px solid var(--border); background: var(--card); color: var(--text);
+    border-radius: 11px; padding: 9px 13px; min-height: 42px; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-align: center; line-height: 1.2;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  :root[data-theme="dark"] .btn.primary { color: #0b1220; }
+  .btn.small { font-size: 13px; padding: 7px 11px; min-height: 38px; border-radius: 10px; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: var(--red); border-color: var(--red-soft); background: transparent; }
+  .input {
+    width: 100%; border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px;
+    font-size: 16px; line-height: 1.4; background: var(--bg); outline: none;
+    -webkit-appearance: none; appearance: none; min-height: 44px;
+  }
+  .input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  textarea.input { min-height: 66px; resize: vertical; }
+  select.input { padding-right: 30px; }
+
+  /* ---------- 스팟 ---------- */
+  .filters { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--card); color: var(--muted);
+    font-size: 13px; font-weight: 700; padding: 0 12px; min-height: 38px; border-radius: 999px; cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.on { background: var(--accent); color: #fff; border-color: transparent; }
+  :root[data-theme="dark"] .chip.on { color: #0b1220; }
+  .chip:active { transform: scale(0.97); }
+  .search-wrap { position: relative; margin-bottom: 10px; }
+  .search-wrap .input { padding-left: 36px; }
+  .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--muted); pointer-events: none; }
+  .result-line { font-size: 12.5px; color: var(--muted); margin: 0 2px 10px; }
+  .spot-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .spot {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    box-shadow: var(--shadow); padding: 15px; min-width: 0;
+  }
+  .spot-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 7px; }
+  .pill {
+    font-size: 11.5px; font-weight: 800; border-radius: 6px; padding: 3px 7px; line-height: 1.25; white-space: nowrap;
+    background: var(--card-2); color: var(--muted);
+  }
+  .pill.region { background: var(--accent-soft); color: var(--accent); }
+  .pill.elec { background: var(--green-soft); color: var(--green); }
+  .pill.begin { background: var(--amber-soft); color: var(--amber); }
+  .spot-name { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; overflow-wrap: anywhere; }
+  .spot-dist { margin-top: 3px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .spot-desc { margin: 9px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--text); overflow-wrap: anywhere; }
+  .facts { margin: 10px 0 0; display: grid; gap: 5px; }
+  .fact { display: flex; gap: 8px; font-size: 13px; line-height: 1.5; }
+  .fact-k { flex: 0 0 52px; color: var(--muted); font-weight: 700; }
+  .fact-v { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .spot-note {
+    margin-top: 10px; padding: 9px 11px; border-radius: 10px; background: var(--card-2);
+    font-size: 12.5px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere;
+  }
+  .spot-links { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .spot-links .btn { flex: 1 1 130px; }
+  .spot-links .btn.map { color: var(--link); border-color: rgba(37, 99, 235, 0.25); }
+  .empty { text-align: center; color: var(--muted); font-size: 14px; padding: 26px 10px; }
+  .legend { margin-top: 12px; font-size: 12px; color: var(--muted); line-height: 1.55; }
+
+  /* ---------- 체크리스트 ---------- */
+  .prog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .prog-num { font-size: 20px; font-weight: 800; }
+  .prog-num span { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .bar { height: 9px; border-radius: 999px; background: var(--card-2); overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.2s; }
+  .check-group-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 14.5px; font-weight: 800; }
+  .check-group-title small { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .check-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--border);
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+  .check-item input[type="checkbox"] { flex: none; width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
+  .check-item.done label span { color: var(--muted); text-decoration: line-through; }
+  .x-btn {
+    flex: none; border: none; background: transparent; color: var(--muted); font-size: 17px; line-height: 1;
+    width: 34px; height: 34px; border-radius: 8px; cursor: pointer;
+  }
+  .x-btn:active { background: var(--card-2); color: var(--red); }
+  .add-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .add-row .btn { min-height: 46px; }
+
+  /* ---------- 캠핑 모드 ---------- */
+  .calc-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+  .field-row { display: flex; align-items: stretch; gap: 6px; }
+  .field-row .input { flex: 1; min-width: 0; }
+  .unit { flex: none; display: flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--muted); padding: 0 4px; min-width: 30px; }
+  .result { margin-top: 14px; border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--card-2); }
+  .result-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .result-big { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+  .result-big small { font-size: 16px; font-weight: 700; margin-left: 2px; }
+  .result-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .result-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; }
+  .stat b { display: block; font-size: 17px; font-weight: 800; }
+  .stat span { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .verdict { margin-top: 11px; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+  .verdict.ok { background: var(--green-soft); color: var(--green); }
+  .verdict.warn { background: var(--amber-soft); color: var(--amber); }
+  .verdict.bad { background: var(--red-soft); color: var(--red); }
+  .calc-note { margin-top: 9px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+  .tips { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+  .tips li { display: flex; gap: 9px; font-size: 13.5px; line-height: 1.55; }
+  .tips .num {
+    flex: none; width: 22px; height: 22px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+    font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .tips b { font-weight: 800; }
+
+  /* ---------- 기록 ---------- */
+  .log-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .log-summary .stat b { font-size: 15px; overflow-wrap: anywhere; }
+  .form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .stars { display: flex; gap: 4px; }
+  .star-btn { border: 1px solid var(--border); background: var(--bg); border-radius: 9px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; color: var(--muted); padding: 0; }
+  .star-btn.on { color: #d97706; border-color: rgba(217, 119, 6, 0.4); background: rgba(217, 119, 6, 0.09); }
+  .log-list { display: grid; gap: 9px; margin-top: 12px; }
+  .log-item { border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; background: var(--bg); }
+  .log-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .log-place { font-size: 14.5px; font-weight: 800; overflow-wrap: anywhere; }
+  .log-date { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .log-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .log-meta .pill { background: var(--card); border: 1px solid var(--border); }
+  .log-star { color: #d97706; letter-spacing: 1px; font-size: 12.5px; font-weight: 800; }
+  .log-memo { margin-top: 8px; font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+  .ext-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .ext-links a {
+    display: flex; flex-direction: column; gap: 2px; text-decoration: none;
+    border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--card); min-height: 48px;
+  }
+  .ext-links b { font-size: 13.5px; font-weight: 800; }
+  .ext-links span { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+  .ext-links a:active { transform: scale(0.98); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px); background: #18181b; color: #fff;
+    font-size: 13px; font-weight: 700; padding: 10px 15px; border-radius: 14px;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 99;
+    max-width: min(92vw, 420px); text-align: center;
+  }
+  .toast.show { opacity: 0.96; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- 데스크톱 ---------- */
+  @media (min-width: 720px) {
+    .app { padding-top: 22px; }
+    .brand { font-size: 26px; }
+    .spot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .add-row { grid-template-columns: 180px 1fr auto; }
+    .calc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .form-grid .full { grid-column: 1 / -1; }
+    .ext-links { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (max-width: 480px) {
+    .brand { font-size: 21px; }
+    .tab { font-size: 13.5px; }
+    .result-big { font-size: 30px; }
+    .two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <h1 class="brand">아빠와 아들의 차박</h1>
+      <div class="sub">테슬라 모델 Y · 둘이서 떠나는 차박 준비 노트</div>
+    </div>
+    <a class="home-link" href="/list/">목차</a>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="차박 페이지 메뉴">
+    <button class="tab on" type="button" role="tab" aria-selected="true" data-tab="spots">스팟</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="checklist">체크리스트</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="mode">캠핑 모드</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" data-tab="log">기록</button>
+  </nav>
+
+  <!-- ================= 스팟 ================= -->
+  <section id="panel-spots" class="panel on" role="tabpanel">
+    <div class="filters" id="filterBar">
+      <button class="chip on" type="button" data-filter="all">전체</button>
+      <button class="chip" type="button" data-filter="metro">서울·경기</button>
+      <button class="chip" type="button" data-filter="gangwon">강원</button>
+      <button class="chip" type="button" data-filter="chungcheong">충청</button>
+      <button class="chip" type="button" data-filter="electric">전기 가능</button>
+      <button class="chip" type="button" data-filter="beginner">초보 추천</button>
+    </div>
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="spotSearch" class="input" type="search" placeholder="지역·장소·키워드 검색 (예: 계곡, 바다, 가평)" autocomplete="off">
+    </div>
+    <p class="result-line" id="resultLine"></p>
+    <div class="spot-grid" id="spotGrid"></div>
+    <p class="legend">거리·소요시간은 서울 동부(강동·하남 방면) 출발 기준의 대략적인 자동차 이동 시간이에요. 요금·운영기간·예약일은 바뀔 수 있으니 예약 전 공식 안내를 꼭 확인해 주세요. (2027-01-02 확인)</p>
+  </section>
+
+  <!-- ================= 체크리스트 ================= -->
+  <section id="panel-checklist" class="panel" role="tabpanel">
+    <div class="card">
+      <div class="prog-head">
+        <div>
+          <div class="prog-num"><span id="checkDone">0</span> / <span id="checkTotal">0</span> 완료</div>
+          <div class="sec-sub">체크한 내용은 이 기기에 자동 저장돼요.</div>
+        </div>
+        <button id="resetChecks" class="btn small ghost" type="button">체크 모두 해제</button>
+      </div>
+      <div class="bar" aria-hidden="true"><i id="checkBar"></i></div>
+    </div>
+
+    <div id="checkGroups"></div>
+
+    <div class="card">
+      <h2 class="sec-title">항목 추가</h2>
+      <div class="add-row">
+        <select id="addCat" class="input" aria-label="카테고리 선택"></select>
+        <input id="addText" class="input" type="text" maxlength="60" placeholder="새 준비물 (예: 모기퇴치제)" autocomplete="off">
+        <button id="addBtn" class="btn primary" type="button">추가</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 캠핑 모드 ================= -->
+  <section id="panel-mode" class="panel" role="tabpanel">
+    <div class="card">
+      <h2 class="sec-title">캠핑 모드 배터리 계산기 <span class="sec-sub">참고용 추정치</span></h2>
+      <div class="calc-grid">
+        <div class="field">
+          <label for="inStart">출발 배터리</label>
+          <div class="field-row">
+            <input id="inStart" class="input" type="number" inputmode="numeric" min="1" max="100" step="1" value="80">
+            <span class="unit">%</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="inHours">예상 취침 시간</label>
+          <div class="field-row">
+            <input id="inHours" class="input" type="number" inputmode="decimal" min="0.5" max="24" step="0.5" value="8">
+            <span class="unit">시간</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="inTemp">예상 최저기온</label>
+          <div class="field-row">
+            <input id="inTemp" class="input" type="number" inputmode="numeric" min="-30" max="35" step="1" value="-2">
+            <span class="unit">℃</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="result" id="calcResult">
+        <div class="result-label">기상 시 예상 잔여 배터리</div>
+        <div class="result-main">
+          <div class="result-big" id="outRemain">–<small>%</small></div>
+          <div class="result-label" id="outRate"></div>
+        </div>
+        <div class="result-stats">
+          <div class="stat"><b id="outUsed">–</b><span>예상 소모량</span></div>
+          <div class="stat"><b id="outPerHour">–</b><span>시간당 소모 (추정)</span></div>
+        </div>
+        <div id="outVerdict" class="verdict ok">–</div>
+        <div class="calc-note">
+          기온별 시간당 약 1~3% 소모를 기준으로 한 어림값이에요. 실제 소모는 바람, 실내 설정온도(20℃ 권장), 단열·햇빛가리개, 배터리 상태에 따라 달라질 수 있어요.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">모델 Y 차박 실전 팁</h2>
+      <ul class="tips">
+        <li><span class="num">1</span><div><b>캠핑 모드 켜기</b> — 차량 화면 공조 메뉴 또는 테슬라 앱의 공조 → 캠핑 모드. 실내 온도를 20℃ 내외로 맞추면 쾌적하게 잠들 수 있어요.</div></li>
+        <li><span class="num">2</span><div><b>센트리 모드 확인</b> — 캠핑 모드를 켜면 센트리 모드는 자동으로 해제돼요. 다만 차 문을 열거나 주변을 지나가는 사람에 반응할 수 있으니, 켜기 전 설정에서 센트리·경보 상태를 한 번 확인하세요.</div></li>
+        <li><span class="num">3</span><div><b>불필요한 전등 끄기</b> — 외부 전등(등화)을 끄고, 실내등 설정을 끔으로, 터치스크린은 밝기를 어둡게 하거나 화면 정리를 켜 두세요.</div></li>
+        <li><span class="num">4</span><div><b>20% 미만 자동 종료</b> — 배터리가 20% 아래로 내려가면 캠핑 모드가 자동으로 꺼질 수 있어요. 출발 잔량을 넉넉히 두고, 기상 시 잔여 배터리가 20% 이상 남도록 계산해 두는 게 안전해요.</div></li>
+        <li><span class="num">5</span><div><b>환기와 장소 주의</b> — 캠핑 모드 중에도 실내에서 조리·화로 사용은 금지예요. 지하주차장·밀폐된 실내에 오래 세워 둘 때는 창문을 조금 열어 이산화탄소가 쌓이지 않게 하고, 되도록 야외에서 주무세요.</div></li>
+        <li><span class="num">6</span><div><b>잠자리 세팅</b> — 2열 시트를 폴딩하면 평평한 공간이 나와요. 전용 에어매트나 접이식 매트를 깔면 이음새가 편해지고, 창문 햇빛가리개·커튼으로 빛과 냉기를 막아 주세요.</div></li>
+        <li><span class="num">7</span><div><b>아이와 함께</b> — 출발 전에 아이가 좋아하는 오디오·영상과 담요를 미리 챙기고, 문 여닫을 때 아이나 차 키가 차 안에 갇히지 않도록 매번 확인하세요.</div></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ================= 기록 ================= -->
+  <section id="panel-log" class="panel" role="tabpanel">
+    <div class="card">
+      <h2 class="sec-title">아빠와 아들의 차박 일지 <span class="sec-sub">이 기기에 저장</span></h2>
+      <div class="log-summary">
+        <div class="stat"><b id="logCount">0회</b><span>총 차박</span></div>
+        <div class="stat"><b id="logLast">–</b><span>최근 차박일</span></div>
+        <div class="stat"><b id="logAvg">–</b><span>평균 별점</span></div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="logDate">다녀온 날짜</label>
+          <input id="logDate" class="input" type="date">
+        </div>
+        <div class="field">
+          <label for="logPlace">장소</label>
+          <input id="logPlace" class="input" type="text" maxlength="60" placeholder="예: 중랑캠핑숲" autocomplete="off">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="logTemp">최저기온</label>
+            <div class="field-row">
+              <input id="logTemp" class="input" type="number" inputmode="numeric" min="-30" max="35" step="1" placeholder="예: -2">
+              <span class="unit">℃</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="logBattery">배터리 소모</label>
+            <div class="field-row">
+              <input id="logBattery" class="input" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="예: 12">
+              <span class="unit">%</span>
+            </div>
+          </div>
+        </div>
+        <div class="field full">
+          <label>별점</label>
+          <div class="stars" id="starRow" role="group" aria-label="별점 선택">
+            <button class="star-btn" type="button" data-star="1" aria-label="1점">★</button>
+            <button class="star-btn" type="button" data-star="2" aria-label="2점">★</button>
+            <button class="star-btn" type="button" data-star="3" aria-label="3점">★</button>
+            <button class="star-btn on" type="button" data-star="4" aria-label="4점">★</button>
+            <button class="star-btn" type="button" data-star="5" aria-label="5점">★</button>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="logMemo">한줄 메모</label>
+          <input id="logMemo" class="input" type="text" maxlength="120" placeholder="예: 밤에 별이 많았고 생각보다 따뜻했음" autocomplete="off">
+        </div>
+        <div class="field full">
+          <button id="logAddBtn" class="btn primary" type="button">일지에 추가</button>
+        </div>
+      </div>
+
+      <div class="log-list" id="logList"></div>
+      <div id="logEmpty" class="empty">아직 기록이 없어요. 첫 차박을 다녀온 뒤 남겨 보세요.</div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">떠나기 전 체크 <span class="sec-sub">자주 쓰는 사이트</span></h2>
+      <div class="ext-links">
+        <a href="https://www.weather.go.kr/" target="_blank" rel="noopener">
+          <b>기상청 날씨</b><span>기온·강수·특보 확인</span>
+        </a>
+        <a href="https://www.airkorea.or.kr/" target="_blank" rel="noopener">
+          <b>에어코리아</b><span>미세먼지·대기질</span>
+        </a>
+        <a href="https://www.tesla.com/ko_kr/findus" target="_blank" rel="noopener">
+          <b>테슬라차저</b><span>슈퍼차저 지도</span>
+        </a>
+        <a href="https://www.gocamping.or.kr/" target="_blank" rel="noopener">
+          <b>고캠핑</b><span>한국관광공사 캠핑 포털</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function load(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  /* ================= 탭 ================= */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  var panels = { spots: $("panel-spots"), checklist: $("panel-checklist"), mode: $("panel-mode"), log: $("panel-log") };
+  function showTab(name) {
+    tabs.forEach(function (b) {
+      var on = b.getAttribute("data-tab") === name;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    Object.keys(panels).forEach(function (k) { panels[k].classList.toggle("on", k === name); });
+    try { history.replaceState(null, "", "#" + name); } catch (e) {}
+  }
+  tabs.forEach(function (b) {
+    b.addEventListener("click", function () { showTab(b.getAttribute("data-tab")); });
+  });
+
+  /* ================= 스팟 데이터 ================= */
+  var REGION_LABEL = { metro: "서울·경기", gangwon: "강원", chungcheong: "충청" };
+  var SPOTS = [
+    {
+      name: "중랑캠핑숲 (중랑가족캠핑장)",
+      region: "metro", area: "서울 중랑구",
+      dist: "약 13km · 25분",
+      desc: "서울 도심에서 가장 가까운 가족 오토캠핑장. 사이트 옆 주차로 짐 옮기기가 편하고, 여름에는 아이 물놀이장(6~8월)이 열려요.",
+      wc: "O", shower: "O", elec: "O · 5,000원 별도", kids: "여름 물놀이장 · 숲 산책로 · 놀이터",
+      price: "1사이트 30,000원 (4인 · 주차 1대 포함)",
+      open: "연중 · 입실 13:00 / 퇴실 11:00 · 22시 이후 입장 불가",
+      reserve: "네이버 예약 · 매월 10일 09:00 익월분 오픈",
+      note: "오토캠핑 사이트 바로 옆 1대 주차. 캠핑카·트레일러는 들어올 수 없어요. 주말은 예약이 빨리 마감돼요.",
+      url: "https://parks.seoul.go.kr/content.do?key=2604300023",
+      urlLabel: "서울시 시설 안내",
+      electric: true, beginner: true,
+      keys: "서울 중랑 물놀이 숲 도심 근교 오토캠핑"
+    },
+    {
+      name: "난지캠핑장",
+      region: "metro", area: "서울 마포구",
+      dist: "약 28km · 40분",
+      desc: "한강공원 안에 있는 서울시 대표 캠핑장. 자갈·데크 사이트 155면 규모로 화장실 6곳, 샤워장 4곳, 실개천과 야외무대가 있어요.",
+      wc: "6곳", shower: "4곳 (동절기 12~3월 휴무)", elec: "사이트별 확인 필요", kids: "한강공원 산책 · 실개천 · 자전거 · 야외무대",
+      price: "일반 15,000~20,000원 · 프리캠핑 15,000원 · 글램핑 100,000원",
+      open: "연중 · 매월 둘째 주 화요일 정기 휴장 · 입실 14:00 / 퇴실 11:00",
+      reserve: "서울시 공공서비스 예약(yeyak.seoul.go.kr) · 매월 15일 오픈",
+      note: "텐트·그늘막 대여와 주류 판매는 없어요. 샤워장은 2026-12-01~2027-03-31 휴무 안내.",
+      url: "https://hangang.seoul.go.kr/www/contents/756.do?mid=504&tr_code=m_sweb",
+      urlLabel: "한강공원 난지캠핑장 안내",
+      electric: false, beginner: true,
+      keys: "서울 마포 한강 난지 한강공원 도심 글램핑"
+    },
+    {
+      name: "노을캠핑장",
+      region: "metro", area: "서울 마포구",
+      dist: "약 27km · 40분 (+ 맹꽁이차)",
+      desc: "월드컵공원 노을공원 위의 노을 맛집. A·B·D·E구역은 전기 사용 가능하고, 공원 산책과 일몰을 함께 즐길 수 있어요.",
+      wc: "O", shower: "O", elec: "A·B·D·E O / C X", kids: "노을공원·하늘공원 산책 · 넓은 잔디",
+      price: "A·B 13,000원 · C 10,000원 · D 23,000원 · E(반려견) 33,000원",
+      open: "4월 1일 ~ 11월 30일 · 매주 월요일 휴장 · 입실 14:00 / 퇴실 12:00",
+      reserve: "NOL(놀) 티켓 · 매월 15일 14:00 오픈",
+      note: "오토캠핑장이 아니에요. 주차장에서 약 1.4km를 맹꽁이 전기차(유료)나 도보로 이동해야 해요. 겨울(12~3월)은 휴장.",
+      url: "https://parks.seoul.go.kr/story/news/detailView.do?bIdx=3671&key=2604070028",
+      urlLabel: "서울의 공원 안내",
+      electric: true, beginner: false,
+      keys: "서울 마포 노을 월드컵공원 일몰 공원"
+    },
+    {
+      name: "연천 재인폭포 오토캠핑장",
+      region: "metro", area: "경기 연천군",
+      dist: "약 80km · 1시간 20분",
+      desc: "연천군 공영 캠핑장. 오토 100면 전 사이트에서 전기와 화로를 쓸 수 있고, 여름 야외수영장·카트레이싱·놀이터·파크골프까지 있어 아이가 심심할 틈이 없어요.",
+      wc: "O", shower: "O", elec: "O · 전 사이트 (화로 사용 가능)", kids: "야외수영장(여름) · 카트레이싱 · 놀이터 · 파크골프",
+      price: "오토캠핑 평일 25,000원 내외 · 주말 30,000~35,000원",
+      open: "연중무휴 · 입실 13:00 / 퇴실 11:00",
+      reserve: "연천군시설관리공단 yccs.or.kr · 월별 오픈",
+      note: "재인폭포와 한탄강 둘레길이 바로 옆. 반려동물은 출입할 수 없어요.",
+      url: "https://yccs.or.kr/pub/jeincamp_guide.do",
+      urlLabel: "재인폭포 캠핑장 안내",
+      electric: true, beginner: true,
+      keys: "경기 연천 재인폭포 수영장 카트 물놀이 강"
+    },
+    {
+      name: "포천 비둘기낭 캠핑장",
+      region: "metro", area: "경기 포천시 영북면",
+      dist: "약 80km · 1시간 25분",
+      desc: "비둘기낭폭포와 한탄강 주상절리를 품은 포천시 공영 오토캠핑장. 8×10m 넓은 파쇄석 사이트 79면으로 자리 간격이 여유로워요.",
+      wc: "O", shower: "O", elec: "O · 사이트별 (이용료에 3,000원 포함)", kids: "비둘기낭폭포 · 한탄강 산책 · 물놀이 계곡",
+      price: "비수기 평일 28,000원 · 주말·성수기 33,000원",
+      open: "연중 · 입실 14:00 / 퇴실 11:00",
+      reserve: "포천시 통합예약 camp.pcfac.or.kr · 포천시민 우선 후 일반",
+      note: "전기 없는 사이트도 있으니 예약 시 확인. 고용량 전열기구는 쓸 수 없어요. 반려동물 동반 가능.",
+      url: "https://camp.pcfac.or.kr",
+      urlLabel: "포천시 통합예약",
+      electric: true, beginner: true,
+      keys: "경기 포천 비둘기낭 폭포 한탄강 강 계곡"
+    },
+    {
+      name: "양주 미술관옆캠핑장",
+      region: "metro", area: "경기 양주시 장흥면",
+      dist: "약 48km · 55분",
+      desc: "계곡과 하천이 바로 옆인 양주시 공영 캠핑장. 오토 6면·일반 17면의 작은 규모라 조용하고, 여름 계곡 물놀이로 인기가 많아요.",
+      wc: "2곳", shower: "O", elec: "O · 600W 이하", kids: "계곡 물놀이 · 미술관 관람",
+      price: "오토 30,000원(평일)~40,000원 · 일반 25,000원~35,000원",
+      open: "화~일 운영 (매주 월요일 휴관) · 입실 14:00 / 퇴실 11:00",
+      reserve: "양주도시공사 · 양주시민 전월 1일 09:00 / 일반 전월 2일 13:00",
+      note: "오토 사이트가 6면뿐이라 주말 예약이 어려워요. 반려동물 입장 금지.",
+      url: "https://www.yjuc.or.kr/sub/content.asp?cIdx=13",
+      urlLabel: "양주도시공사 안내",
+      electric: true, beginner: true,
+      keys: "경기 양주 장흥 계곡 미술관 물놀이"
+    },
+    {
+      name: "남양주 수동 가족쉼터",
+      region: "metro", area: "경기 남양주시 수동면",
+      dist: "약 40km · 55분",
+      desc: "비금계곡과 수동계곡 사이에 자리한 남양주시 공공 캠핑장. 얕고 넓은 계곡이 아이 물놀이에 좋고, 오토 25면·일반 30면·캐빈 2면이 있어요.",
+      wc: "O", shower: "O", elec: "예약 시 확인 필요", kids: "계곡 물놀이 · 숲 산책 · 캐빈(글램핑) 2면",
+      price: "오토 50,000원 · 일반 30,000원 · 캐빈 130,000원",
+      open: "사계절 · 입실 13:00 / 퇴실 11:00",
+      reserve: "전용 예약 사이트(sudongfamilycamp.imweb.me) · 카카오톡 채널 문의",
+      note: "일반 야영장은 차량 진입이 안 돼 리어카로 짐을 옮겨요. 오토 사이트는 차 옆 주차.",
+      url: "https://sudongfamilycamp.imweb.me/index",
+      urlLabel: "수동 가족쉼터 예약",
+      electric: false, beginner: true,
+      keys: "경기 남양주 수동 계곡 가족쉼터 물놀이 캐빈"
+    },
+    {
+      name: "가평 자라섬캠핑장",
+      region: "metro", area: "경기 가평군 가평읍",
+      dist: "약 62km · 1시간 5분",
+      desc: "북한강 자라섬의 대형 공영 캠핑장. 사이트 A·B가 13.5×10m로 넓고 4×4m 데크가 있어 텐트·차박 모두 편해요. 자전거 대여와 이화원 산책도 좋아요.",
+      wc: "O", shower: "O", elec: "O · 릴선 15m 이상 필수 지참", kids: "이화원 · 자전거 대여 · 잔디 운동장 · 모험놀이공원 (여름 수영장)",
+      price: "사이트 A/B 35,000원(평일)~45,000원 · 4인",
+      open: "연중 · 입실 14:00 / 퇴실 12:00",
+      reserve: "땡큐캠핑 앱 · 매월 10일 14:00 오픈 (전월 8~9일 우선예약)",
+      note: "기존 오토캠핑장은 주차장으로 바뀌었어요. 사이트 A/B에서 텐트·차박·카라반 가능. 반려동물 불가.",
+      url: "https://www.gpfmc.or.kr/page/selectPage.do?muNo=649",
+      urlLabel: "자라섬 캠핑장 시설안내",
+      electric: true, beginner: true,
+      keys: "경기 가평 자라섬 북한강 강 자전거 수영장"
+    },
+    {
+      name: "여주 금은모래캠핑장",
+      region: "metro", area: "경기 여주시",
+      dist: "약 58km · 1시간 5분",
+      desc: "남한강을 바라보는 여주도시공사 가족형 캠핑장. 데크존 91면 + 하천부지 60면, 물놀이장과 샤워실이 있어 여름 가족 캠핑에 좋아요.",
+      wc: "O", shower: "O", elec: "데크존 O (600W) / 하천부지 X", kids: "남한강 물놀이장 · 강변 산책로",
+      price: "데크존 45,000원 · 하천부지 35,000원 (5인)",
+      open: "연중 · 입실 14:00 / 퇴실 12:00",
+      reserve: "여주도시공사 camp.yeojuuc.or.kr · 매월 20일 10:00",
+      note: "차량이 캠핑장 안으로 못 들어가요. 주차장에서 손수레(무료)로 짐을 옮겨야 해서 차박보다는 텐트 캠핑용.",
+      url: "https://camp.yeojuuc.or.kr/gsmc",
+      urlLabel: "금은모래캠핑장 홈페이지",
+      electric: true, beginner: false,
+      keys: "경기 여주 금은모래 남한강 물놀이장 강"
+    },
+    {
+      name: "영종씨사이드캠핑장",
+      region: "metro", area: "인천 영종도",
+      dist: "약 70km · 1시간 15분",
+      desc: "영종도 씨사이드파크 옆 바다 캠핑장. 자갈·데크 사이트 60면과 카라반 22동이 있고, 레일바이크와 해변 산책로를 함께 즐길 수 있어요.",
+      wc: "O", shower: "O", elec: "일부 사이트 (예약 시 확인)", kids: "씨사이드파크 · 레일바이크 · 해변 산책 · 갯벌 체험",
+      price: "캠핑 사이트 15,000~85,000원 · 카라반 140,000~160,000원",
+      open: "연중 · 입실 14:00 / 퇴실 11:00",
+      reserve: "영종씨사이드캠핑장 공식 홈페이지 · 032-719-7779",
+      note: "인천시설공단 부지에서 민간이 위탁 운영해요. 바람이 강한 날이 많아 타프·텐트 고정을 꼼꼼히.",
+      url: "https://www.insiseol.or.kr/park/seaside/facility/camping.jsp",
+      urlLabel: "씨사이드파크 캠핑장 안내",
+      electric: false, beginner: true,
+      keys: "인천 영종도 바다 해변 레일바이크 카라반 갯벌"
+    },
+    {
+      name: "강화 노을빛바다애글램핑 (바다애캠핑장)",
+      region: "metro", area: "인천 강화군 화도면",
+      dist: "약 85km · 1시간 40분",
+      desc: "서해가 바로 앞인 강화도 오토캠핑장. 오토 44면 전 사이트에서 전기와 화로를 쓸 수 있고, 갯벌 체험과 낙조가 일품이에요.",
+      wc: "O", shower: "O", elec: "O · 전 사이트 (화로 사용 가능)", kids: "갯벌 체험 · 해변 산책 · 낙조",
+      price: "오토 40,000~50,000원 · 일반 30,000~50,000원",
+      open: "연중 · 입실 15:00 / 퇴실 11:00",
+      reserve: "공식 홈페이지 badaaeglamping.com · 010-4911-6564",
+      note: "오토 44면 중 7면을 뺀 나머지는 텐트 옆 주차. 매점·개수대·샤워장이 한곳에 모여 있어요. 반려동물 가능.",
+      url: "http://badaaeglamping.com/",
+      urlLabel: "공식 홈페이지",
+      electric: true, beginner: true,
+      keys: "인천 강화도 바다 갯벌 낙조 서해 해변"
+    },
+    {
+      name: "춘천 청평사 국민여가 캠핑장",
+      region: "gangwon", area: "강원 춘천시 북산면",
+      dist: "약 95km · 1시간 40분",
+      desc: "소양강댐 안쪽 청평사 입구의 조용한 공영 캠핑장. 오토 7면·일반 12면의 작은 규모지만 사이트가 넓고 계곡·모래놀이터·산책로가 있어요.",
+      wc: "O", shower: "O", elec: "예약 시 확인 필요", kids: "계곡 · 모래놀이터 · 청평사 산책 · 소양강댐",
+      price: "오토 15,000~40,000원 · 일반 10,000~35,000원 (시즌별)",
+      open: "연중 · 매주 화요일 휴장 (월요일 예약 불가) · 입실 14:00 / 퇴실 11:00",
+      reserve: "춘천도시공사 rev.cuc.or.kr · 매월 15일 14:00 오픈",
+      note: "사이트 크기 5.2×7.7m. 장작·불꽃놀이는 금지돼요. 어린이 동반 보호자는 20% 감면 혜택이 있어요.",
+      url: "https://www.cuc.or.kr/cheongpyeongcam.do",
+      urlLabel: "춘천도시공사 안내",
+      electric: false, beginner: true,
+      keys: "강원 춘천 청평사 소양강 계곡 산책 사찰"
+    },
+    {
+      name: "홍천강오토캠핑장",
+      region: "gangwon", area: "강원 홍천군 북방면",
+      dist: "약 80km · 1시간 10분",
+      desc: "홍천군이 운영하는 강변 오토캠핑장. 4×6m 나무데크 사이트에서 차 옆 주차가 되고, 홍천강으로 이어지는 데크와 어린이 놀이터가 있어요.",
+      wc: "O", shower: "O · 탈의실", elec: "O · 릴선 15m 지참", kids: "홍천강 하천 데크 · 어린이 놀이터 · 산책로 · 전망대",
+      price: "오토 30,000원 · 일반 25,000원 (5인 기준)",
+      open: "연중무휴 · 입실 14:00 / 퇴실 11:00",
+      reserve: "홍천군 문화관광포털 예약 · 033-430-2498",
+      note: "오토 18면 + 일반 32면. 1사이트 1대 주차. 반려동물 불가, 밤 9시 이후 정숙.",
+      url: "https://www.hongcheon.go.kr/tour/contents.do?key=1879",
+      urlLabel: "홍천강오토캠핑장 안내",
+      electric: true, beginner: true,
+      keys: "강원 홍천 홍천강 강 데크 놀이터"
+    },
+    {
+      name: "태안 학암포자동차야영장 (국립공원)",
+      region: "chungcheong", area: "충남 태안군 원북면",
+      dist: "약 190km · 2시간 20분",
+      desc: "국립공원이 직접 운영하는 학암포 해변 야영장. 솔숲과 갯벌이 바로 앞이고, 캠핑용 자동차 전용 E구역 8면도 따로 있어요.",
+      wc: "O · 동절기 1동", shower: "코인샤워 (12~3월 미운영)", elec: "O · 무료 (600W 이하)", kids: "학암포 해변 · 갯벌 체험 · 솔숲 산책 · 전기차 충전소",
+      price: "자동차영지 주중 20,000원 / 주말 30,000원 · 캠핑용자동차 E구역 30,000~35,000원",
+      open: "사계절 (12~3월은 영지 50%만 운영, 샤워장·온수 미운영) · 입실 14:00 / 퇴실 12:00",
+      reserve: "국립공원 예약시스템 reservation.knps.or.kr",
+      note: "전기 릴선은 10m 이상 직접 준비. 카텐트·해먹·반려동물·흡연 금지. 일산화탄소 경보기 무료 대여.",
+      url: "https://reservation.knps.or.kr/contents/C/serviceGuide.do?deptId=B081001&parkId=B08&prdDvcd=C",
+      urlLabel: "국립공원 예약 안내",
+      electric: true, beginner: true,
+      keys: "충남 태안 학암포 바다 해변 갯벌 국립공원 솔숲"
+    },
+    {
+      name: "태안 몽산포자동차야영장 (국립공원)",
+      region: "chungcheong", area: "충남 태안군 남면",
+      dist: "약 180km · 2시간 15분",
+      desc: "몽산포해수욕장 바로 옆 국립공원 자동차야영장. 자동차영지 132동 규모로, 썰물 때 갯벌 조개잡이와 솔모랫길 산책이 좋아요.",
+      wc: "3곳", shower: "코인샤워 09:30~21:30", elec: "O · 일부 영지 무료 (600W, 영지별 확인)", kids: "몽산포해수욕장 · 갯벌 조개잡이 · 자연관찰로",
+      price: "전기 제공 17,000~30,000원 · 전기 미제공 13,000~26,000원",
+      open: "4월 ~ 11월 운영 (동절기 휴장) · 입실 14:00 / 퇴실 12:00",
+      reserve: "국립공원 예약시스템 reservation.knps.or.kr",
+      note: "전기 미제공 영지(B, F1~F10 등)도 있으니 예약 시 확인. 공용냉장고 있음, 반려동물 불가.",
+      url: "https://reservation.knps.or.kr/contents/C/serviceGuide.do?deptId=B081002&parkId=B08&prdDvcd=C",
+      urlLabel: "국립공원 예약 안내",
+      electric: true, beginner: true,
+      keys: "충남 태안 몽산포 바다 해변 갯벌 국립공원 조개잡이"
+    }
+  ];
+
+  var filterState = { filter: "all", query: "" };
+  function naverMapUrl(name, area) {
+    return "https://map.naver.com/p/search/" + encodeURIComponent(area + " " + name);
+  }
+  function spotMatches(s) {
+    var f = filterState.filter;
+    if (f === "metro" || f === "gangwon" || f === "chungcheong") { if (s.region !== f) return false; }
+    if (f === "electric" && !s.electric) return false;
+    if (f === "beginner" && !s.beginner) return false;
+    var q = filterState.query.trim().toLowerCase();
+    if (q) {
+      var hay = [s.name, s.area, s.desc, s.kids, s.price, s.note, s.keys, REGION_LABEL[s.region]].join(" ").toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  function renderSpots() {
+    var list = SPOTS.filter(spotMatches);
+    $("resultLine").textContent = "스팟 " + list.length + "곳" + (filterState.query.trim() ? " · ‘" + filterState.query.trim() + "’ 검색 결과" : "");
+    var grid = $("spotGrid");
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty">조건에 맞는 스팟이 없어요. 필터를 바꾸거나 검색어를 줄여 보세요.</div>';
+      return;
+    }
+    grid.innerHTML = list.map(function (s) {
+      var pills = '<span class="pill region">' + esc(REGION_LABEL[s.region]) + '</span>';
+      if (s.electric) pills += '<span class="pill elec">전기 가능</span>';
+      if (s.beginner) pills += '<span class="pill begin">초보 추천</span>';
+      return (
+        '<article class="spot">' +
+          '<div class="spot-top">' + pills + '</div>' +
+          '<h3 class="spot-name">' + esc(s.name) + '</h3>' +
+          '<div class="spot-dist">' + esc(s.area) + ' · ' + esc(s.dist) + '</div>' +
+          '<p class="spot-desc">' + esc(s.desc) + '</p>' +
+          '<div class="facts">' +
+            '<div class="fact"><span class="fact-k">화장실</span><span class="fact-v">' + esc(s.wc) + '</span></div>' +
+            '<div class="fact"><span class="fact-k">샤워</span><span class="fact-v">' + esc(s.shower) + '</span></div>' +
+            '<div class="fact"><span class="fact-k">전기</span><span class="fact-v">' + esc(s.elec) + '</span></div>' +
+            '<div class="fact"><span class="fact-k">아이</span><span class="fact-v">' + esc(s.kids) + '</span></div>' +
+            '<div class="fact"><span class="fact-k">요금</span><span class="fact-v">' + esc(s.price) + '</span></div>' +
+            '<div class="fact"><span class="fact-k">운영</span><span class="fact-v">' + esc(s.open) + '</span></div>' +
+            '<div class="fact"><span class="fact-k">예약</span><span class="fact-v">' + esc(s.reserve) + '</span></div>' +
+          '</div>' +
+          '<div class="spot-note">' + esc(s.note) + '</div>' +
+          '<div class="spot-links">' +
+            '<a class="btn small" href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.urlLabel) + '</a>' +
+            '<a class="btn small map" href="' + esc(naverMapUrl(s.name, s.area)) + '" target="_blank" rel="noopener">네이버 지도</a>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join("");
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#filterBar .chip"), function (c) {
+    c.addEventListener("click", function () {
+      filterState.filter = c.getAttribute("data-filter");
+      Array.prototype.forEach.call(document.querySelectorAll("#filterBar .chip"), function (x) {
+        x.classList.toggle("on", x === c);
+      });
+      renderSpots();
+    });
+  });
+  $("spotSearch").addEventListener("input", function () {
+    filterState.query = $("spotSearch").value || "";
+    renderSpots();
+  });
+
+  /* ================= 체크리스트 ================= */
+  var CHECK_KEY = "oioeh_camping_checklist_v1";
+  var CATS = [
+    { id: "sleep", name: "취침 · 캠핑 모드" },
+    { id: "kid", name: "아이 준비물" },
+    { id: "food", name: "먹거리 · 취사" },
+    { id: "tesla", name: "테슬라 · 충전" }
+  ];
+  var DEFAULT_ITEMS = [
+    { cat: "sleep", text: "매트" },
+    { cat: "sleep", text: "이불 / 침낭" },
+    { cat: "sleep", text: "베개" },
+    { cat: "sleep", text: "창문 햇빛가리개 / 차박 커튼" },
+    { cat: "sleep", text: "실내 무드등" },
+    { cat: "kid", text: "여벌옷" },
+    { cat: "kid", text: "따뜻한 외투 / 비니" },
+    { cat: "kid", text: "좋아하는 인형 / 책" },
+    { cat: "kid", text: "간식 / 물통" },
+    { cat: "kid", text: "구급약 / 해열제 / 밴드" },
+    { cat: "kid", text: "세면도구" },
+    { cat: "food", text: "간편식 / 라면" },
+    { cat: "food", text: "보온병 / 생수" },
+    { cat: "food", text: "종이컵 · 수저" },
+    { cat: "food", text: "미니 테이블 / 의자" },
+    { cat: "food", text: "물티슈 · 휴지" },
+    { cat: "food", text: "쓰레기봉투" },
+    { cat: "tesla", text: "충전 어댑터 / 카드" },
+    { cat: "tesla", text: "보조배터리" },
+    { cat: "tesla", text: "충전 케이블" },
+    { cat: "tesla", text: "우산 / 담요" },
+    { cat: "tesla", text: "아이패드 / 영상 미리 저장" }
+  ];
+  function makeId() { return "i" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  var checkState = load(CHECK_KEY, null);
+  if (!checkState || !Array.isArray(checkState.items)) {
+    checkState = { items: DEFAULT_ITEMS.map(function (it) { return { id: makeId(), cat: it.cat, text: it.text, done: false }; }) };
+    save(CHECK_KEY, checkState);
+  }
+  function saveChecks() { save(CHECK_KEY, checkState); }
+
+  function renderChecklist() {
+    var total = checkState.items.length;
+    var done = checkState.items.filter(function (i) { return i.done; }).length;
+    $("checkDone").textContent = done;
+    $("checkTotal").textContent = total;
+    $("checkBar").style.width = total ? Math.round((done / total) * 100) + "%" : "0%";
+
+    $("checkGroups").innerHTML = CATS.map(function (c) {
+      var items = checkState.items.filter(function (i) { return i.cat === c.id; });
+      var cDone = items.filter(function (i) { return i.done; }).length;
+      var rows = items.map(function (i) {
+        return (
+          '<div class="check-item' + (i.done ? " done" : "") + '">' +
+            '<label><input type="checkbox" data-check="' + esc(i.id) + '"' + (i.done ? " checked" : "") + '><span>' + esc(i.text) + '</span></label>' +
+            '<button class="x-btn" type="button" data-del="' + esc(i.id) + '" aria-label="' + esc(i.text) + ' 삭제" title="삭제">×</button>' +
+          '</div>'
+        );
+      }).join("");
+      if (!items.length) rows = '<div class="empty" style="padding:14px 4px;">항목이 없어요. 아래에서 추가해 보세요.</div>';
+      return (
+        '<div class="card">' +
+          '<div class="check-group-title"><span>' + esc(c.name) + '</span><small>' + cDone + ' / ' + items.length + '</small></div>' +
+          rows +
+        '</div>'
+      );
+    }).join("");
+  }
+  $("checkGroups").addEventListener("change", function (ev) {
+    var cb = ev.target.closest("input[data-check]");
+    if (!cb) return;
+    var id = cb.getAttribute("data-check");
+    checkState.items.forEach(function (i) { if (i.id === id) i.done = cb.checked; });
+    saveChecks();
+    renderChecklist();
+  });
+  $("checkGroups").addEventListener("click", function (ev) {
+    var btn = ev.target.closest("[data-del]");
+    if (!btn) return;
+    var id = btn.getAttribute("data-del");
+    checkState.items = checkState.items.filter(function (i) { return i.id !== id; });
+    saveChecks();
+    renderChecklist();
+  });
+  $("resetChecks").addEventListener("click", function () {
+    var any = checkState.items.some(function (i) { return i.done; });
+    if (!any) { toast("이미 모두 해제돼 있어요"); return; }
+    checkState.items.forEach(function (i) { i.done = false; });
+    saveChecks();
+    renderChecklist();
+    toast("체크를 모두 해제했어요");
+  });
+  $("addCat").innerHTML = CATS.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>'; }).join("");
+  function addCheckItem() {
+    var text = ($("addText").value || "").trim();
+    if (!text) { toast("추가할 준비물을 입력해 주세요"); $("addText").focus(); return; }
+    checkState.items.push({ id: makeId(), cat: $("addCat").value || CATS[0].id, text: text, done: false });
+    saveChecks();
+    $("addText").value = "";
+    renderChecklist();
+    toast("추가했어요: " + text);
+  }
+  $("addBtn").addEventListener("click", addCheckItem);
+  $("addText").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); addCheckItem(); } });
+
+  /* ================= 캠핑 모드 계산기 ================= */
+  // 기온별 시간당 예상 소모(%/h) — 공개된 실사용 기준 약 1~3%/h 범위의 어림값
+  function rateForTemp(t) {
+    if (t >= 20) return 1.0;
+    if (t >= 10) return 1.3;
+    if (t >= 0) return 1.8;
+    if (t >= -10) return 2.4;
+    return 3.0;
+  }
+  function calcCamping() {
+    var start = parseFloat($("inStart").value);
+    var hours = parseFloat($("inHours").value);
+    var temp = parseFloat($("inTemp").value);
+    if (!isFinite(start)) start = 80;
+    if (!isFinite(hours)) hours = 8;
+    if (!isFinite(temp)) temp = 0;
+    start = Math.max(0, Math.min(100, start));
+    hours = Math.max(0.5, Math.min(24, hours));
+    temp = Math.max(-30, Math.min(35, temp));
+
+    var rate = rateForTemp(temp);
+    var used = rate * hours;
+    var remain = start - used;
+    var remainRounded = Math.max(0, Math.round(remain * 10) / 10);
+
+    $("outRemain").innerHTML = (remain < 0 ? "0" : remain.toFixed(1)) + "<small>%</small>";
+    $("outRate").textContent = temp + "℃ 기준 · 시간당 약 " + rate.toFixed(1) + "% 소모 추정";
+    $("outUsed").textContent = Math.round(used * 10) / 10 + "%";
+    $("outPerHour").textContent = rate.toFixed(1) + "% / h";
+
+    var v = $("outVerdict");
+    if (remain <= 0) {
+      v.className = "verdict bad";
+      v.textContent = "⚠ 배터리가 부족해요 — 캠핑 모드를 밤새 유지할 수 없어 계산상 " + Math.round(used) + "%가 필요해요. 충전하고 출발하거나 시간을 줄이세요.";
+    } else if (remain < 15) {
+      v.className = "verdict bad";
+      v.textContent = "⚠ 위험 — 기상 시 " + remainRounded + "%밖에 남지 않아요. 20% 미만이면 캠핑 모드가 자동으로 꺼질 수 있어 출발 충전량을 늘리세요.";
+    } else if (remain < 25) {
+      v.className = "verdict warn";
+      v.textContent = "주의 — 기상 시 " + remainRounded + "%. 20% 아래로 떨어질 여유가 적어요. 설정온도를 낮추거나(18~20℃) 취침 시간을 줄이는 게 안전해요.";
+    } else {
+      v.className = "verdict ok";
+      v.textContent = "여유 있어요 — 기상 시 약 " + remainRounded + "%. 20% 이상 여유가 있어 아침에 근처 충전소로 이동하기 편해요.";
+    }
+  }
+  ["inStart", "inHours", "inTemp"].forEach(function (id) {
+    $(id).addEventListener("input", calcCamping);
+    $(id).addEventListener("change", calcCamping);
+  });
+
+  /* ================= 기록 ================= */
+  var LOG_KEY = "oioeh_camping_log_v1";
+  var logs = load(LOG_KEY, []);
+  if (!Array.isArray(logs)) logs = [];
+  var pickedStar = 4;
+
+  function starString(n) {
+    n = Math.max(1, Math.min(5, parseInt(n, 10) || 1));
+    return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
+  }
+  function renderLogs() {
+    logs.sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
+    $("logCount").textContent = logs.length + "회";
+    $("logLast").textContent = logs.length ? String(logs[0].date || "–").replace(/-/g, ".") : "–";
+    if (logs.length) {
+      var rated = logs.filter(function (l) { return l.rating; });
+      var avg = rated.length ? rated.reduce(function (s, l) { return s + Number(l.rating); }, 0) / rated.length : 0;
+      $("logAvg").textContent = avg ? avg.toFixed(1) + "점" : "–";
+    } else {
+      $("logAvg").textContent = "–";
+    }
+
+    $("logEmpty").hidden = logs.length > 0;
+    $("logList").innerHTML = logs.map(function (l) {
+      var meta = "";
+      if (l.temp !== "" && l.temp != null) meta += '<span class="pill">최저 ' + esc(l.temp) + '℃</span>';
+      if (l.battery !== "" && l.battery != null) meta += '<span class="pill">배터리 -' + esc(l.battery) + '%</span>';
+      if (l.rating) meta += '<span class="pill log-star" aria-label="별점 ' + esc(l.rating) + '점">' + starString(l.rating) + '</span>';
+      return (
+        '<div class="log-item">' +
+          '<div class="log-head">' +
+            '<div style="min-width:0">' +
+              '<div class="log-place">' + esc(l.place) + '</div>' +
+              '<div class="log-date">' + esc(String(l.date || "").replace(/-/g, ".")) + '</div>' +
+            '</div>' +
+            '<button class="x-btn" type="button" data-logdel="' + esc(l.id) + '" aria-label="기록 삭제" title="삭제">×</button>' +
+          '</div>' +
+          (meta ? '<div class="log-meta">' + meta + '</div>' : '') +
+          (l.memo ? '<div class="log-memo">' + esc(l.memo) + '</div>' : '') +
+        '</div>'
+      );
+    }).join("");
+  }
+  function setStars(n) {
+    pickedStar = n;
+    Array.prototype.forEach.call(document.querySelectorAll("#starRow .star-btn"), function (b) {
+      b.classList.toggle("on", parseInt(b.getAttribute("data-star"), 10) <= n);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#starRow .star-btn"), function (b) {
+    b.addEventListener("click", function () { setStars(parseInt(b.getAttribute("data-star"), 10)); });
+  });
+  function todayStr() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  $("logDate").value = todayStr();
+  setStars(4);
+
+  $("logAddBtn").addEventListener("click", function () {
+    var place = ($("logPlace").value || "").trim();
+    var date = $("logDate").value || todayStr();
+    if (!place) { toast("장소를 입력해 주세요"); $("logPlace").focus(); return; }
+    var temp = ($("logTemp").value || "").trim();
+    var battery = ($("logBattery").value || "").trim();
+    var memo = ($("logMemo").value || "").trim();
+    logs.push({
+      id: makeId(),
+      date: date,
+      place: place,
+      temp: temp === "" ? "" : Number(temp),
+      battery: battery === "" ? "" : Number(battery),
+      rating: pickedStar,
+      memo: memo
+    });
+    save(LOG_KEY, logs);
+    $("logPlace").value = "";
+    $("logTemp").value = "";
+    $("logBattery").value = "";
+    $("logMemo").value = "";
+    setStars(4);
+    renderLogs();
+    toast("차박 일지에 추가했어요");
+  });
+  $("logList").addEventListener("click", function (ev) {
+    var btn = ev.target.closest("[data-logdel]");
+    if (!btn) return;
+    var id = btn.getAttribute("data-logdel");
+    logs = logs.filter(function (l) { return l.id !== id; });
+    save(LOG_KEY, logs);
+    renderLogs();
+    toast("기록을 삭제했어요");
+  });
+
+  /* ================= 초기 렌더 ================= */
+  renderSpots();
+  renderChecklist();
+  calcCamping();
+  renderLogs();
+
+  var h = (location.hash || "").replace("#", "");
+  if (panels[h]) showTab(h);
+})();
+</script>
+</body>
+</html>
