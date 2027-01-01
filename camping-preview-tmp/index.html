@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>camping mobile preview (temp)</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #d4d4d8; }
+  iframe { display: block; width: 393px; height: 852px; border: 0; background: #fff; margin: 0 auto; }
+</style>
+</head>
+<body>
+<iframe id="f" src="/camping/#spots" title="camping mobile preview"></iframe>
+<script>
+  var t = new URLSearchParams(location.search).get("t");
+  if (t && /^[a-z]+$/.test(t)) document.getElementById("f").src = "/camping/?v=mt#" + t;
+</script>
+</body>
+</html>
