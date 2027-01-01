@@ -12,34 +12,36 @@
 <link rel="stylesheet" href="https://oioeh.com/nsr.css">
 <style>
   :root {
-    --bg: #f6f3ec;
-    --card: #fffdf8;
-    --card-2: #f0ebe0;
-    --text: #1f2430;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --card-2: #f1f3f5;
+    --text: #18181b;
     --muted: #6b7280;
-    --border: #e5dfd2;
-    --accent: #2563eb;
-    --accent-soft: rgba(37, 99, 235, 0.1);
+    --border: #e4e7ec;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, 0.07);
+    --link: #2563eb;
     --green: #059669;
-    --green-soft: rgba(5, 150, 105, 0.13);
+    --green-soft: rgba(5, 150, 105, 0.1);
     --red: #dc2626;
-    --red-soft: rgba(220, 38, 38, 0.11);
-    --shadow: 0 6px 20px rgba(31, 36, 48, 0.06);
+    --red-soft: rgba(220, 38, 38, 0.1);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   }
   :root[data-theme="dark"] {
-    --bg: #0f131a;
-    --card: #171d27;
-    --card-2: #202836;
+    --bg: #0f1115;
+    --card: #171a20;
+    --card-2: #20242c;
     --text: #f3f4f6;
     --muted: #9ca3af;
-    --border: #2b3546;
-    --accent: #60a5fa;
-    --accent-soft: rgba(96, 165, 250, 0.16);
+    --border: #2a2f3a;
+    --accent: #f3f4f6;
+    --accent-soft: rgba(243, 244, 246, 0.1);
+    --link: #60a5fa;
     --green: #34d399;
-    --green-soft: rgba(52, 211, 153, 0.16);
+    --green-soft: rgba(52, 211, 153, 0.14);
     --red: #f87171;
-    --red-soft: rgba(248, 113, 113, 0.16);
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -98,24 +100,22 @@
   .btn.ghost { background: transparent; }
   .btn.danger { color: var(--red); border-color: var(--red-soft); background: transparent; }
   .btn.danger.solid { background: var(--red); color: #fff; border-color: transparent; }
-  .send-btn { width: 100%; margin-top: 12px; font-size: 19px; font-weight: 800; min-height: 60px; border-radius: 14px; }
-  .send-msg { min-height: 20px; margin-top: 8px; font-size: 13.5px; font-weight: 700; color: var(--green); }
+  .send-btn { width: 100%; margin-top: 10px; font-size: 15px; font-weight: 700; min-height: 48px; border-radius: 12px; }
+  .send-msg { min-height: 18px; margin-top: 8px; font-size: 13px; font-weight: 400; color: var(--green); }
   .send-msg.err { color: var(--red); }
-  details.more, details.help { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 10px; }
-  details summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--muted); list-style-position: inside; }
+  details.more { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 10px; }
+  details summary { cursor: pointer; font-size: 13px; font-weight: 400; color: var(--muted); list-style-position: inside; }
   details.more .input { margin-top: 8px; }
-  details.help ol { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--muted); font-weight: 700; }
-  details.help code { background: var(--card-2); padding: 1px 4px; border-radius: 4px; font-size: 11.5px; word-break: break-all; }
 
   /* ---------- 받기 · 히어로 ---------- */
-  .hero { border: 1px solid var(--border); border-radius: 18px; padding: 14px 15px 16px; background: var(--card); }
-  .hero.has { border-color: rgba(37, 99, 235, 0.3); background: linear-gradient(180deg, rgba(37, 99, 235, 0.08), rgba(37, 99, 235, 0.015) 55%, transparent); }
-  .hero.flash { animation: heroFlash 1s ease 2; }
+  .hero { border: 1px solid var(--border); border-radius: 14px; padding: 14px 15px; background: var(--card); }
+  .hero.has { border-color: var(--border); background: var(--card-2); }
+  .hero.flash { animation: heroFlash 0.8s ease 2; }
   @keyframes heroFlash {
     0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
-    50% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.28); }
+    50% { box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2); }
   }
-  .hero-kicker { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--accent); letter-spacing: 0.02em; }
+  .hero-kicker { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--link); letter-spacing: 0.01em; }
   .hero-time { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: 0; }
   .new-badge { background: var(--red); color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px; }
   .hero-main { display: block; margin-top: 6px; text-decoration: none; color: inherit; }
@@ -252,66 +252,58 @@
 <!-- ===== 잠금 ===== -->
 <div id="lockOverlay" class="lock-overlay">
   <div class="lock-card">
-    <div id="lockIcon" class="lock-icon">🔒</div>
+    <div id="lockIcon" class="lock-icon" hidden></div>
     <div id="lockTitle" class="lock-title">링크 전송기</div>
     <div id="lockSub" class="lock-sub">아이폰 Face ID로 잠금을 풀어 주세요</div>
     <div id="lockQrBox" class="lock-qr" hidden>
       <div id="lockQrImg" class="qr-img"></div>
       <div id="lockHint" class="lock-hint"></div>
     </div>
-    <button id="faceIdBtn" class="btn primary lock-btn" type="button">📱 Face ID로 열기</button>
+    <button id="faceIdBtn" class="btn primary lock-btn" type="button">Face ID로 열기</button>
     <div id="lockOr" class="lock-or">또는</div>
-    <button id="qrBtn" class="btn lock-btn" type="button">▦ QR 코드로 열기</button>
-    <div id="lockFoot" class="lock-foot">한 번 인증하면 오늘 자정까지 자동으로 열려 있어요.</div>
+    <button id="qrBtn" class="btn lock-btn" type="button">QR 코드로 열기</button>
+    <div id="lockFoot" class="lock-foot">한 번 인증하면 오늘 자정까지 유지됩니다.</div>
   </div>
 </div>
 
 <!-- ===== 본문 ===== -->
 <div id="app" class="app" hidden>
   <header class="topbar">
-    <div class="brand">🔗 링크 전송기</div>
+    <div class="brand">링크 전송기</div>
     <div class="top-actions">
       <span id="syncInfo" class="sync-info"></span>
-      <button id="autoBtn" class="chip on" type="button" aria-pressed="true">자동 갱신 5초 ●</button>
-      <button id="refreshBtn" class="chip" type="button">↻ 새로고침</button>
-      <button id="qrOpenBtn" class="chip" type="button">▦ QR</button>
+      <button id="autoBtn" class="chip on" type="button" aria-pressed="true">자동 갱신 5초</button>
+      <button id="refreshBtn" class="chip" type="button">새로고침</button>
+      <button id="qrOpenBtn" class="chip" type="button">QR</button>
     </div>
   </header>
 
   <main class="layout">
     <section class="panel send-panel" aria-label="보내기">
-      <h2 class="panel-title">보내기 <span class="panel-sub">폰에서</span></h2>
-      <textarea id="input" class="input" rows="3" placeholder="링크 붙여넣기 — 유튜브 · 네이버지도 · 웹페이지 주소&#10;또는 짧은 메모" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <h2 class="panel-title">보내기</h2>
+      <textarea id="input" class="input" rows="3" placeholder="URL 또는 메모 입력" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
       <div class="row-between">
-        <button id="pasteBtn" class="btn small" type="button">📋 붙여넣기</button>
+        <button id="pasteBtn" class="btn small" type="button">붙여넣기</button>
         <button id="clearInputBtn" class="btn small ghost" type="button">지우기</button>
       </div>
       <details class="more">
-        <summary>제목 · 메모 추가 (선택)</summary>
-        <input id="titleInput" class="input" type="text" placeholder="제목 (선택) — 예: 점심 식당" maxlength="120" autocomplete="off">
-        <input id="noteInput" class="input" type="text" placeholder="메모 (선택) — 예: 주차 어디로" maxlength="200" autocomplete="off">
+        <summary>제목 · 메모 추가</summary>
+        <input id="titleInput" class="input" type="text" placeholder="제목 (선택)" maxlength="120" autocomplete="off">
+        <input id="noteInput" class="input" type="text" placeholder="메모 (선택)" maxlength="200" autocomplete="off">
       </details>
-      <button id="sendBtn" class="btn primary send-btn" type="button">🚗 차로 보내기</button>
+      <button id="sendBtn" class="btn primary send-btn" type="button">보내기</button>
       <div id="sendMsg" class="send-msg" role="status"></div>
-      <details class="help">
-        <summary>아이폰 공유 시트(단축어)로 바로 보내기</summary>
-        <ol>
-          <li>단축어 앱 → <b>+</b> → 동작 <b>URL 열기</b> 추가</li>
-          <li>URL 칸에 <code>https://oioeh.com/send/?url=</code> 을 쓰고 바로 뒤에 <b>단축어 입력</b> 변수를 끼워 넣기 (공유 시트 표시 ON, 입력 유형 URL)</li>
-          <li>공유할 때 <b>링크 전송기</b>를 누르면 주소가 채워진 채로 열려요. 바로 보내려면 주소 끝에 <code>&amp;auto=1</code>을 붙이면 돼요</li>
-        </ol>
-      </details>
     </section>
 
     <section class="panel recv-panel" aria-label="받기">
       <div id="hero" class="hero"></div>
       <div class="list-head">
-        <span class="list-title">최근 받은 목록 <span id="listCount" class="count"></span></span>
-        <button id="clearAllBtn" class="btn small danger" type="button">전체 비우기</button>
+        <span class="list-title">최근 목록 <span id="listCount" class="count"></span></span>
+        <button id="clearAllBtn" class="btn small danger" type="button">전체 삭제</button>
       </div>
       <div id="confirmBar" class="confirm-bar" hidden>
-        <span>받은 목록을 모두 비울까요?</span>
-        <button id="confirmClearBtn" class="btn small danger solid" type="button">비우기</button>
+        <span>목록을 모두 삭제할까요?</span>
+        <button id="confirmClearBtn" class="btn small danger solid" type="button">삭제</button>
         <button id="cancelClearBtn" class="btn small" type="button">취소</button>
       </div>
       <ul id="list" class="list"></ul>
@@ -322,10 +314,10 @@
 <!-- ===== QR 모달 (폰으로 이 페이지 열기) ===== -->
 <div id="qrModal" class="modal" hidden>
   <div class="modal-card">
-    <div class="modal-title">📱 폰으로 이 페이지 열기</div>
+    <div class="modal-title">휴대폰으로 열기</div>
     <div id="qrModalImg" class="modal-qr"></div>
     <div class="modal-url">https://oioeh.com/send/</div>
-    <div class="modal-sub">아이폰 카메라로 스캔하면 링크 전송기 페이지가 열려요.</div>
+    <div class="modal-sub">카메라로 스캔하면 페이지가 열립니다.</div>
     <div class="modal-actions">
       <button id="qrCopyBtn" class="btn" type="button">주소 복사</button>
       <button id="qrCloseBtn" class="btn primary" type="button">닫기</button>
@@ -627,13 +619,13 @@ function safeHref(u) {
 function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (_) { return ""; } }
 function decodeUrl(u) { try { return decodeURI(u); } catch (_) { return u; } }
 function classify(item) {
-  if (item.type === "text") return { emoji: "📝", label: "복사하기" };
+  if (item.type === "text") return { emoji: "", label: "복사" };
   const h = hostOf(item.url).toLowerCase();
-  if (/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(h)) return { emoji: "▶️", label: "YouTube에서 열기" };
-  if (/(^|\.)map\.naver\.com$/.test(h)) return { emoji: "🗺️", label: "네이버 지도에서 열기" };
-  if (/(^|\.)map\.kakao\.com$/.test(h)) return { emoji: "🗺️", label: "카카오맵에서 열기" };
-  if (/(^|\.)instagram\.com$/.test(h)) return { emoji: "📷", label: "Instagram에서 열기" };
-  return { emoji: "🌐", label: "열기" };
+  if (/(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(h)) return { emoji: "", label: "YouTube 열기" };
+  if (/(^|\.)map\.naver\.com$/.test(h)) return { emoji: "", label: "네이버 지도 열기" };
+  if (/(^|\.)map\.kakao\.com$/.test(h)) return { emoji: "", label: "카카오맵 열기" };
+  if (/(^|\.)instagram\.com$/.test(h)) return { emoji: "", label: "Instagram 열기" };
+  return { emoji: "", label: "열기" };
 }
 
 /* ================= 상태 ================= */
@@ -712,20 +704,20 @@ function showLock(message, isErr) {
   stopQr();
   lockQrBox.hidden = true;
   lockHint.textContent = "";
-  lockIcon.textContent = "🔒";
+  lockIcon.textContent = "";
   lockTitle.textContent = "링크 전송기";
-  faceIdBtn.textContent = "📱 Face ID로 열기";
+  faceIdBtn.textContent = "Face ID로 열기";
   faceIdBtn.hidden = false;
   faceIdBtn.disabled = false;
   qrBtn.hidden = false;
-  qrBtn.textContent = "▦ QR 코드로 열기";
+  qrBtn.textContent = "QR 코드로 열기";
   lockOr.hidden = false;
-  lockFoot.textContent = "한 번 인증하면 오늘 자정까지 자동으로 열려 있어요.";
+  lockFoot.textContent = "한 번 인증하면 오늘 자정까지 유지됩니다.";
   if (platformOk === false) {
-    faceIdBtn.textContent = "📱 이 브라우저는 Face ID 미지원";
+    faceIdBtn.textContent = "Face ID 미지원 브라우저";
     faceIdBtn.disabled = true;
   }
-  const def = platformOk === false ? "▦ QR 코드로 열어 주세요" : "아이폰 Face ID로 잠금을 풀어 주세요";
+  const def = platformOk === false ? "QR 코드로 열어 주세요" : "아이폰 Face ID로 잠금을 풀어 주세요";
   setLockMsg(message || def, isErr);
 }
 function hideLock() { lockOverlay.classList.add("hidden"); }
@@ -930,8 +922,8 @@ async function startQr() {
     lockQrBox.hidden = false;
     faceIdBtn.hidden = true;
     lockOr.hidden = true;
-    qrBtn.textContent = "↻ QR 새로 만들기";
-    lockHint.textContent = "아이폰 카메라로 스캔 → Face ID 승인 → 이 화면이 자동으로 열립니다";
+    qrBtn.textContent = "QR 새로 만들기";
+    lockHint.textContent = "아이폰 카메라로 스캔 → Face ID 승인 → 자동으로 열립니다";
     setLockMsg("QR 코드를 스캔해 주세요 (5분간 유효)");
     stopQrPoll();
     qrPollTimer = setInterval(pollQr, 1000);
@@ -960,7 +952,7 @@ async function pollQr() {
       stopQr();
       lockQrBox.hidden = true;
       faceIdBtn.hidden = false;
-      qrBtn.textContent = "▦ QR 코드로 열기";
+      qrBtn.textContent = "QR 코드로 열기";
       lockOr.hidden = false;
       setLockMsg("QR 코드가 만료됐어요. 다시 만들어 주세요", true);
     }
@@ -977,7 +969,7 @@ function detectPlatform() {
   }
   PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(function (ok) {
     platformOk = !!ok;
-    if (!ok && !lockOverlay.classList.contains("hidden")) showLock("▦ QR 코드로 열어 주세요", false);
+    if (!ok && !lockOverlay.classList.contains("hidden")) showLock("QR 코드로 열어 주세요", false);
   }).catch(function () { platformOk = false; });
 }
 
@@ -1002,7 +994,7 @@ function applyItems(newItems, opts) {
     heroEl.classList.remove("flash");
     void heroEl.offsetWidth;
     heroEl.classList.add("flash");
-    showToast("🔗 새 링크가 도착했어요");
+    showToast("새 링크가 도착했습니다");
   }
 }
 
@@ -1012,10 +1004,9 @@ function renderHero() {
     heroEl.className = "hero";
     heroEl.innerHTML =
       '<div class="hero-empty">' +
-        '<div class="empty-emoji">📭</div>' +
-        '<div class="empty-title">아직 받은 링크가 없어요</div>' +
-        '<div class="empty-sub">폰에서 링크를 보내면 여기에 크게 떠요.</div>' +
-        '<button class="btn primary" type="button" id="emptyQrBtn">▦ 폰으로 이 페이지 열기 (QR)</button>' +
+        '<div class="empty-title">받은 링크가 없습니다</div>' +
+        '<div class="empty-sub">휴대폰에서 주소를 보내면 여기에 표시됩니다.</div>' +
+        '<button class="btn primary" type="button" id="emptyQrBtn">QR 코드 보기</button>' +
       "</div>";
     heroHref = ""; heroText = "";
     return;
@@ -1024,7 +1015,7 @@ function renderHero() {
   const isUrl = it.type === "url";
   const href = isUrl ? safeHref(it.url) : "";
   const fresh = freshIds.has(it.id);
-  const kicker = (isUrl ? "방금 온 링크" : "방금 온 메모") + (fresh ? ' <span class="new-badge">NEW</span>' : "");
+  const kicker = (isUrl ? "최근 링크" : "최근 메모") + (fresh ? ' <span class="new-badge">NEW</span>' : "");
   const time = '<span class="hero-time">' + escapeHtml(relTime(it.createdAt)) + "</span>";
   let body = "";
   let actions = "";
@@ -1033,15 +1024,14 @@ function renderHero() {
     heroHref = href; heroText = href;
     body =
       '<a class="hero-main" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' +
-        '<div class="hero-emoji">' + cls.emoji + "</div>" +
         '<div class="hero-title">' + escapeHtml(title) + "</div>" +
         '<div class="hero-url">' + escapeHtml(decodeUrl(href)) + "</div>" +
         (it.note ? '<div class="hero-note">' + escapeHtml(it.note) + "</div>" : "") +
       "</a>";
     actions =
       '<div class="hero-actions">' +
-        '<a class="btn primary hero-open" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + cls.emoji + " " + escapeHtml(cls.label) + "</a>" +
-        '<a class="btn hero-same" href="' + escapeHtml(href) + '">이 탭에서 열기</a>' +
+        '<a class="btn primary hero-open" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(cls.label) + "</a>" +
+        '<a class="btn hero-same" href="' + escapeHtml(href) + '">현재 탭</a>' +
         '<button class="btn ghost hero-copy" type="button" id="heroCopy">복사</button>' +
       "</div>";
   } else {
@@ -1049,14 +1039,13 @@ function renderHero() {
     heroHref = ""; heroText = isUrl ? (it.url || "") : text;
     body =
       '<div class="hero-main static">' +
-        '<div class="hero-emoji">' + (isUrl ? "⚠️" : "📝") + "</div>" +
         (it.title ? '<div class="hero-sup">' + escapeHtml(it.title) + "</div>" : "") +
         '<div class="hero-title is-text">' + escapeHtml(text) + "</div>" +
         (it.note ? '<div class="hero-note">' + escapeHtml(it.note) + "</div>" : "") +
       "</div>";
     actions =
       '<div class="hero-actions">' +
-        '<button class="btn primary hero-open" type="button" id="heroCopy">' + (isUrl ? "복사" : "📋 복사하기") + "</button>" +
+        '<button class="btn primary hero-open" type="button" id="heroCopy">복사</button>' +
       "</div>";
   }
   heroEl.className = "hero has" + (heroEl.classList.contains("flash") ? " flash" : "");
@@ -1085,7 +1074,6 @@ function renderList() {
       ? '<a class="li-btn open" href="' + escapeHtml(href) + '" target="_blank" rel="noopener noreferrer">열기</a>'
       : '<button class="li-btn open" type="button" data-copy="' + escapeHtml(it.id) + '">복사</button>';
     return '<li class="li">' +
-      '<div class="li-emoji">' + cls.emoji + "</div>" +
       '<div class="li-main"><div class="li-title">' + escapeHtml(title) + '</div><div class="li-sub">' + escapeHtml(sub) + "</div></div>" +
       '<div class="li-actions">' + openBtn + '<button class="li-btn del" type="button" data-del="' + escapeHtml(it.id) + '">삭제</button></div>' +
       "</li>";
@@ -1110,7 +1098,7 @@ function saveAutoPref() {
 }
 function renderAutoBtn() {
   autoBtn.classList.toggle("on", autoOn);
-  autoBtn.textContent = autoOn ? "자동 갱신 5초 ●" : "자동 갱신 OFF";
+  autoBtn.textContent = autoOn ? "자동 갱신 5초" : "자동 갱신 꺼짐";
   autoBtn.setAttribute("aria-pressed", autoOn ? "true" : "false");
 }
 
@@ -1154,17 +1142,17 @@ async function doSend() {
       setSendMsg(r.data.message || ("보내지 못했어요 (" + (r.data.error || r.status) + ")"), true);
       return;
     }
-    setSendMsg("보냈어요 ✓ 차 화면에 뜹니다", false);
+    setSendMsg("전송되었습니다", false);
     inputEl.value = "";
     titleEl.value = "";
     noteEl.value = "";
     applyItems(r.data.items || [], { flash: false });
-    showToast("🚗 차로 보냈어요");
+    showToast("전송되었습니다");
   } catch (_) {
     setSendMsg("연결을 확인해 주세요", true);
   } finally {
     sendBtn.disabled = false;
-    sendBtn.textContent = "🚗 차로 보내기";
+    sendBtn.textContent = "보내기";
   }
 }
 
@@ -1263,10 +1251,10 @@ autoBtn.addEventListener("click", function () {
 });
 refreshBtn.addEventListener("click", async function () {
   refreshBtn.disabled = true;
-  refreshBtn.textContent = "↻ 갱신 중…";
+  refreshBtn.textContent = "갱신 중…";
   await refreshList({ flash: true, manual: true });
   refreshBtn.disabled = false;
-  refreshBtn.textContent = "↻ 새로고침";
+  refreshBtn.textContent = "새로고침";
 });
 
 $("qrOpenBtn").addEventListener("click", openQrModal);
@@ -1287,7 +1275,7 @@ document.addEventListener("visibilitychange", function () {
   const qUrl = (params.get("url") || params.get("text") || "").trim();
   if (qUrl) {
     inputEl.value = qUrl.slice(0, 2000);
-    setSendMsg("공유한 링크를 불러왔어요 — ‘차로 보내기’를 눌러 주세요", false);
+    setSendMsg("링크를 불러왔습니다. 보내기를 눌러 주세요", false);
     if (params.get("auto") === "1") pendingAutoSend = true;
     try { history.replaceState(null, "", location.pathname); } catch (_) {}
   }
