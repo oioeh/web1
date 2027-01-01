@@ -274,7 +274,6 @@
       <span id="syncInfo" class="sync-info"></span>
       <button id="autoBtn" class="chip on" type="button" aria-pressed="true">자동 갱신 5초</button>
       <button id="refreshBtn" class="chip" type="button">새로고침</button>
-      <button id="qrOpenBtn" class="chip" type="button">QR</button>
     </div>
   </header>
 
@@ -309,20 +308,6 @@
       <ul id="list" class="list"></ul>
     </section>
   </main>
-</div>
-
-<!-- ===== QR 모달 (폰으로 이 페이지 열기) ===== -->
-<div id="qrModal" class="modal" hidden>
-  <div class="modal-card">
-    <div class="modal-title">휴대폰으로 열기</div>
-    <div id="qrModalImg" class="modal-qr"></div>
-    <div class="modal-url">https://oioeh.com/send/</div>
-    <div class="modal-sub">카메라로 스캔하면 페이지가 열립니다.</div>
-    <div class="modal-actions">
-      <button id="qrCopyBtn" class="btn" type="button">주소 복사</button>
-      <button id="qrCloseBtn" class="btn primary" type="button">닫기</button>
-    </div>
-  </div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -646,7 +631,6 @@ let qrSession = null;
 let heroHref = "";
 let heroText = "";
 let toastTimer = null;
-let qrModalReady = false;
 
 const lockOverlay = $("lockOverlay");
 const lockIcon = $("lockIcon");
@@ -673,8 +657,6 @@ const titleEl = $("titleInput");
 const noteEl = $("noteInput");
 const sendBtn = $("sendBtn");
 const sendMsgEl = $("sendMsg");
-const qrModal = $("qrModal");
-const qrModalImg = $("qrModalImg");
 const toastEl = $("toast");
 
 /* ================= 토스트 ================= */
@@ -1006,7 +988,6 @@ function renderHero() {
       '<div class="hero-empty">' +
         '<div class="empty-title">받은 링크가 없습니다</div>' +
         '<div class="empty-sub">휴대폰에서 주소를 보내면 여기에 표시됩니다.</div>' +
-        '<button class="btn primary" type="button" id="emptyQrBtn">QR 코드 보기</button>' +
       "</div>";
     heroHref = ""; heroText = "";
     return;
@@ -1179,18 +1160,6 @@ async function clearAll() {
   }
 }
 
-/* ================= QR 모달 ================= */
-function openQrModal() {
-  if (!qrModalReady) {
-    try {
-      qrModalImg.innerHTML = TeslaQR.svg(PAGE_URL, { quiet: 2, unit: 5 });
-      qrModalReady = true;
-    } catch (_) {}
-  }
-  qrModal.hidden = false;
-}
-function closeQrModal() { qrModal.hidden = true; }
-
 /* ================= 이벤트 ================= */
 faceIdBtn.addEventListener("click", faceIdUnlock);
 qrBtn.addEventListener("click", startQr);
@@ -1222,7 +1191,6 @@ $("clearInputBtn").addEventListener("click", function () {
 
 heroEl.addEventListener("click", function (ev) {
   if (ev.target.closest("#heroCopy")) { copyText(heroText); return; }
-  if (ev.target.closest("#emptyQrBtn")) { openQrModal(); return; }
 });
 listEl.addEventListener("click", function (ev) {
   const del = ev.target.closest("[data-del]");
@@ -1256,11 +1224,6 @@ refreshBtn.addEventListener("click", async function () {
   refreshBtn.disabled = false;
   refreshBtn.textContent = "새로고침";
 });
-
-$("qrOpenBtn").addEventListener("click", openQrModal);
-$("qrCloseBtn").addEventListener("click", closeQrModal);
-$("qrCopyBtn").addEventListener("click", function () { copyText(PAGE_URL); });
-qrModal.addEventListener("click", function (ev) { if (ev.target === qrModal) closeQrModal(); });
 
 document.addEventListener("visibilitychange", function () {
   if (document.visibilityState === "visible" && session && loadedOnce) refreshList({ flash: true });
