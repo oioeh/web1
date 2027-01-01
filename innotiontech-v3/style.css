@@ -839,3 +839,6 @@
   .loc-fig { margin-top: 22px; max-width: 360px; }
   .loc-fig .fig-frame { padding: 6px; }
   .loc-fig .fig-no { left: 6px; top: 6px; }
+
+  /* Portal tiles · uniform 4:3 media */
+  .portal-media .fig-frame img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
