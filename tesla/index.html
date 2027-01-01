@@ -807,38 +807,6 @@
 
   /* ---------- community ---------- */
   .news-list { display: flex; flex-direction: column; gap: 1px; }
-  .kw-bar {
-    display: flex; flex-direction: column; gap: 6px;
-    margin: 0 0 8px; padding: 8px;
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-  }
-  .kw-bar[hidden] { display: none; }
-  .kw-row { display: flex; gap: 6px; align-items: center; }
-  .kw-input {
-    flex: 1; min-width: 0;
-    border: 1px solid var(--border); background: var(--surface); color: var(--text);
-    font-family: var(--font-sans); font-size: 13.5px;
-    padding: 7px 10px; border-radius: 8px; outline: none;
-  }
-  .kw-input:focus { border-color: var(--accent); }
-  .kw-submit {
-    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg);
-    font-family: var(--font-sans); font-size: 13px; font-weight: 700;
-    padding: 7px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-  }
-  .kw-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-  .kw-chip {
-    display: inline-flex; align-items: center; gap: 4px;
-    border: 1px solid var(--border); background: var(--surface); color: var(--text);
-    font-family: var(--font-sans); font-size: 11.5px; font-weight: 600;
-    padding: 3px 8px; border-radius: 999px; cursor: pointer;
-  }
-  .kw-chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
-  .kw-chip-del {
-    border: none; background: transparent; color: inherit; opacity: 0.65;
-    font-size: 12px; line-height: 1; padding: 0 1px; cursor: pointer;
-  }
-  .kw-chip-del:hover { opacity: 1; }
   .news-row {
     display: block;
     text-decoration: none;
@@ -1334,19 +1302,11 @@
           <div style="display:flex;align-items:center;gap:4px">
             <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티</button>
             <button type="button" class="cal-nav-btn feed-btn" data-feed="breaking" id="breakingTabBtn">속보<span class="breaking-badge" id="breakingNewBadge" hidden></span><span class="feed-dot" aria-hidden="true"></span></button>
-            <button type="button" class="cal-nav-btn feed-btn" data-feed="keyword" id="keywordTabBtn">키워드</button>
           </div>
           <div class="head-actions">
             <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
             <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
           </div>
-        </div>
-        <div class="kw-bar" id="keywordBar" hidden>
-          <div class="kw-row">
-            <input type="search" class="kw-input" id="keywordInput" placeholder="예: 테슬라, 삼성전자, 금리" autocomplete="off" />
-            <button type="button" class="kw-submit" id="keywordSearchBtn">검색</button>
-          </div>
-          <div class="kw-chips" id="keywordChips"></div>
         </div>
         <div class="news-list" id="newsList">
           <div class="empty">불러오는 중…</div>
@@ -4037,19 +3997,7 @@ try {
   const savedKm = localStorage.getItem("tesla_kr_rank_mkt");
   if (savedKm === "KOSPI" || savedKm === "KOSDAQ") krRankMarket = savedKm;
 } catch (_) {}
-const feedCache = { aagag: [], breaking: [], keyword: [], kino: [], rank_us: [], rank_kr_KOSPI: [], rank_kr_KOSDAQ: [] };
-const KW_LIST_KEY = "tesla_news_keywords_v1";
-const KW_ACTIVE_KEY = "tesla_news_active_kw_v1";
-let savedKeywords = [];
-let activeKeyword = "";
-let keywordFetching = false;
-let keywordError = "";
-try {
-  const rawKw = JSON.parse(localStorage.getItem(KW_LIST_KEY) || "[]");
-  if (Array.isArray(rawKw)) savedKeywords = rawKw.map((x) => String(x || "").trim()).filter(Boolean).slice(0, 8);
-  activeKeyword = String(localStorage.getItem(KW_ACTIVE_KEY) || "").trim();
-  if (!activeKeyword && savedKeywords.length) activeKeyword = savedKeywords[0];
-} catch (_) {}
+const feedCache = { aagag: [], breaking: [], kino: [], rank_us: [], rank_kr_KOSPI: [], rank_kr_KOSDAQ: [] };
 let feedSeen = {};
 try { feedSeen = JSON.parse(localStorage.getItem("tesla_feed_seen_v1") || "{}") || {}; } catch (_) { feedSeen = {}; }
 const feedHasNew = { aagag: false, breaking: false };
@@ -4149,134 +4097,12 @@ function saveFeedSeen() {
   try { localStorage.setItem("tesla_feed_seen_v1", JSON.stringify(feedSeen)); } catch (_) {}
 }
 
-function parseKeywordRssXml(xmlText) {
-  const doc = new DOMParser().parseFromString(xmlText, "text/xml");
-  const items = Array.from(doc.querySelectorAll("item"));
-  return items.map((el) => {
-    const rawTitle = (el.querySelector("title")?.textContent || "").replace(/\s+/g, " ").trim();
-    const srcEl = el.querySelector("source");
-    let press = (srcEl?.textContent || "").trim();
-    let title = rawTitle;
-    if (press && title.endsWith(" - " + press)) {
-      title = title.slice(0, -(press.length + 3)).trim();
-    } else if (!press) {
-      const idx = rawTitle.lastIndexOf(" - ");
-      if (idx > 0 && rawTitle.length - idx < 22) {
-        press = rawTitle.slice(idx + 3).trim();
-        title = rawTitle.slice(0, idx).trim();
-      }
-    }
-    const link = (el.querySelector("link")?.textContent || "").trim();
-    const guid = (el.querySelector("guid")?.textContent || link || rawTitle).trim();
-    const pubDate = (el.querySelector("pubDate")?.textContent || "").trim();
-    const ts = Date.parse(pubDate) || 0;
-    const descRaw = el.querySelector("description")?.textContent || "";
-    const preview = stripTagsToText(descRaw).replace(/\s+/g, " ").trim();
-    const cleanPreview = (preview && preview !== title && preview !== rawTitle && !preview.endsWith(press)) ? preview : "";
-    return {
-      id: "kw_" + guid.slice(-32).replace(/[^a-zA-Z0-9_-]/g, "_"),
-      title,
-      preview: cleanPreview,
-      press,
-      dt: pubDate,
-      ts,
-      thumb: "",
-      url: link
-    };
-  }).filter((x) => x.title && x.url)
-    .sort((a, b) => b.ts - a.ts)
-    .slice(0, 30);
-}
-
-function saveKeywordState() {
-  try {
-    localStorage.setItem(KW_LIST_KEY, JSON.stringify(savedKeywords.slice(0, 8)));
-    localStorage.setItem(KW_ACTIVE_KEY, activeKeyword);
-  } catch (_) {}
-}
-
-function renderKeywordChips() {
-  const wrap = document.getElementById("keywordChips");
-  if (!wrap) return;
-  wrap.innerHTML = "";
-  savedKeywords.forEach((kw) => {
-    const chip = document.createElement("span");
-    chip.className = "kw-chip" + (kw === activeKeyword ? " active" : "");
-    chip.setAttribute("role", "button");
-    chip.tabIndex = 0;
-    const label = document.createElement("span");
-    label.textContent = kw;
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "kw-chip-del";
-    del.setAttribute("aria-label", kw + " 삭제");
-    del.textContent = "×";
-    del.addEventListener("click", (ev) => {
-      ev.stopPropagation();
-      savedKeywords = savedKeywords.filter((x) => x !== kw);
-      if (activeKeyword === kw) {
-        activeKeyword = savedKeywords[0] || "";
-        feedCache.keyword = [];
-      }
-      saveKeywordState();
-      renderKeywordChips();
-      renderIssues();
-      if (activeKeyword) refreshIssues(true);
-    });
-    chip.addEventListener("click", () => {
-      runKeywordSearch(kw);
-    });
-    chip.appendChild(label);
-    chip.appendChild(del);
-    wrap.appendChild(chip);
-  });
-}
-
-function runKeywordSearch(rawKw) {
-  const kw = String(rawKw || "").trim();
-  if (!kw) return;
-  activeKeyword = kw;
-  savedKeywords = [kw, ...savedKeywords.filter((x) => x !== kw)].slice(0, 8);
-  saveKeywordState();
-  const inp = document.getElementById("keywordInput");
-  if (inp) inp.value = kw;
-  renderKeywordChips();
-  feedCache.keyword = [];
-  keywordError = "";
-  if (feedSource !== "keyword") {
-    feedSource = "keyword";
-    try { localStorage.setItem("tesla_feed_source", "keyword"); } catch (_) {}
-    syncFeedBtns();
-  }
-  renderIssues();
-  refreshIssues(true);
-}
-
 function syncFeedBtns() {
   document.querySelectorAll("[data-feed]").forEach((b) => {
     b.classList.toggle("active", b.dataset.feed === feedSource);
   });
-  const kwBar = document.getElementById("keywordBar");
-  if (kwBar) kwBar.hidden = (feedSource !== "keyword");
-  const kwInp = document.getElementById("keywordInput");
-  if (kwInp && feedSource === "keyword" && activeKeyword && !kwInp.value) {
-    kwInp.value = activeKeyword;
-  }
-  if (feedSource === "keyword") renderKeywordChips();
   syncBreakingBadge();
 }
-
-(function bindKeywordBar() {
-  const inp = document.getElementById("keywordInput");
-  const btn = document.getElementById("keywordSearchBtn");
-  if (btn) btn.addEventListener("click", () => runKeywordSearch(inp ? inp.value : ""));
-  if (inp) inp.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      runKeywordSearch(inp.value);
-    }
-  });
-})();
 
 document.querySelectorAll("[data-feed]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -4745,37 +4571,6 @@ function renderIssues() {
         });
       }
       box.appendChild(a);
-    });
-    return;
-  }
-  if (feedSource === "keyword") {
-    if (!activeKeyword) {
-      box.innerHTML = `<div class="empty">위 검색창에 키워드(예: 테슬라, 삼성전자, 부동산)를 입력해 보세요.</div>`;
-      return;
-    }
-    const list = feedCache.keyword || [];
-    if (!list.length) {
-      box.innerHTML = `<div class="empty">${(issuesFetching || keywordFetching) ? `‘${escapeHtml(activeKeyword)}’ 뉴스 불러오는 중…` : (keywordError ? escapeHtml(keywordError) : `‘${escapeHtml(activeKeyword)}’ 관련 최신 뉴스가 없거나 불러오지 못했어요 · 새로고침을 눌러 보세요`)}</div>`;
-      return;
-    }
-    box.innerHTML = "";
-    list.forEach((it) => {
-      const meta = [];
-      if (it.press) meta.push(it.press);
-      const t = fmtBreakingDt(it.dt);
-      if (t) meta.push(t);
-      const row = document.createElement("div");
-      row.className = "news-row" + (isPostRead(it.id) ? " read" : "");
-      row.innerHTML =
-        `<div class="news-title">${escapeHtml(it.title)}</div>` +
-        (it.preview ? `<div class="news-preview">${escapeHtml(it.preview)}</div>` : "") +
-        (meta.length ? `<div class="news-meta">${escapeHtml(meta.join(" · "))}</div>` : "");
-      row.addEventListener("click", () => {
-        markPostRead(it.id);
-        row.classList.add("read");
-        openBreakingArticle(it);
-      });
-      box.appendChild(row);
     });
     return;
   }
@@ -5269,54 +5064,6 @@ async function fetchOneFeed(src) {
       return d.items;
     } finally {
       kinoFetching = false;
-    }
-  }
-  if (src === "keyword") {
-    const kw = String(activeKeyword || "").trim();
-    if (!kw) return [];
-    keywordFetching = true;
-    keywordError = "";
-    const rssUrl = "https://news.google.com/rss/search?q=" + encodeURIComponent(kw + " when:7d") + "&hl=ko&gl=KR&ceid=KR:ko";
-    const rss2jsonUrl = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(rssUrl);
-    try {
-      try {
-        const xmlText = await fetchAny(rssUrl + "&t=" + Date.now(), null, 12000, (t) => t.indexOf("<item>") >= 0 || t.indexOf("<rss") >= 0, "keyword_xml");
-        const parsed = parseKeywordRssXml(xmlText);
-        if (parsed.length) return parsed;
-      } catch (_) {}
-      const r = await fetch(rss2jsonUrl, { cache: "no-store" });
-      if (!r.ok) throw new Error("rss2json " + r.status);
-      const d = await r.json();
-      const items = Array.isArray(d && d.items) ? d.items : [];
-      return items.map((x) => {
-        const rawTitle = String(x.title || "").replace(/\s+/g, " ").trim();
-        let press = String(x.author || "").trim();
-        let title = rawTitle;
-        const idx = rawTitle.lastIndexOf(" - ");
-        if (idx > 0 && rawTitle.length - idx < 22) {
-          if (!press) press = rawTitle.slice(idx + 3).trim();
-          title = rawTitle.slice(0, idx).trim();
-        }
-        const pubDate = String(x.pubDate || "").replace(" ", "T") + (String(x.pubDate || "").includes("Z") ? "" : "Z");
-        const ts = Date.parse(pubDate) || 0;
-        return {
-          id: "kw_" + String(x.guid || x.link || rawTitle).slice(-32).replace(/[^a-zA-Z0-9_-]/g, "_"),
-          title,
-          preview: "",
-          press,
-          dt: pubDate,
-          ts,
-          thumb: "",
-          url: String(x.link || "")
-        };
-      }).filter((x) => x.title && x.url)
-        .sort((a, b) => b.ts - a.ts)
-        .slice(0, 30);
-    } catch (e) {
-      keywordError = "뉴스를 불러오지 못했어요 · 잠시 후 다시 시도해 주세요";
-      return [];
-    } finally {
-      keywordFetching = false;
     }
   }
   if (src === "breaking") {
