@@ -14,7 +14,8 @@
 <div class="wrap"><iframe id="fr" src="/innotiontech-v3/index.html" title="mobile preview"></iframe></div>
 <script>
   var m = location.search.match(/[?&]p=([a-z]+)/);
-  if (m) document.getElementById('fr').src = '/innotiontech-v3/' + m[1] + '.html';
+  var page = m ? m[1] : 'index';
+  document.getElementById('fr').src = '/innotiontech-v3/' + page + '.html?m=' + Date.now();
 </script>
 </body>
 </html>
