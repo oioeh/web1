@@ -502,8 +502,8 @@
   .loc-addr { margin-top: 12px; font-size: 15px; font-weight: 800; line-height: 1.55; letter-spacing: -0.02em; }
   .loc-rows { margin-top: 12px; display: grid; gap: 6px; }
   .loc-row { display: flex; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
-  .loc-row span { flex: 0 0 42px; font-weight: 800; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; }
-  .loc-row a { text-decoration: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .loc-row > span:first-child { flex: 0 0 42px; font-weight: 800; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; }
+  .loc-row a, .loc-row > span:last-child { text-decoration: none; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .loc-row a:hover { color: var(--accent); }
   .mail-card {
     border: 1px solid var(--line); border-radius: 16px;
