@@ -209,7 +209,7 @@
     gap: 48px; align-items: end; margin-top: 28px;
   }
   .sec-head-main h2 {
-    font-size: clamp(28px, 3.6vw, 50px); font-weight: 800; line-height: 1.16; letter-spacing: -0.035em;
+    font-size: clamp(28px, 3.4vw, 46px); font-weight: 800; line-height: 1.18; letter-spacing: -0.035em;
   }
   .sec-lead { font-size: 14.5px; line-height: 1.85; color: var(--ink-2); max-width: 540px; padding-bottom: 3px; }
   .on-dark .sec-head-top { border-top-color: var(--obs-line); color: var(--obs-muted); }
@@ -247,13 +247,14 @@
   .h1-line { display: block; }
   .hero-deck {
     display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 48px; align-items: end; margin-top: 44px;
+    gap: 48px; align-items: stretch; margin-top: 38px;
   }
+  .hero-copy { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
   .hero-lead { font-size: 15.5px; line-height: 1.85; color: var(--ink-2); max-width: 520px; }
   .hero-lead b { font-weight: 800; color: var(--ink); }
-  .hero-actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .hero-actions { margin-top: 26px; margin-bottom: 36px; display: flex; flex-wrap: wrap; gap: 10px; }
   .hero-facts {
-    margin-top: 30px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: auto; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 22px; border-top: 1px solid var(--line);
   }
   .hero-facts > div { padding: 10px 0 11px; border-bottom: 1px solid var(--line); }
@@ -298,6 +299,8 @@
   .supply li:first-child { border-left: none; }
   @media (max-width: 940px) {
     .hero-deck { grid-template-columns: 1fr; gap: 32px; align-items: start; }
+    .hero-actions { margin-bottom: 0; }
+    .hero-facts { margin-top: 28px; }
     .hero-figure { justify-self: start; max-width: 600px; }
   }
   @media (max-width: 860px) {
@@ -539,7 +542,7 @@
     padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; font-weight: 700; line-height: 1.5;
   }
   .region-list li span { font-size: 9.5px; font-weight: 800; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; }
-  .region-fig { margin-top: 20px; }
+  .region-fig { margin-top: 22px; max-width: 340px; }
   .region-fig .fig-frame { padding: 6px; }
   .region-fig .fig-no { left: 6px; top: 6px; }
   .region-fig figcaption { margin-top: 8px; font-size: 11px; }
@@ -994,7 +997,7 @@
           <span>Hybrid Plasma · Ternary 3C · 9-Step Process</span>
         </div>
         <div class="sec-head-main">
-          <h2 id="techTitle">하이브리드 플라즈마 코팅,<br>장비·소재·공정을 하나의 시스템으로</h2>
+          <h2 id="techTitle">하이브리드 플라즈마 코팅,<br>장비·소재·공정의 통합 시스템</h2>
           <p class="sec-lead">
             이온 차폐 기반 하이브리드 건식 플라즈마 상온 코팅 공정을 중심으로 코팅시스템 · 코팅소재 · 코팅서비스를
             하나의 패키지로 공급합니다. 기존 습식 도금의 한계를 넘어 대면적·고내구 표면처리의 표준을 만듭니다.
@@ -1164,7 +1167,7 @@
           <span>Plasma Coating 8 · Cleaning 2 · Auxiliary 6 · Sanding 3</span>
         </div>
         <div class="sec-head-main">
-          <h2 id="facTitle">코팅 챔버 8기와 세척·보조 설비,<br>소재부터 코팅 서비스까지 일관 대응</h2>
+          <h2 id="facTitle">코팅 챔버 8기와 세척·보조 설비,<br>소재부터 서비스까지 일관 대응</h2>
           <p class="sec-lead">
             대면적 플라즈마 코팅 설비와 세척·보조 설비를 갖춰 소재부터 코팅 서비스까지 일관 대응합니다.
             L-HPCS 대면적 3기를 포함한 전 설비 현황을 공개합니다.
