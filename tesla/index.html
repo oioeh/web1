@@ -180,6 +180,7 @@
   }
   .view-tab[data-view="home"] { box-shadow: inset 0 4px 0 #18181b; }
   .view-tab[data-view="schedule"] { box-shadow: inset 0 4px 0 #2563eb; }
+  .view-tab[data-view="synology"] { box-shadow: inset 0 4px 0 #334155; }
   .view-tab[data-view="ranking"] { box-shadow: inset 0 4px 0 #dc2626; }
   .view-tab.active {
     background: var(--surface); color: var(--text);
@@ -187,20 +188,99 @@
   }
   .view-tab.active[data-view="home"] { box-shadow: inset 0 5px 0 #18181b; }
   .view-tab.active[data-view="schedule"] { box-shadow: inset 0 5px 0 #2563eb; }
+  .view-tab.active[data-view="synology"] { box-shadow: inset 0 5px 0 #334155; }
   .view-tab.active[data-view="ranking"] { box-shadow: inset 0 5px 0 #dc2626; }
   .view-tab:active { color: var(--text); }
   main.grid[data-view="home"] .schedule-panel,
+  main.grid[data-view="home"] .synology-panel,
   main.grid[data-view="home"] .ranking-panel { display: none; }
   main.grid[data-view="schedule"] .left-col,
   main.grid[data-view="schedule"] .right-col,
+  main.grid[data-view="schedule"] .synology-panel,
   main.grid[data-view="schedule"] .ranking-panel { display: none; }
   main.grid[data-view="ranking"] .left-col,
   main.grid[data-view="ranking"] .right-col,
-  main.grid[data-view="ranking"] .schedule-panel { display: none; }
+  main.grid[data-view="ranking"] .schedule-panel,
+  main.grid[data-view="ranking"] .synology-panel { display: none; }
+  main.grid[data-view="synology"] .left-col,
+  main.grid[data-view="synology"] .right-col,
+  main.grid[data-view="synology"] .schedule-panel,
+  main.grid[data-view="synology"] .ranking-panel { display: none; }
   @media (min-width: 680px) {
     main.grid[data-view="schedule"],
+    main.grid[data-view="synology"],
     main.grid[data-view="ranking"] { grid-template-columns: 1fr; }
   }
+  @media (max-width: 480px) {
+    .view-tab { min-width: 0; flex: 1 1 0; padding: 9px 4px; font-size: 13.5px; }
+  }
+  /* ---------- 시놀로지 빠른 열기 탭 ---------- */
+  .syn-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .syn-notice {
+    margin: 4px 0 12px; padding: 9px 12px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 12.5px; line-height: 1.5; color: var(--muted);
+  }
+  .syn-notice b { color: var(--text); font-weight: 700; }
+  .syn-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 679px) { .syn-cards { grid-template-columns: 1fr; } }
+  .syn-card {
+    display: flex; flex-direction: column; gap: 4px; min-width: 0;
+    padding: 14px 15px; border-radius: 14px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); text-decoration: none;
+    transition: border-color .12s ease, transform .12s ease;
+  }
+  .syn-card:hover { border-color: #334155; transform: translateY(-1px); }
+  .syn-card:active { transform: scale(0.99); }
+  .syn-tag {
+    align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .02em;
+    color: #f8fafc; background: #334155; border-radius: 6px; padding: 2px 7px;
+  }
+  .syn-title { font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .syn-desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  .syn-url { margin-top: 6px; font-size: 11.5px; color: var(--muted); word-break: break-all; opacity: .9; }
+  .syn-section { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .syn-fold {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: none; border: none; color: var(--text); cursor: pointer;
+    font-family: var(--font-sans); font-size: 14px; font-weight: 800;
+    padding: 12px 14px; min-height: 44px; text-align: left;
+  }
+  .syn-fold-ind { color: var(--muted); font-size: 12px; transition: transform .15s ease; }
+  .syn-fold[aria-expanded="true"] .syn-fold-ind { transform: rotate(180deg); }
+  .syn-fold-body { padding: 0 14px 14px; border-top: 1px solid var(--border); }
+  .syn-field { display: block; margin-top: 10px; }
+  .syn-field > span { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+  .syn-input {
+    width: 100%; border: 1px solid var(--border); border-radius: 9px;
+    background: var(--surface-2); color: var(--text); outline: none;
+    font-family: var(--font-sans); font-size: 14px; padding: 9px 11px; min-height: 42px;
+  }
+  .syn-input:focus { border-color: #334155; }
+  .syn-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .syn-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+    border-radius: 9px; padding: 8px 14px; min-height: 40px; cursor: pointer;
+    font-family: var(--font-sans); font-size: 13px; font-weight: 700;
+  }
+  .syn-btn.primary { background: #334155; border-color: #334155; color: #f8fafc; }
+  .syn-btn.small { padding: 5px 10px; min-height: 32px; font-size: 12px; }
+  .syn-btn:active { transform: scale(0.98); }
+  .syn-saved { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .syn-steps { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--text); display: grid; gap: 6px; }
+  .syn-steps code, .syn-foot code, .syn-sec code { font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0 4px; }
+  .syn-code-head { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 12px; font-weight: 700; color: var(--muted); }
+  .syn-code {
+    margin: 6px 0 0; padding: 12px; border-radius: 10px;
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; line-height: 1.55; overflow-x: auto; white-space: pre;
+  }
+  .syn-foot { margin: 10px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+  .syn-sec { margin: 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--text); display: grid; gap: 7px; }
+  .syn-sec b { font-weight: 800; }
+  .syn-sec-title { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 800; }
   .ranking-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -619,6 +699,8 @@
   .todo-mic.listening { border-color: var(--up); color: var(--up); background: rgba(240,68,82,0.12); }
   .todo-note { margin-top: 7px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
   .todo-note.err { color: var(--up); }
+  .sync-status { font-size: 10.5px; font-weight: 600; color: var(--muted); opacity: 0.85; white-space: nowrap; flex-shrink: 0; }
+  .sync-status.off { color: var(--up); opacity: 0.9; }
   .todo-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
   .todo-row {
     display: flex;
@@ -1330,6 +1412,7 @@
   <nav class="view-tabs" role="tablist" aria-label="화면 전환">
     <button type="button" class="view-tab active" data-view="home" role="tab" aria-selected="true">홈</button>
     <button type="button" class="view-tab" data-view="schedule" role="tab" aria-selected="false">일정</button>
+    <button type="button" class="view-tab" data-view="synology" role="tab" aria-selected="false">시놀로지</button>
     <button type="button" class="view-tab" data-view="ranking" role="tab" aria-selected="false">랭킹</button>
   </nav>
 
@@ -1367,6 +1450,7 @@
       <section class="panel">
         <div class="panel-head" style="margin-bottom:8px">
           <h2 class="panel-title">✅ 오늘 할 일 <span id="todoCount" class="todo-count"></span></h2>
+          <span id="syncStatus" class="sync-status" aria-live="polite"></span>
         </div>
         <div class="todo-input-row">
           <input type="text" class="todo-input" id="todoInput" placeholder="할 일을 입력하세요" autocomplete="off" />
@@ -1492,6 +1576,109 @@
       </div>
       <div class="ranking-grid" id="kinoFullGrid">
         <div class="empty" style="grid-column:1/-1">랭킹을 불러오는 중…</div>
+      </div>
+    </section>
+
+    <!-- ===== synology tab: DS218+ quick open / settings / guide / security ===== -->
+    <section class="panel synology-panel" style="grid-column: 1 / -1">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">시놀로지 DS218+</h2>
+          <div class="syn-sub">영상 스트리밍 · 파일 접속 바로가기</div>
+        </div>
+      </div>
+
+      <div class="syn-notice" id="synNotice">아직 주소 연결 전이에요. 카드가 열리지 않으면 <b>주소 설정</b>에서 실제 도메인으로 바꾸거나, 아래 <b>연결 가이드</b>대로 Cloudflare Tunnel을 만들면 바로 열려요.</div>
+
+      <div class="syn-cards">
+        <a class="syn-card" id="synCardVideo" href="https://video.oioeh.com" target="_blank" rel="noopener noreferrer">
+          <span class="syn-tag">영상</span>
+          <span class="syn-title">Jellyfin</span>
+          <span class="syn-desc">DS218+의 영화 · 드라마 스트리밍</span>
+          <span class="syn-url" data-syn-url="video">https://video.oioeh.com</span>
+        </a>
+        <a class="syn-card" id="synCardFiles" href="https://nas.oioeh.com" target="_blank" rel="noopener noreferrer">
+          <span class="syn-tag">파일</span>
+          <span class="syn-title">FileBrowser</span>
+          <span class="syn-desc">파일 탐색 · 업로드 · 다운로드</span>
+          <span class="syn-url" data-syn-url="files">https://nas.oioeh.com</span>
+        </a>
+        <a class="syn-card" id="synCardDsm" href="https://quickconnect.to/" target="_blank" rel="noopener noreferrer">
+          <span class="syn-tag">관리</span>
+          <span class="syn-title">DSM · QuickConnect</span>
+          <span class="syn-desc">설정 · Container Manager 관리</span>
+          <span class="syn-url" data-syn-url="dsm">https://quickconnect.to/</span>
+        </a>
+      </div>
+
+      <div class="syn-section">
+        <button type="button" class="syn-fold" id="synAddrToggle" aria-expanded="false">주소 설정 <span class="syn-fold-ind">▾</span></button>
+        <div class="syn-fold-body" id="synAddrBody" hidden>
+          <label class="syn-field"><span>영상 (Jellyfin) 주소</span><input type="url" id="synInputVideo" class="syn-input" placeholder="https://video.oioeh.com" autocomplete="off" /></label>
+          <label class="syn-field"><span>파일 (FileBrowser) 주소</span><input type="url" id="synInputFiles" class="syn-input" placeholder="https://nas.oioeh.com" autocomplete="off" /></label>
+          <label class="syn-field"><span>DSM / QuickConnect 주소</span><input type="url" id="synInputDsm" class="syn-input" placeholder="https://quickconnect.to/" autocomplete="off" /></label>
+          <div class="syn-actions">
+            <button type="button" class="syn-btn primary" id="synSaveBtn">저장</button>
+            <button type="button" class="syn-btn" id="synResetBtn">기본값으로</button>
+            <span class="syn-saved" id="synSaved"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="syn-section">
+        <button type="button" class="syn-fold" id="synGuideToggle" aria-expanded="false">DS218+ 연결 가이드 <span class="syn-fold-ind">▾</span></button>
+        <div class="syn-fold-body" id="synGuideBody" hidden>
+          <ol class="syn-steps">
+            <li><b>Cloudflare Zero Trust에서 터널 만들기</b> — Networks → Tunnels → Create a tunnel → Cloudflared를 고르고, 터널 이름을 정한 뒤 DS218+용 토큰을 복사해 둡니다.</li>
+            <li><b>DS218+ Container Manager 프로젝트 실행</b> — 아래 <code>docker-compose.yml</code>을 새 프로젝트에 붙여넣고, <code>여기에_터널_토큰_붙여넣기</code> 자리에 복사한 토큰을 넣은 뒤 실행합니다. 실제 토큰은 이 페이지·GitHub에 저장하지 말고 NAS의 <code>.env</code>나 Container Manager 환경변수에만 보관하세요.</li>
+            <li><b>공개 호스트명 연결</b> — <code>video.oioeh.com</code> → <code>jellyfin:8096</code>, <code>nas.oioeh.com</code> → <code>filebrowser:80</code>.</li>
+          </ol>
+
+          <div class="syn-code-head">
+            <span>docker-compose.yml (DS218+ · x86_64)</span>
+            <button type="button" class="syn-btn small" id="synCopyBtn">복사</button>
+          </div>
+          <pre class="syn-code" id="synComposeCode">services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token 여기에_터널_토큰_붙여넣기
+    depends_on:
+      - jellyfin
+      - filebrowser
+
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Seoul
+    volumes:
+      - /volume1/docker/jellyfin/config:/config
+      - /volume1/video:/media:ro
+    ports:
+      - "8096:8096"
+
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Seoul
+    volumes:
+      - /volume1/docker/filebrowser:/database
+      - /volume1/video:/srv:ro
+    ports:
+      - "8080:80"</pre>
+          <p class="syn-foot">참고: Cloudflare 무료 터널 약관은 대용량 영상 스트리밍 같은 미디어 서비스를 제한하고 있어요 — 장시간·장거리 영상 재생이 많으면 유료 요금제나 다른 공개 방법도 함께 고려해 주세요.</p>
+
+          <div class="syn-sec-title">보안 체크리스트</div>
+          <ol class="syn-sec">
+            <li><b>Cloudflare Access 앞단 잠금</b> — <code>nas.oioeh.com</code> · <code>video.oioeh.com</code>에 본인 이메일(OTP)만 허용하는 정책을 걸어 미인증 접근을 Cloudflare 단계에서 차단합니다.</li>
+            <li><b>DSM 관리자 포트는 터널에 열지 않기</b> — <code>5000/5001</code>은 외부에 노출하지 않고, 필요한 서비스(<code>Jellyfin</code> · <code>FileBrowser</code>)만 터널에 연결합니다.</li>
+            <li><b>읽기 전용(<code>:ro</code>) + 필요 폴더만 마운트</b> — 영상·공유 폴더만 연결해 실수 삭제·변조 위험을 줄입니다. (위 compose도 <code>/media:ro</code>, <code>/srv:ro</code>로 되어 있어요.)</li>
+            <li><b>DSM 기본 보안</b> — 기본 <code>admin</code> 계정은 비활성화하고, 2단계 인증(OTP)과 자동 차단(로그인 실패 제한)을 켭니다.</li>
+            <li><b>비밀값 분리</b> — 터널 토큰·비밀번호는 공개 GitHub 저장소(<code>oioeh/web1</code>)에 절대 올리지 말고 NAS 환경변수(<code>.env</code>)에만 보관합니다.</li>
+          </ol>
+        </div>
       </div>
     </section>
   </main>
@@ -2167,6 +2354,7 @@ function onUnlocked() {
   renderDayDetail();
   todos = loadTodos();
   renderTodos();
+  syncAfterUnlock();
   refreshSentLinks();
   fetchLiveCalendarEvents();
   refreshQuotes();
@@ -2500,6 +2688,7 @@ function lockNow() {
   document.getElementById("calFilterBar").classList.remove("show");
   document.getElementById("todoList").innerHTML = "";
   document.getElementById("todoCount").textContent = "";
+  setSyncStatus("");
   sentLinksItems = [];
   const sentBody = document.getElementById("sentLinksBody");
   if (sentBody) sentBody.innerHTML = '<div class="sent-empty">잠금을 풀면 표시됩니다</div>';
@@ -4193,6 +4382,7 @@ function addBookmarkFromInputs() {
   savedBookmarks.unshift({ id, name, url });
   if (savedBookmarks.length > 50) savedBookmarks = savedBookmarks.slice(0, 50);
   saveBookmarks();
+  syncSchedulePush("bookmarks");
   if (nameEl) nameEl.value = "";
   if (urlEl) urlEl.value = "";
   if (nameEl) nameEl.focus();
@@ -4725,6 +4915,7 @@ function renderIssues() {
       del.addEventListener("click", () => {
         savedBookmarks = savedBookmarks.filter((x) => x.id !== bm.id);
         saveBookmarks();
+        syncSchedulePush("bookmarks");
         renderIssues();
       });
       row.appendChild(a);
@@ -5634,6 +5825,134 @@ function saveTodos() {
   } catch (_) {}
 }
 
+/* ---- 기기 간 동기화 (auth.oioeh.com/sync/*) ----
+ *  KV sync:todos / sync:bookmarks 와 오늘 할 일·북마크를 맞춘다.
+ *  잠금 해제 시 서버 → 화면, 서버가 비면 로컬 → 서버로 1회 이전한다. */
+const syncStatusEl = document.getElementById("syncStatus");
+let syncTimers = {};
+let syncBusy = {};
+let syncAgain = {};
+let syncUnauthorized = false;
+
+function setSyncStatus(text, isOff) {
+  if (!syncStatusEl) return;
+  syncStatusEl.textContent = text || "";
+  syncStatusEl.classList.toggle("off", !!isOff);
+}
+
+function syncHasSession() {
+  return !!(session && session.token);
+}
+
+function syncPayloadOf(key) {
+  if (key === "todos") return { date: todoToday(), items: todos.map((t) => ({ id: t.id, text: t.text, done: !!t.done })) };
+  if (key === "bookmarks") return savedBookmarks.slice(0, 50).map((b) => ({ id: b.id, name: b.name, url: b.url }));
+  return null;
+}
+
+function syncSchedulePush(key) {
+  if (!syncHasSession()) return;
+  if (syncTimers[key]) clearTimeout(syncTimers[key]);
+  setSyncStatus("저장 중…");
+  syncTimers[key] = setTimeout(() => {
+    syncTimers[key] = null;
+    syncPushKey(key);
+  }, 250);
+}
+
+async function syncPushKey(key) {
+  if (!syncHasSession()) return false;
+  if (syncBusy[key]) { syncAgain[key] = true; return false; }
+  syncBusy[key] = true;
+  let ok = false;
+  setSyncStatus("저장 중…");
+  try {
+    const r = await apiFetch("/sync/" + key, { method: "PUT", body: { data: syncPayloadOf(key) } });
+    if (r.status === 401) {
+      syncUnauthorized = true;
+      setSyncStatus("동기화 꺼짐", true);
+    } else if (r.status >= 200 && r.status < 300 && r.data && r.data.ok) {
+      syncUnauthorized = false;
+      ok = true;
+      setSyncStatus("동기화됨");
+    } else {
+      setSyncStatus("오프라인", true);
+    }
+  } catch (_) {
+    setSyncStatus("오프라인", true);
+  } finally {
+    syncBusy[key] = false;
+  }
+  if (syncAgain[key] && syncHasSession()) {
+    syncAgain[key] = false;
+    return await syncPushKey(key);
+  }
+  return ok;
+}
+
+async function syncPullKey(key) {
+  let r;
+  try {
+    r = await apiFetch("/sync/" + key, { method: "GET" });
+  } catch (_) {
+    return { ok: false, unauthorized: false };
+  }
+  if (r.status === 401) return { ok: false, unauthorized: true };
+  if (!(r.status === 200 && r.data && r.data.ok)) return { ok: false, unauthorized: false };
+  const serverData = r.data.data;
+
+  if (key === "todos") {
+    const valid = serverData && typeof serverData === "object" && !Array.isArray(serverData) && Array.isArray(serverData.items);
+    const serverIsToday = valid && serverData.date === todoToday();
+    if (serverIsToday) {
+      todos = serverData.items
+        .filter((t) => t && typeof t.text === "string")
+        .map((t) => ({ id: String(t.id || ("t" + Date.now() + Math.random().toString(36).slice(2, 6))), text: String(t.text), done: !!t.done }));
+      saveTodos();
+      renderTodos();
+      return { ok: true, unauthorized: false };
+    }
+    /* 서버가 비었거나 지난 날짜의 목록이면, 오늘 로컬 목록이 있을 때만 올린다 */
+    if (!serverIsToday && todos.length) {
+      const pushed = await syncPushKey(key);
+      return { ok: pushed, unauthorized: syncUnauthorized };
+    }
+    return { ok: true, unauthorized: false };
+  }
+
+  if (key === "bookmarks") {
+    if (Array.isArray(serverData) && serverData.length) {
+      savedBookmarks = serverData
+        .filter((x) => x && x.name && x.url)
+        .slice(0, 50)
+        .map((x) => ({ id: String(x.id || ("bm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6))), name: String(x.name), url: String(x.url) }));
+      saveBookmarks();
+      if (feedSource === "bookmarks") renderIssues();
+      return { ok: true, unauthorized: false };
+    }
+    if (savedBookmarks.length) {
+      const pushed = await syncPushKey(key);
+      return { ok: pushed, unauthorized: syncUnauthorized };
+    }
+    return { ok: true, unauthorized: false };
+  }
+  return { ok: true, unauthorized: false };
+}
+
+async function syncAfterUnlock() {
+  if (!syncHasSession()) return;
+  syncUnauthorized = false;
+  setSyncStatus("동기화 중…");
+  const results = await Promise.all([syncPullKey("todos"), syncPullKey("bookmarks")]);
+  if (syncUnauthorized || results.some((x) => x.unauthorized)) {
+    setSyncStatus("동기화 꺼짐", true);
+  } else if (results.some((x) => !x.ok)) {
+    setSyncStatus("오프라인", true);
+  } else if (!syncBusy.todos && !syncBusy.bookmarks) {
+    setSyncStatus("동기화됨");
+  }
+}
+
 function setTodoNote(text, isErr) {
   if (!text) { todoNoteEl.hidden = true; todoNoteEl.textContent = ""; return; }
   todoNoteEl.hidden = false;
@@ -5664,6 +5983,7 @@ function renderTodos() {
       if (!it) return;
       it.done = box.checked;
       saveTodos();
+      syncSchedulePush("todos");
       renderTodos();
     });
   });
@@ -5672,6 +5992,7 @@ function renderTodos() {
       const id = btn.getAttribute("data-del");
       todos = todos.filter((x) => x.id !== id);
       saveTodos();
+      syncSchedulePush("todos");
       renderTodos();
     });
   });
@@ -5682,6 +6003,7 @@ function addTodo(text) {
   if (!t) return false;
   todos.push({ id: "t" + Date.now() + Math.random().toString(36).slice(2, 6), text: t, done: false });
   saveTodos();
+  syncSchedulePush("todos");
   renderTodos();
   return true;
 }
@@ -6295,11 +6617,125 @@ async function loadAndRenderKinoFull(force) {
 }
 document.getElementById("kinoRefreshBtn")?.addEventListener("click", () => loadAndRenderKinoFull(true));
 
+/* ================= 시놀로지 빠른 열기 ================= */
+const SYN_STORAGE_KEY = "tesla_synology_v1";
+const SYN_DEFAULTS = { video: "https://video.oioeh.com", files: "https://nas.oioeh.com", dsm: "https://quickconnect.to/" };
+let synUrls = Object.assign({}, SYN_DEFAULTS);
+try {
+  const rawSyn = JSON.parse(localStorage.getItem(SYN_STORAGE_KEY) || "{}");
+  if (rawSyn && typeof rawSyn === "object") {
+    ["video", "files", "dsm"].forEach((k) => {
+      if (typeof rawSyn[k] === "string" && /^https?:\/\//i.test(rawSyn[k])) synUrls[k] = rawSyn[k];
+    });
+  }
+} catch (_) {}
+
+function synNormalizeUrl(raw) {
+  let u = String(raw || "").trim();
+  if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  try {
+    const p = new URL(u);
+    if (p.protocol !== "http:" && p.protocol !== "https:") return "";
+    return p.href;
+  } catch (_) { return ""; }
+}
+
+function applySynUrls() {
+  const cards = { video: "synCardVideo", files: "synCardFiles", dsm: "synCardDsm" };
+  const inputs = { video: "synInputVideo", files: "synInputFiles", dsm: "synInputDsm" };
+  ["video", "files", "dsm"].forEach((k) => {
+    const card = document.getElementById(cards[k]);
+    if (card) card.setAttribute("href", synUrls[k]);
+    const input = document.getElementById(inputs[k]);
+    if (input) input.value = synUrls[k];
+    document.querySelectorAll('[data-syn-url="' + k + '"]').forEach((el) => { el.textContent = synUrls[k]; });
+  });
+}
+function synSetSaved(text) {
+  const el = document.getElementById("synSaved");
+  if (el) el.textContent = text || "";
+}
+(function bindSynology() {
+  applySynUrls();
+  const addrToggle = document.getElementById("synAddrToggle");
+  const addrBody = document.getElementById("synAddrBody");
+  if (addrToggle && addrBody) {
+    addrToggle.addEventListener("click", () => {
+      const open = addrBody.hidden;
+      addrBody.hidden = !open;
+      addrToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  const guideToggle = document.getElementById("synGuideToggle");
+  const guideBody = document.getElementById("synGuideBody");
+  if (guideToggle && guideBody) {
+    guideToggle.addEventListener("click", () => {
+      const open = guideBody.hidden;
+      guideBody.hidden = !open;
+      guideToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+  const saveBtn = document.getElementById("synSaveBtn");
+  if (saveBtn) {
+    saveBtn.addEventListener("click", () => {
+      const next = {};
+      let changed = 0;
+      [["video", "synInputVideo"], ["files", "synInputFiles"], ["dsm", "synInputDsm"]].forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        const v = synNormalizeUrl(el ? el.value : "");
+        next[k] = v || SYN_DEFAULTS[k];
+        if (next[k] !== synUrls[k]) changed++;
+      });
+      synUrls = next;
+      try { localStorage.setItem(SYN_STORAGE_KEY, JSON.stringify(synUrls)); } catch (_) {}
+      applySynUrls();
+      synSetSaved(changed ? "저장했어요" : "그대로예요");
+      setTimeout(() => synSetSaved(""), 1800);
+    });
+  }
+  const resetBtn = document.getElementById("synResetBtn");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", () => {
+      synUrls = Object.assign({}, SYN_DEFAULTS);
+      try { localStorage.removeItem(SYN_STORAGE_KEY); } catch (_) {}
+      applySynUrls();
+      synSetSaved("기본값으로 되돌렸어요");
+      setTimeout(() => synSetSaved(""), 1800);
+    });
+  }
+  const copyBtn = document.getElementById("synCopyBtn");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", () => {
+      const codeEl = document.getElementById("synComposeCode");
+      const text = codeEl ? codeEl.textContent : "";
+      if (!text) return;
+      const done = () => { copyBtn.textContent = "✓ 복사됨"; setTimeout(() => { copyBtn.textContent = "복사"; }, 1600); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {
+          const ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (_) {}
+          document.body.removeChild(ta);
+        });
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+    });
+  }
+})();
+
 function setViewTab(view) {
-  viewTab = (view === "schedule" || view === "ranking") ? view : "home";
+  viewTab = (view === "schedule" || view === "ranking" || view === "synology") ? view : "home";
   const gridEl = document.getElementById("mainGrid") || document.querySelector("main.grid");
   if (gridEl) gridEl.dataset.view = viewTab;
   document.body.classList.toggle("view-schedule", viewTab === "schedule");
+  document.body.classList.toggle("view-synology", viewTab === "synology");
   document.body.classList.toggle("view-ranking", viewTab === "ranking");
   document.querySelectorAll(".view-tab").forEach((b) => {
     const on = b.dataset.view === viewTab;
