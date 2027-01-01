@@ -661,6 +661,53 @@
   }
   .todo-del:active { color: var(--up); }
 
+  /* ---------- sent links (from phone) ---------- */
+  .sent-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sent-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sent-row:last-child { border-bottom: none; }
+  .sent-main { flex: 1; min-width: 0; text-decoration: none; color: inherit; display: block; }
+  .sent-title {
+    font-size: 13.5px;
+    line-height: 1.3;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sent-row a.sent-main:hover .sent-title,
+  .sent-row a.sent-main:active .sent-title { color: var(--accent); text-decoration: underline; }
+  .sent-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sent-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .sent-del, .sent-copy {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sent-del { color: var(--up); }
+  .sent-del:disabled { opacity: 0.5; cursor: default; }
+  .sent-empty { padding: 10px 2px 4px; font-size: 12.5px; color: var(--muted); text-align: center; }
+  .sent-more { margin-top: 6px; text-align: right; font-size: 11.5px; }
+  .sent-more a { color: var(--accent); text-decoration: none; }
+
   /* ---------- watchlist ---------- */
   .watch-body.collapsed { display: none; }
   .watch-body { margin-top: 8px; }
@@ -1240,6 +1287,17 @@
         </div>
         <div class="todo-note" id="todoNote" hidden></div>
         <ul class="todo-list" id="todoList"></ul>
+      </section>
+
+      <section class="panel" id="sentLinksPanel">
+        <div class="panel-head" style="margin-bottom:4px">
+          <h2 class="panel-title">📲 보낸 링크 <span id="sentCount" class="todo-count"></span></h2>
+          <div class="head-actions">
+            <button type="button" class="toggle-btn" id="sentRefreshBtn" title="새로고침">↻</button>
+            <a class="toggle-btn" href="https://oioeh.com/send/" style="text-decoration:none">열기 →</a>
+          </div>
+        </div>
+        <div id="sentLinksBody"><div class="sent-empty">불러오는 중…</div></div>
       </section>
 
       <section class="panel">
@@ -2022,6 +2080,7 @@ function onUnlocked() {
   renderDayDetail();
   todos = loadTodos();
   renderTodos();
+  refreshSentLinks();
   fetchLiveCalendarEvents();
   refreshQuotes();
   refreshFx();
@@ -2354,6 +2413,11 @@ function lockNow() {
   document.getElementById("calFilterBar").classList.remove("show");
   document.getElementById("todoList").innerHTML = "";
   document.getElementById("todoCount").textContent = "";
+  sentLinksItems = [];
+  const sentBody = document.getElementById("sentLinksBody");
+  if (sentBody) sentBody.innerHTML = '<div class="sent-empty">잠금을 풀면 표시됩니다</div>';
+  const sentCount = document.getElementById("sentCount");
+  if (sentCount) sentCount.textContent = "";
   const addBtn = document.getElementById("addPasskeyBtn");
   if (addBtn) addBtn.hidden = true;
   bootMode = "";
@@ -5439,6 +5503,132 @@ todoInput.addEventListener("keydown", (e) => {
     }
   }
 });
+
+/* ================= 핸드폰에서 보낸 링크 ================= */
+let sentLinksItems = [];
+let sentLinksInflight = false;
+
+function safeSendHref(u) {
+  try {
+    const x = new URL(u);
+    return x.protocol === "http:" || x.protocol === "https:" ? x.href : "";
+  } catch (_) {
+    return "";
+  }
+}
+
+function sendHostOf(u) {
+  try { return new URL(u).hostname.replace(/^www\./, ""); } catch (_) { return ""; }
+}
+
+function sendRelTime(ts) {
+  const t = Number(ts || 0);
+  if (!t) return "";
+  const diff = Math.max(0, Date.now() - t);
+  if (diff < 45000) return "방금 전";
+  if (diff < 3600000) return Math.max(1, Math.floor(diff / 60000)) + "분 전";
+  if (diff < 86400000) return Math.floor(diff / 3600000) + "시간 전";
+  const d = new Date(t + 9 * 3600000);
+  return (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+}
+
+function renderSentLinks() {
+  const body = document.getElementById("sentLinksBody");
+  const countEl = document.getElementById("sentCount");
+  if (!body || !countEl) return;
+  countEl.textContent = sentLinksItems.length ? `(${sentLinksItems.length})` : "";
+  if (!sentLinksItems.length) {
+    body.innerHTML = '<div class="sent-empty">아직 보낸 링크가 없어요</div>';
+    return;
+  }
+  const shown = sentLinksItems.slice(0, 6);
+  const rowsHtml = shown.map((it) => {
+    const isUrl = it.type === "url";
+    const href = isUrl ? safeSendHref(it.url) : "";
+    const host = href ? sendHostOf(href) : "";
+    const label = it.title || (isUrl ? (host || it.url) : it.text) || "(내용 없음)";
+    const subParts = [];
+    if (isUrl && host) subParts.push(host);
+    if (!isUrl) subParts.push("메모");
+    if (it.note) subParts.push(it.note);
+    const rt = sendRelTime(it.createdAt);
+    if (rt) subParts.push(rt);
+    const sub = subParts.join(" · ");
+    const mainHtml = isUrl && href
+      ? `<a class="sent-main" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer"><div class="sent-title">${escapeHtml(label)}</div><div class="sent-sub">${escapeHtml(sub)}</div></a>`
+      : `<div class="sent-main"><div class="sent-title">${escapeHtml(label)}</div><div class="sent-sub">${escapeHtml(sub)}</div></div>`;
+    const copyBtn = !isUrl
+      ? `<button type="button" class="sent-copy" data-send-copy="${escapeHtml(it.id)}">복사</button>`
+      : "";
+    return `<li class="sent-row">${mainHtml}<div class="sent-actions">${copyBtn}<button type="button" class="sent-del" data-send-del="${escapeHtml(it.id)}">삭제</button></div></li>`;
+  }).join("");
+  const moreHtml = sentLinksItems.length > shown.length
+    ? `<div class="sent-more"><a href="https://oioeh.com/send/">전체 ${sentLinksItems.length}개 보기 →</a></div>`
+    : "";
+  body.innerHTML = `<ul class="sent-list">${rowsHtml}</ul>${moreHtml}`;
+
+  body.querySelectorAll("[data-send-del]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-send-del");
+      if (!id) return;
+      btn.disabled = true;
+      btn.textContent = "…";
+      try {
+        const r = await apiFetch("/send/delete", { method: "POST", body: { id } });
+        if (r.status === 401) { lockNow(); return; }
+        if (r.status === 200 && r.data && r.data.ok) {
+          sentLinksItems = Array.isArray(r.data.items) ? r.data.items : sentLinksItems.filter((x) => x.id !== id);
+          renderSentLinks();
+        } else {
+          btn.disabled = false;
+          btn.textContent = "삭제";
+        }
+      } catch (_) {
+        btn.disabled = false;
+        btn.textContent = "삭제";
+      }
+    });
+  });
+
+  body.querySelectorAll("[data-send-copy]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.getAttribute("data-send-copy");
+      const item = sentLinksItems.find((x) => x.id === id);
+      const val = item ? (item.text || item.url || "") : "";
+      if (!val) return;
+      try {
+        await navigator.clipboard.writeText(val);
+        btn.textContent = "복사됨";
+        setTimeout(() => { btn.textContent = "복사"; }, 1200);
+      } catch (_) {}
+    });
+  });
+}
+
+async function refreshSentLinks() {
+  if (sentLinksInflight || !session || !session.token) return;
+  const body = document.getElementById("sentLinksBody");
+  sentLinksInflight = true;
+  try {
+    const r = await apiFetch("/send/list", { method: "GET" });
+    if (r.status === 401) return;
+    if (r.status === 200 && r.data && r.data.ok) {
+      sentLinksItems = Array.isArray(r.data.items) ? r.data.items : [];
+      renderSentLinks();
+    } else if (body && !sentLinksItems.length) {
+      body.innerHTML = '<div class="sent-empty">불러오지 못했어요</div>';
+    }
+  } catch (_) {
+    if (body && !sentLinksItems.length) body.innerHTML = '<div class="sent-empty">연결을 확인해 주세요</div>';
+  } finally {
+    sentLinksInflight = false;
+  }
+}
+
+const sentRefreshBtn = document.getElementById("sentRefreshBtn");
+if (sentRefreshBtn) {
+  sentRefreshBtn.addEventListener("click", () => refreshSentLinks());
+}
 
 /* ================= 접기/펼치기 ================= */
 const syncTopCalBtn = document.getElementById("syncTopCalBtn");
