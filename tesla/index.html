@@ -807,6 +807,46 @@
 
   /* ---------- community ---------- */
   .news-list { display: flex; flex-direction: column; gap: 1px; }
+  .bm-bar {
+    display: flex; flex-direction: column; gap: 6px;
+    margin: 0 0 8px; padding: 8px;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .bm-bar[hidden] { display: none; }
+  .bm-form { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 6px; align-items: center; }
+  @media (max-width: 679px) {
+    .bm-form { grid-template-columns: 1fr; }
+  }
+  .bm-input {
+    min-width: 0; width: 100%;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-family: var(--font-sans); font-size: 13.5px;
+    padding: 7px 10px; border-radius: 8px; outline: none;
+  }
+  .bm-input:focus { border-color: var(--accent); }
+  .bm-add-btn {
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg);
+    font-family: var(--font-sans); font-size: 13px; font-weight: 700;
+    padding: 7px 14px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  }
+  .bm-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 6px; border-bottom: 1px solid var(--border);
+  }
+  .bm-row:last-child { border-bottom: none; }
+  .bm-link {
+    flex: 1; min-width: 0; text-decoration: none; color: inherit;
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .bm-name { font-size: 14px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bm-url { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bm-link:hover .bm-name, .bm-link:active .bm-name { text-decoration: underline; }
+  .bm-del-btn {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    font-family: var(--font-sans); font-size: 11.5px; font-weight: 600;
+    padding: 5px 10px; border-radius: 7px; cursor: pointer; flex-shrink: 0;
+  }
+  .bm-del-btn:hover, .bm-del-btn:active { color: var(--up); border-color: var(--up); }
   .news-row {
     display: block;
     text-decoration: none;
@@ -1302,10 +1342,18 @@
           <div style="display:flex;align-items:center;gap:4px">
             <button type="button" class="cal-nav-btn feed-btn active" data-feed="aagag">커뮤니티</button>
             <button type="button" class="cal-nav-btn feed-btn" data-feed="breaking" id="breakingTabBtn">속보<span class="breaking-badge" id="breakingNewBadge" hidden></span><span class="feed-dot" aria-hidden="true"></span></button>
+            <button type="button" class="cal-nav-btn feed-btn" data-feed="bookmarks" id="bookmarksTabBtn">북마크</button>
           </div>
           <div class="head-actions">
             <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
             <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
+          </div>
+        </div>
+        <div class="bm-bar" id="bookmarkBar" hidden>
+          <div class="bm-form">
+            <input type="text" class="bm-input" id="bmNameInput" placeholder="사이트 이름 (예: 네이버)" autocomplete="off" />
+            <input type="url" class="bm-input" id="bmUrlInput" placeholder="주소 (예: naver.com)" autocomplete="off" />
+            <button type="button" class="bm-add-btn" id="bmAddBtn">추가</button>
           </div>
         </div>
         <div class="news-list" id="newsList">
@@ -3997,7 +4045,15 @@ try {
   const savedKm = localStorage.getItem("tesla_kr_rank_mkt");
   if (savedKm === "KOSPI" || savedKm === "KOSDAQ") krRankMarket = savedKm;
 } catch (_) {}
-const feedCache = { aagag: [], breaking: [], kino: [], rank_us: [], rank_kr_KOSPI: [], rank_kr_KOSDAQ: [] };
+const feedCache = { aagag: [], breaking: [], bookmarks: [], kino: [], rank_us: [], rank_kr_KOSPI: [], rank_kr_KOSDAQ: [] };
+const BM_STORAGE_KEY = "tesla_bookmarks_v1";
+let savedBookmarks = [];
+try {
+  const rawBm = JSON.parse(localStorage.getItem(BM_STORAGE_KEY) || "[]");
+  if (Array.isArray(rawBm)) {
+    savedBookmarks = rawBm.filter((x) => x && x.name && x.url).slice(0, 50);
+  }
+} catch (_) {}
 let feedSeen = {};
 try { feedSeen = JSON.parse(localStorage.getItem("tesla_feed_seen_v1") || "{}") || {}; } catch (_) { feedSeen = {}; }
 const feedHasNew = { aagag: false, breaking: false };
@@ -4097,12 +4153,78 @@ function saveFeedSeen() {
   try { localStorage.setItem("tesla_feed_seen_v1", JSON.stringify(feedSeen)); } catch (_) {}
 }
 
+function saveBookmarks() {
+  try { localStorage.setItem(BM_STORAGE_KEY, JSON.stringify(savedBookmarks.slice(0, 50))); } catch (_) {}
+}
+
+function normalizeBmUrl(raw) {
+  let u = String(raw || "").trim();
+  if (!u) return "";
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  try {
+    const parsed = new URL(u);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.href;
+  } catch (_) {
+    return "";
+  }
+}
+
+function bmDisplayHost(u) {
+  try {
+    const p = new URL(u);
+    return (p.host + p.pathname).replace(/\/$/, "");
+  } catch (_) {
+    return u;
+  }
+}
+
+function addBookmarkFromInputs() {
+  const nameEl = document.getElementById("bmNameInput");
+  const urlEl = document.getElementById("bmUrlInput");
+  const rawName = String(nameEl ? nameEl.value : "").trim();
+  const url = normalizeBmUrl(urlEl ? urlEl.value : "");
+  if (!url) {
+    if (urlEl) urlEl.focus();
+    return;
+  }
+  const name = rawName || bmDisplayHost(url);
+  const id = "bm_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+  savedBookmarks.unshift({ id, name, url });
+  if (savedBookmarks.length > 50) savedBookmarks = savedBookmarks.slice(0, 50);
+  saveBookmarks();
+  if (nameEl) nameEl.value = "";
+  if (urlEl) urlEl.value = "";
+  if (nameEl) nameEl.focus();
+  renderIssues();
+}
+
 function syncFeedBtns() {
   document.querySelectorAll("[data-feed]").forEach((b) => {
     b.classList.toggle("active", b.dataset.feed === feedSource);
   });
+  const bmBar = document.getElementById("bookmarkBar");
+  if (bmBar) bmBar.hidden = (feedSource !== "bookmarks");
+  const refBtn = document.getElementById("refreshFeedBtn");
+  if (refBtn) refBtn.hidden = (feedSource === "bookmarks");
   syncBreakingBadge();
 }
+
+(function bindBookmarkBar() {
+  const btn = document.getElementById("bmAddBtn");
+  const nameEl = document.getElementById("bmNameInput");
+  const urlEl = document.getElementById("bmUrlInput");
+  if (btn) btn.addEventListener("click", addBookmarkFromInputs);
+  [nameEl, urlEl].forEach((el) => {
+    if (!el) return;
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addBookmarkFromInputs();
+      }
+    });
+  });
+})();
 
 document.querySelectorAll("[data-feed]").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -4571,6 +4693,43 @@ function renderIssues() {
         });
       }
       box.appendChild(a);
+    });
+    return;
+  }
+  if (feedSource === "bookmarks") {
+    if (!savedBookmarks.length) {
+      box.innerHTML = `<div class="empty">위 입력칸에 자주 가는 사이트 이름과 주소를 넣어 추가해 보세요.</div>`;
+      return;
+    }
+    box.innerHTML = "";
+    savedBookmarks.forEach((bm) => {
+      const row = document.createElement("div");
+      row.className = "bm-row";
+      const a = document.createElement("a");
+      a.className = "bm-link";
+      a.href = bm.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      const nm = document.createElement("div");
+      nm.className = "bm-name";
+      nm.textContent = bm.name;
+      const u = document.createElement("div");
+      u.className = "bm-url";
+      u.textContent = bmDisplayHost(bm.url);
+      a.appendChild(nm);
+      a.appendChild(u);
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "bm-del-btn";
+      del.textContent = "삭제";
+      del.addEventListener("click", () => {
+        savedBookmarks = savedBookmarks.filter((x) => x.id !== bm.id);
+        saveBookmarks();
+        renderIssues();
+      });
+      row.appendChild(a);
+      row.appendChild(del);
+      box.appendChild(row);
     });
     return;
   }
@@ -5173,6 +5332,7 @@ async function checkBreakingNews() {
 async function refreshIssues(force) {
   if ((issuesFetching && !force) || document.hidden) return;
   const src = feedSource;
+  if (src === "bookmarks") return;
   if (src === "kino" && !force && (feedCache.kino || []).length) return;
   const cacheKey = src === "rank_kr" ? ("rank_kr_" + krRankMarket) : src;
   issuesFetching = true;
