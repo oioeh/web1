@@ -7,10 +7,14 @@
 <style>
   html, body { margin: 0; padding: 0; background: #6b7280; }
   .wrap { width: 390px; margin: 0 auto; background: #fff; box-shadow: 0 0 0 1px #111; }
-  iframe { display: block; width: 390px; height: 24000px; border: 0; background: #fff; }
+  iframe { display: block; width: 390px; height: 18000px; border: 0; background: #fff; }
 </style>
 </head>
 <body>
-<div class="wrap"><iframe src="/innotiontech-v3/?mobilecheck=1" title="mobile preview"></iframe></div>
+<div class="wrap"><iframe id="fr" src="/innotiontech-v3/index.html" title="mobile preview"></iframe></div>
+<script>
+  var m = location.search.match(/[?&]p=([a-z]+)/);
+  if (m) document.getElementById('fr').src = '/innotiontech-v3/' + m[1] + '.html';
+</script>
 </body>
 </html>
