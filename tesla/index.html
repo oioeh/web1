@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<meta name="theme-color" content="#0b0f14" />
+<meta name="theme-color" content="#f5f6f8" />
 <title>응태의 하루</title>
 <script src="../theme.js?v=day1" defer></script>
 <link rel="stylesheet" href="https://oioeh.com/nsr.css" />
@@ -14,67 +14,73 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg: #0b0f14;
-    --surface: #141a22;
-    --surface-2: #1c2430;
-    --border: #273242;
-    --text: #f3f6fa;
-    --muted: #8f9bb0;
-    --up: #f04452;
-    --down: #3182f6;
-    --flat: #8f9bb0;
-    --hs-bg: rgba(148, 163, 184, 0.20);
-    --hs-text: #cbd5e1;
-    --hg-bg: rgba(148, 163, 184, 0.12);
-    --hg-text: #aeb9c6;
-    --kid-head-bg: #3f4a5c;
-    --kid-head-text: #f1f5f9;
-    --accent: #14b8a6;
-    --next: #a78bfa;
+    --bg: #0f1115;
+    --surface: #171a20;
+    --surface-2: #20242c;
+    --border: #2a2f3a;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --up: #f87171;
+    --down: #60a5fa;
+    --flat: #9ca3af;
+    --hs-bg: rgba(156, 163, 175, 0.18);
+    --hs-text: #e5e7eb;
+    --hg-bg: rgba(156, 163, 175, 0.12);
+    --hg-text: #d1d5db;
+    --kid-head-bg: #2a2f3a;
+    --kid-head-text: #f3f4f6;
+    --accent: #f3f4f6;
+    --accent-soft: rgba(243, 244, 246, 0.1);
+    --accent-fg: #18181b;
+    --next: #9ca3af;
     --font-sans: "NanumSquareRound", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   }
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg: #f3f5f8;
+    --bg: #f5f6f8;
     --surface: #ffffff;
-    --surface-2: #f1f4f8;
-    --border: #e2e8f0;
-    --text: #111827;
-    --muted: #64748b;
-    --up: #e11d48;
+    --surface-2: #f1f3f5;
+    --border: #e4e7ec;
+    --text: #18181b;
+    --muted: #6b7280;
+    --up: #dc2626;
     --down: #2563eb;
-    --flat: #64748b;
-    --hs-bg: #e8edf3;
-    --hs-text: #3f4a59;
+    --flat: #6b7280;
+    --hs-bg: #e8eaef;
+    --hs-text: #3f444e;
     --hg-bg: #f1f3f5;
-    --hg-text: #5b6675;
-    --kid-head-bg: #334155;
+    --hg-text: #525866;
+    --kid-head-bg: #18181b;
     --kid-head-text: #ffffff;
-    --accent: #0f766e;
-    --next: #7c3aed;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, 0.07);
+    --accent-fg: #ffffff;
+    --next: #52525b;
   }
 
   @media (prefers-color-scheme: light) {
     :root:not([data-theme="dark"]) {
       color-scheme: light;
-      --bg: #f3f5f8;
+      --bg: #f5f6f8;
       --surface: #ffffff;
-      --surface-2: #f1f4f8;
-      --border: #e2e8f0;
-      --text: #111827;
-      --muted: #64748b;
-      --up: #e11d48;
+      --surface-2: #f1f3f5;
+      --border: #e4e7ec;
+      --text: #18181b;
+      --muted: #6b7280;
+      --up: #dc2626;
       --down: #2563eb;
-      --flat: #64748b;
-      --hs-bg: #e8edf3;
-      --hs-text: #3f4a59;
+      --flat: #6b7280;
+      --hs-bg: #e8eaef;
+      --hs-text: #3f444e;
       --hg-bg: #f1f3f5;
-      --hg-text: #5b6675;
-      --kid-head-bg: #334155;
+      --hg-text: #525866;
+      --kid-head-bg: #18181b;
       --kid-head-text: #ffffff;
-      --accent: #0f766e;
-      --next: #7c3aed;
+      --accent: #18181b;
+      --accent-soft: rgba(24, 24, 27, 0.07);
+      --accent-fg: #ffffff;
+      --next: #52525b;
     }
   }
 
@@ -172,16 +178,16 @@
     -webkit-tap-highlight-color: transparent;
     white-space: nowrap;
   }
-  .view-tab[data-view="home"] { box-shadow: inset 0 4px 0 #0d9488; }
+  .view-tab[data-view="home"] { box-shadow: inset 0 4px 0 #18181b; }
   .view-tab[data-view="schedule"] { box-shadow: inset 0 4px 0 #2563eb; }
-  .view-tab[data-view="ranking"] { box-shadow: inset 0 4px 0 #e11d48; }
+  .view-tab[data-view="ranking"] { box-shadow: inset 0 4px 0 #dc2626; }
   .view-tab.active {
     background: var(--surface); color: var(--text);
     border-bottom: 2px solid var(--surface);
   }
-  .view-tab.active[data-view="home"] { box-shadow: inset 0 5px 0 #0d9488; }
+  .view-tab.active[data-view="home"] { box-shadow: inset 0 5px 0 #18181b; }
   .view-tab.active[data-view="schedule"] { box-shadow: inset 0 5px 0 #2563eb; }
-  .view-tab.active[data-view="ranking"] { box-shadow: inset 0 5px 0 #e11d48; }
+  .view-tab.active[data-view="ranking"] { box-shadow: inset 0 5px 0 #dc2626; }
   .view-tab:active { color: var(--text); }
   main.grid[data-view="home"] .schedule-panel,
   main.grid[data-view="home"] .ranking-panel { display: none; }
@@ -374,9 +380,9 @@
     white-space: nowrap;
   }
   .cal-nav-btn.active {
-    background: #0d9488;
-    border-color: #0d9488;
-    color: #ffffff;
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
     font-weight: 600;
   }
   .cal-month-label { font-size: 16px; font-weight: 700; min-width: 100px; text-align: center; white-space: nowrap; }
@@ -412,9 +418,9 @@
     text-align: left;
   }
   .cal-cell.empty-cell { background: transparent; border-color: transparent; cursor: default; }
-  .cal-cell.today { background: rgba(20, 184, 166, 0.08); }
+  .cal-cell.today { background: var(--accent-soft); }
   .cal-cell.today .cal-num { color: var(--accent); font-weight: 700; }
-  .cal-cell.selected { border: 1.5px solid var(--accent); background: rgba(20, 184, 166, 0.14); }
+  .cal-cell.selected { border: 1.5px solid var(--accent); background: var(--accent-soft); }
   .cal-num {
     font-size: 13px;
     font-weight: 600;
@@ -527,7 +533,7 @@
   .today-events-list { display: flex; flex-direction: column; gap: 2px; }
   .today-ev-row { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; line-height: 1.3; color: var(--text); min-width: 0; width: 100%; background: none; border: none; font-family: var(--font-sans); text-align: left; padding: 1px 0; }
   .today-ev-row.editable { cursor: pointer; border-radius: 6px; }
-  .today-ev-row.editable:active { background: rgba(20, 184, 166, 0.14); }
+  .today-ev-row.editable:active { background: var(--accent-soft); }
   .today-ev-dot { flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: #94a3b8; align-self: center; }
   .today-ev-time { flex-shrink: 0; min-width: 42px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .today-ev-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -551,7 +557,7 @@
     background: var(--surface-2);
     border: 1px solid transparent;
   }
-  .sched-row.now { border-color: var(--accent); background: linear-gradient(90deg, rgba(20,184,166,0.16), rgba(20,184,166,0.03)); }
+  .sched-row.now { border-color: var(--accent); background: var(--accent-soft); }
   .sched-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .sched-info { min-width: 0; }
   .sched-name {
@@ -643,7 +649,7 @@
     align-items: center;
     justify-content: center;
     font-size: 12px;
-    color: #fff;
+    color: var(--accent-fg);
     line-height: 1;
   }
   .todo-text { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; word-break: break-word; }
@@ -779,7 +785,7 @@
   }
   .sr-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sr-add {
-    border: none; background: var(--accent); color: #fff;
+    border: none; background: var(--accent); color: var(--accent-fg);
     font-family: var(--font-sans); font-size: 12px; padding: 4px 9px;
     border-radius: 7px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
   }
@@ -797,7 +803,7 @@
     margin-left: 8px;
     flex-shrink: 0;
   }
-  .edit-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .edit-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
 
   /* ---------- community ---------- */
   .news-list { display: flex; flex-direction: column; gap: 1px; }
@@ -878,7 +884,7 @@
   .kino-ott-amazon { background: #0e7a99; }
   .kino-ott-cinefox { background: #b91c1c; }
   .kino-ott-vigloo, .kino-ott-etc { background: #64748b; }
-  .kino-ott-theater { background: #0d9488; }
+  .kino-ott-theater { background: #18181b; }
   .kino-score { font-size: 10.5px; color: var(--muted); margin-left: 2px; white-space: nowrap; }
   .tg-chat {
     display: flex;
@@ -1176,7 +1182,7 @@
     border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
     font-family: inherit;
   }
-  .chart-tab.active { background: var(--accent, #0d9488); border-color: var(--accent, #0d9488); color: #fff; }
+  .chart-tab.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .chart-tab-sep { flex: 1; }
   .chart-ohlcv {
     display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11.5px; color: var(--muted);
@@ -1446,7 +1452,7 @@
     </div>
     <div class="post-modal-foot" style="justify-content:space-between">
       <button type="button" class="post-modal-close" id="calAddCancel">닫기</button>
-      <button type="button" class="todo-add" id="calAddSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
+      <button type="button" class="todo-add" id="calAddSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700">저장</button>
     </div>
   </div>
 </div>
@@ -1496,7 +1502,7 @@
       <button type="button" id="calEditDelete" style="min-height:44px;padding:10px 16px;font-size:14px;border-radius:10px;background:rgba(240,68,82,0.12);border:1px solid rgba(240,68,82,0.45);color:#f04452;font-weight:700;cursor:pointer">삭제</button>
       <div style="display:flex;gap:8px;margin-left:auto">
         <button type="button" class="post-modal-close" id="calEditCancel" style="min-height:44px">닫기</button>
-        <button type="button" class="todo-add" id="calEditSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
+        <button type="button" class="todo-add" id="calEditSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700">저장</button>
       </div>
     </div>
   </div>
@@ -1536,7 +1542,7 @@
     </div>
     <div class="post-modal-foot" style="justify-content:space-between">
       <button type="button" class="post-modal-close" id="kidAttCancel">닫기</button>
-      <button type="button" class="todo-add" id="kidAttSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:#0d9488;border-color:#0d9488;color:#ffffff;font-weight:700">저장</button>
+      <button type="button" class="todo-add" id="kidAttSave" style="min-height:44px;padding:10px 22px;font-size:15px;border-radius:10px;background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700">저장</button>
     </div>
   </div>
 </div>
@@ -2865,7 +2871,7 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
         `<div class="sched-left"><div class="sched-info">` +
           `<div class="sched-name" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
             `<span>${escapeHtml(it.name)}</span>` +
-            `<span class="now-tag" style="background:rgba(20,184,166,0.2);color:var(--accent)">보강</span>` +
+            `<span class="now-tag" style="background:var(--accent-soft);color:var(--accent)">보강</span>` +
             (isNow ? '<span class="now-tag">진행 중</span>' : "") +
             (isNext ? '<span class="now-tag" style="background:rgba(56,189,248,0.18);color:#38bdf8">다음</span>' : "") +
           `</div>` +
@@ -2890,7 +2896,7 @@ function renderKidCol(childName, items, isToday, nowMin, statusMap) {
         `<div class="sched-name" style="font-size:12.5px;display:flex;align-items:center;gap:4px;flex-wrap:wrap">` +
           `<span style="${(status === "결석" || status === "휴강") ? "text-decoration:line-through;" : ""}">${escapeHtml(it.name)}</span>` +
           (status ? `<span class="now-tag" style="${statusStyle}">${escapeHtml(status)}</span>` : "") +
-          (makeupBadge ? `<span class="now-tag" style="background:rgba(20,184,166,0.2);color:var(--accent)">${escapeHtml(makeupBadge)}</span>` : "") +
+          (makeupBadge ? `<span class="now-tag" style="background:var(--accent-soft);color:var(--accent)">${escapeHtml(makeupBadge)}</span>` : "") +
           (!status && isNow ? '<span class="now-tag">진행 중</span>' : "") +
           (!status && isNext ? '<span class="now-tag" style="background:rgba(56,189,248,0.18);color:#38bdf8">다음</span>' : "") +
         `</div>` +
