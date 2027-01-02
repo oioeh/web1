@@ -57,8 +57,12 @@
   }
   button { font-family: inherit; }
   .wrap {
-    width: 100%; max-width: 560px; margin: 0 auto;
+    width: 100%; max-width: 800px; margin: 0 auto;
     padding: 14px max(14px, env(safe-area-inset-left)) calc(74px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-right));
+  }
+  @media (max-width: 480px) {
+    .wrap { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+    .reader-card { padding-left: 14px; padding-right: 14px; }
   }
 
   /* ---------- header ---------- */
@@ -94,9 +98,9 @@
     border: 1px solid rgba(44,123,229,0.18);
     border-radius: 999px; padding: 4px 9px; white-space: nowrap;
   }
-  .kw-row { display: flex; gap: 7px; }
+  .kw-row { display: flex; flex-wrap: wrap; gap: 7px; width: 100%; min-width: 0; }
   .kw-input {
-    flex: 1; min-width: 0;
+    flex: 1 1 140px; min-width: 0;
     border: 1.5px solid var(--border); background: var(--bg); color: var(--text);
     border-radius: 13px; padding: 12px 13px; line-height: 1.4;
     font-size: 16px; font-weight: 700; font-family: inherit;
@@ -110,6 +114,19 @@
     padding: 0 15px; font-size: 15px; font-weight: 800; cursor: pointer;
   }
   .kw-add:active { transform: scale(0.97); }
+  .mic-btn {
+    flex: 1 1 100%; min-width: 0; min-height: 46px;
+    border: 1.5px solid rgba(44,123,229,0.3); border-radius: 13px;
+    background: var(--sky-soft); color: var(--sky);
+    padding: 8px 12px; font-size: 15.5px; font-weight: 800; cursor: pointer; line-height: 1.25;
+    display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .mic-btn:active { transform: scale(0.98); }
+  .mic-btn:disabled { opacity: 0.7; cursor: wait; }
+  .mic-btn.recording { background: var(--pink-soft); color: var(--pink); border-color: rgba(217,79,122,0.45); animation: recPulse 1.1s ease-in-out infinite; }
+  .mic-btn.listening { background: var(--card-2); color: var(--muted); border-color: var(--border); }
+  @keyframes recPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(0.975); opacity: 0.85; } }
   .kw-help { margin-top: 7px; font-size: 11.5px; color: var(--muted); font-weight: 400; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 
   .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; width: 100%; min-width: 0; }
@@ -156,6 +173,19 @@
   @media (max-width: 359px) {
     .moods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
+
+  .lengths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
+  .length {
+    min-width: 0; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted);
+    border-radius: 12px; padding: 8px 4px; cursor: pointer; line-height: 1.2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .length span { font-size: 14px; font-weight: 800; }
+  .length small { font-size: 10.5px; font-weight: 700; opacity: 0.85; }
+  .length.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .length.on small { color: var(--accent); }
+  .length:active { transform: scale(0.97); }
 
   .make-btn {
     margin-top: 14px; width: 100%; min-height: 54px;
@@ -217,6 +247,8 @@
   .tool-btn:disabled { opacity: 0.35; cursor: default; }
   .tool-btn.primary { flex: 1; background: var(--accent); color: #fff; border-color: var(--accent); }
   .tool-btn.primary.speaking { background: var(--pink); border-color: var(--pink); }
+  .tts-note { margin-top: 6px; font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+  .tts-note:empty { display: none; }
 
   .story-text { margin-top: 12px; }
   .story-text p {
@@ -246,6 +278,153 @@
     border-radius: 12px; min-height: 44px; padding: 9px; font-size: 13.5px; font-weight: 800; cursor: pointer;
   }
   .foot-btn.danger { color: var(--pink); background: var(--pink-soft); border-color: rgba(217,79,122,0.2); }
+
+  /* ---------- 별 도장 달력 · 기프트 ---------- */
+  .cal-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 14px 14px 12px;
+    box-shadow: 0 3px 14px rgba(42,36,29,0.06);
+    margin-bottom: 12px; scroll-margin-top: 10px;
+  }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 8px; margin-bottom: 10px; }
+  .cal-title { flex: 1 1 auto; min-width: 0; font-size: 16.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
+  .cal-nav { display: flex; align-items: center; gap: 4px; flex: none; }
+  .cal-nav button {
+    width: 36px; height: 36px; border: 1.5px solid var(--border); background: var(--bg); color: var(--text);
+    border-radius: 10px; font-size: 17px; font-weight: 800; cursor: pointer; line-height: 1; padding: 0;
+  }
+  .cal-nav button:active { transform: scale(0.95); }
+  .cal-month { min-width: 86px; text-align: center; font-size: 15px; font-weight: 800; white-space: nowrap; }
+  .cal-count {
+    flex: none; background: var(--gold-soft); color: var(--gold);
+    border: 1px solid rgba(201,134,0,0.22); border-radius: 999px; padding: 5px 10px;
+    font-size: 12px; font-weight: 800; white-space: nowrap;
+  }
+  .today-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .today-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; font-weight: 800; color: var(--text); }
+  .today-row b { color: var(--accent); font-size: 14px; }
+  .today-bar { height: 10px; border-radius: 999px; background: var(--card-2); overflow: hidden; margin: 7px 0 6px; }
+  .today-bar span { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #ffcf5c, var(--gold)); transition: width 0.3s ease; }
+  .today-note { font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
+  .today-note.done { color: var(--gold); }
+  .gift-box {
+    background: var(--gold-soft); border: 1px solid rgba(201,134,0,0.25); border-radius: 16px;
+    padding: 11px 12px 12px; margin-bottom: 10px;
+  }
+  .gift-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; font-size: 13.5px; font-weight: 800; color: var(--text); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+  .gift-head b { color: var(--gold); font-size: 15px; white-space: nowrap; }
+  .gift-slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 9px; }
+  .gift-slot {
+    min-width: 0; min-height: 46px; border-radius: 12px; border: 1.5px dashed rgba(201,134,0,0.4);
+    background: rgba(255,255,255,0.55); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    line-height: 1;
+  }
+  .gift-slot .gift-num { font-size: 10px; font-weight: 800; color: var(--gold); opacity: 0.75; }
+  .gift-slot .gift-star { font-size: 19px; line-height: 1.05; }
+  .gift-slot.on { border-style: solid; border-color: var(--gold); background: #fff7dc; }
+  .gift-slot.on .gift-star { filter: drop-shadow(0 1px 1px rgba(201,134,0,0.35)); }
+  .gift-done { margin-top: 10px; }
+  .gift-done[hidden] { display: none; }
+  .gift-done-msg { font-size: 13.5px; font-weight: 800; color: var(--accent); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+  .gift-claim {
+    margin-top: 7px; width: 100%; min-height: 44px; border: 1.5px solid rgba(201,134,0,0.4); border-radius: 12px;
+    background: var(--card); color: var(--gold); font-size: 13.5px; font-weight: 800; cursor: pointer; padding: 8px 10px;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .gift-claim.armed { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .cert-btn {
+    margin-top: 8px; width: 100%; min-height: 44px; border: 1.5px solid var(--border); border-radius: 12px;
+    background: var(--card); color: var(--muted); font-size: 13.5px; font-weight: 800; cursor: pointer; padding: 8px 10px;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .cert-btn.ready { background: var(--gold); border-color: var(--gold); color: #fff; box-shadow: 0 4px 12px rgba(201,134,0,0.3); }
+  .cert-btn:active { transform: scale(0.98); }
+
+  /* ---------- 상장 (인쇄용) ---------- */
+  .cert-overlay {
+    position: fixed; inset: 0; z-index: 1200; background: rgba(42,36,29,0.6);
+    padding: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .cert-overlay[hidden] { display: none; }
+  .cert-modal { width: 100%; max-width: 720px; margin: 0 auto; }
+  .cert-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
+  .cert-name-lbl { display: inline-flex; align-items: center; gap: 5px; margin-right: auto; font-size: 12.5px; font-weight: 800; color: #fff; }
+  .cert-name-input {
+    width: 110px; min-width: 0; border: 0; border-radius: 9px; padding: 7px 8px; font: inherit; font-size: 16px; font-weight: 800;
+    color: var(--text); background: #fff; outline: none;
+  }
+  .cert-print, .cert-close {
+    border: 0; border-radius: 10px; min-height: 40px; padding: 8px 13px; font-size: 14px; font-weight: 800; cursor: pointer;
+    word-break: keep-all;
+  }
+  .cert-print { background: var(--accent); color: #fff; }
+  .cert-close { background: #fff; color: var(--text); }
+  .cert-sheet {
+    width: 100%; background: #fffdf6; border-radius: 14px; padding: 10px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.28); color: #2a241d;
+  }
+  .cert-inner {
+    position: relative; background: #fffdf6; border: 4px double #c98600; border-radius: 8px;
+    padding: 26px 16px 24px; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .cert-stars { font-size: 16px; letter-spacing: 4px; margin-bottom: 8px; }
+  .cert-kind { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 2px; color: #c98600; border: 1.5px solid rgba(201,134,0,0.5); border-radius: 999px; padding: 4px 14px; background: #fff5d6; }
+  .cert-title { margin: 14px 0 4px; font-size: 40px; font-weight: 800; letter-spacing: 14px; text-indent: 14px; color: #2a241d; line-height: 1.2; }
+  .cert-recipient { margin-top: 16px; font-size: 22px; font-weight: 800; color: #2a241d; }
+  .cert-recipient span { border-bottom: 2px solid #c98600; padding: 0 6px 2px; }
+  .cert-body { margin: 18px 4px 0; font-size: 15.5px; font-weight: 500; line-height: 1.95; color: #3a3226; }
+  .cert-stat { margin-top: 14px; font-size: 13px; font-weight: 800; color: #9a6a00; }
+  .cert-date { margin-top: 20px; font-size: 15px; font-weight: 700; color: #3a3226; }
+  .cert-sign { margin-top: 10px; font-size: 19px; font-weight: 800; letter-spacing: 4px; color: #2a241d; }
+  .cert-stamp { position: absolute; right: 10px; bottom: 8px; font-size: 30px; transform: rotate(-12deg); opacity: 0.9; }
+  @media (max-width: 420px) {
+    .cert-sheet { padding: 7px; }
+    .cert-inner { padding: 20px 10px 18px; }
+    .cert-title { font-size: 34px; letter-spacing: 10px; text-indent: 10px; }
+    .cert-recipient { font-size: 20px; }
+    .cert-body { font-size: 14.5px; line-height: 1.85; }
+  }
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    html, body { background: #fff !important; }
+    body > .wrap, #oioehThemeBtn { display: none !important; }
+    .cert-overlay {
+      position: static !important; display: block !important; background: #fff !important;
+      padding: 0 !important; overflow: visible !important; height: auto !important;
+    }
+    .cert-modal { max-width: none !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+    .cert-tools { display: none !important; }
+    .cert-sheet {
+      width: 100% !important; max-width: none !important; height: 250mm !important; margin: 0 !important; padding: 0 !important;
+      border-radius: 0 !important; box-shadow: none !important; page-break-inside: avoid;
+    }
+    .cert-inner { height: 100% !important; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20mm 14mm; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; min-width: 0; }
+  .cal-dow { text-align: center; font-size: 11.5px; font-weight: 800; color: var(--muted); padding: 2px 0 3px; }
+  .cal-dow.sun { color: var(--pink); }
+  .cal-dow.sat { color: var(--sky); }
+  .cal-cell {
+    min-width: 0; height: 54px; border: 1.5px solid transparent; border-radius: 10px; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 1px; line-height: 1;
+    overflow: hidden;
+  }
+  .cal-cell.empty { background: transparent; }
+  .cal-day { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .cal-cell.sun .cal-day { color: var(--pink); }
+  .cal-cell.sat .cal-day { color: var(--sky); }
+  .cal-mark { font-size: 10px; font-weight: 800; white-space: nowrap; }
+  .cal-mark.read { color: var(--sky); }
+  .cal-mark.star { font-size: 12.5px; line-height: 1; }
+  .cal-cell.today { border-color: var(--accent); background: var(--accent-soft); }
+  .cal-cell.today .cal-day { color: var(--accent); }
+  .cal-cell.has-star { border-color: rgba(201,134,0,0.55); background: #fff7dc; }
+  .cal-cell.today.has-star { border-color: var(--accent); }
 
   /* ---------- bookshelf ---------- */
   .shelf-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 8px; }
@@ -285,7 +464,7 @@
       <h1>현균이의 하루</h1>
       <div class="sub">키워드로 만드는 7살 맞춤 이야기</div>
     </div>
-    <div class="stamp-pill" id="stampPill">⭐ 별 도장 <b id="stampCount">0</b>개</div>
+    <div class="stamp-pill" id="stampPill" role="button" tabindex="0" title="별 도장 달력 보기">⭐ 별 도장 <b id="stampCount">0</b>/10개</div>
   </header>
 
   <section class="gen-card" id="genCard">
@@ -298,6 +477,7 @@
       <input type="text" class="kw-input" id="kwInput" maxlength="20" autocomplete="off" autocapitalize="off" enterkeyhint="done"
              placeholder="예: 공룡, 소방차" aria-label="키워드 입력">
       <button type="button" class="kw-add" id="kwAdd">추가</button>
+      <button type="button" class="mic-btn" id="micBtn" aria-pressed="false"><span id="micBtnInner">🎤 말로 넣기</span></button>
     </div>
     <div class="kw-help">키워드를 2개 이상 넣어 보세요! 쉼표(,)나 Enter로 나눠 넣을 수 있어요 · 키워드는 20자까지, 최대 6개</div>
     <div class="pills" id="kwPills" aria-live="polite"></div>
@@ -307,6 +487,9 @@
 
     <div class="label">어떤 분위기로 만들까?</div>
     <div class="moods" id="moodPills" role="radiogroup" aria-label="이야기 분위기"></div>
+
+    <div class="label">이야기 길이는? <span>누르면 길이가 바뀌어요</span></div>
+    <div class="lengths" id="lengthPills" role="radiogroup" aria-label="이야기 길이"></div>
 
     <button type="button" class="make-btn" id="makeBtn"><span id="makeBtnInner">이야기 만들기</span></button>
     <div class="gen-msg" id="genMsg" role="status" aria-live="polite"></div>
@@ -327,6 +510,7 @@
       <button type="button" class="tool-btn" id="fontUp" aria-label="글자 크게">가+</button>
       <button type="button" class="tool-btn primary" id="speakBtn">🔊 읽어주기</button>
     </div>
+    <div class="tts-note" id="ttsNote" role="status" aria-live="polite"></div>
 
     <div class="story-text" id="rdBody"></div>
 
@@ -335,13 +519,66 @@
       <div class="think-q" id="rdQuestion"></div>
     </div>
 
-    <button type="button" class="stamp-btn" id="stampBtn">⭐ 다 읽었어요! 별 도장</button>
+    <button type="button" class="stamp-btn" id="stampBtn">📖 다 읽었어요! (오늘 0/5)</button>
 
     <div class="reader-foot">
       <button type="button" class="foot-btn danger" id="delBtn">이 이야기 지우기</button>
       <button type="button" class="foot-btn" id="newBtn">새 이야기 만들기</button>
     </div>
   </section>
+
+  <section class="cal-card" id="starCal" aria-label="별 도장 달력">
+    <div class="cal-head">
+      <div class="cal-title">⭐ 별 도장 달력</div>
+      <div class="cal-nav">
+        <button type="button" id="calPrev" aria-label="이전 달">‹</button>
+        <span class="cal-month" id="calMonth">2027년 1월</span>
+        <button type="button" id="calNext" aria-label="다음 달">›</button>
+      </div>
+      <span class="cal-count" id="calCount">이번 달 ⭐ 0개</span>
+    </div>
+
+    <div class="today-box">
+      <div class="today-row"><span>오늘 읽은 이야기</span><b id="todayReadTxt">0 / 5개</b></div>
+      <div class="today-bar"><span id="todayBarFill"></span></div>
+      <div class="today-note" id="todayNote">조금만 더 읽으면 오늘의 ⭐ 별 도장!</div>
+    </div>
+
+    <div class="gift-box">
+      <div class="gift-head"><span>별 도장 10개 모으면 🎁 엄마·아빠 선물!</span> <b id="giftCount">0/10</b></div>
+      <div class="gift-slots" id="giftSlots"></div>
+      <button type="button" class="cert-btn" id="certBtn">🏆 상장 미리보기 · 출력</button>
+      <div class="gift-done" id="giftDone" hidden>
+        <div class="gift-done-msg">🎉 와! 별 도장 10개 달성! 엄마·아빠한테 선물 받아요!</div>
+        <button type="button" class="gift-claim" id="giftClaimBtn">선물 받았어요 · 새로 모으기</button>
+      </div>
+    </div>
+
+    <div class="cal-grid" id="calGrid"></div>
+  </section>
+
+  <div class="cert-overlay" id="certOverlay" hidden>
+    <div class="cert-modal" role="dialog" aria-modal="true" aria-label="독서 왕 상장">
+      <div class="cert-tools">
+        <label class="cert-name-lbl">이름 <input type="text" id="certName" class="cert-name-input" value="김현균" maxlength="12" autocomplete="off" aria-label="상장에 넣을 이름"></label>
+        <button type="button" class="cert-print" id="certPrintBtn">🖨 인쇄하기</button>
+        <button type="button" class="cert-close" id="certCloseBtn">닫기</button>
+      </div>
+      <div class="cert-sheet" id="certSheet">
+        <div class="cert-inner">
+          <div class="cert-stars" aria-hidden="true">⭐ ✨ ⭐ ✨ ⭐</div>
+          <div class="cert-kind">독서 왕</div>
+          <div class="cert-title">상 장</div>
+          <div class="cert-recipient"><span id="certRecipient">김현균</span> 어린이</div>
+          <p class="cert-body">위 어린이는 하루에 이야기 5개씩 꾸준히 읽어 별 도장 10개를 모았기에 엄마·아빠의 기쁜 마음을 담아 이 상장을 수여합니다.</p>
+          <div class="cert-stat" id="certStat">⭐ 별 도장 0개 · 📖 총 읽은 이야기 0개</div>
+          <div class="cert-date" id="certDate">2027년 1월 2일</div>
+          <div class="cert-sign">엄마 · 아빠</div>
+          <div class="cert-stamp" aria-hidden="true">⭐</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <section class="shelf">
     <div class="shelf-head">
@@ -359,10 +596,25 @@
   "use strict";
 
   const API = "https://auth.oioeh.com/hg/story";
+  const TTS_API = "https://auth.oioeh.com/hg/tts";
+  const STT_API = "https://auth.oioeh.com/hg/stt";
   const BOOKS_KEY = "hg_books_v1";
-  const STARS_KEY = "hg_stars_v1";
+  const STARS_KEY = "hg_stars_v1";          // 예전 버전(이야기마다 별 1개) — 처음 한 번만 옮겨 담는다
+  const READ_KEY = "hg_read_log_v1";       // { "YYYY-MM-DD": 그날 읽은 이야기 수 }
+  const STARDAYS_KEY = "hg_star_days_v1"; // { "YYYY-MM-DD": 1 } — 하루 5개 이상 읽으면 별 도장 1개 (하루 최대 1개)
+  const GIFT_KEY = "hg_gift_claimed_v1";   // 선물로 받은 별 도장 수(다음 10개를 새로 모음)
   const SIZE_KEY = "hg_story_size_v2";
+  const DAY_GOAL = 5;
+  const STAR_GOAL = 10;
   const MOODS = ["재밌는", "모험", "따뜻한", "웃긴"];
+  const LENGTHS = [
+    { id: "short", label: "짧게", sub: "A4 ¼" },
+    { id: "medium", label: "보통", sub: "A4 반" },
+    { id: "long", label: "길게", sub: "A4 1장" }
+  ];
+  const TTS_MAX_CHARS = 2400;
+  const MIC_MAX_MS = 8000;
+  const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQQAAAAAAQAAAAAA";
   const MOOD_EMOJI = { "재밌는": "😆", "모험": "🗺️", "따뜻한": "🌷", "웃긴": "😂" };
   const QUICK = ["공룡", "우주", "소방차", "고양이", "로봇", "바다", "축구", "아이스크림"];
   const MAX_KW = 6;
@@ -398,16 +650,57 @@
   const shelfEmpty = $("shelfEmpty");
   const shelfCount = $("shelfCount");
   const stampCountEl = $("stampCount");
+  const lengthPills = $("lengthPills");
+  const micBtn = $("micBtn");
+  const micBtnInner = $("micBtnInner");
+  const stampPillEl = $("stampPill");
+  const ttsNoteEl = $("ttsNote");
+  const calGrid = $("calGrid");
+  const calMonthEl = $("calMonth");
+  const calCountEl = $("calCount");
+  const calPrevBtn = $("calPrev");
+  const calNextBtn = $("calNext");
+  const todayReadTxt = $("todayReadTxt");
+  const todayBarFill = $("todayBarFill");
+  const todayNote = $("todayNote");
+  const giftCountEl = $("giftCount");
+  const giftSlotsEl = $("giftSlots");
+  const giftDoneEl = $("giftDone");
+  const giftClaimBtn = $("giftClaimBtn");
+  const certBtn = $("certBtn");
+  const certOverlay = $("certOverlay");
+  const certNameInput = $("certName");
+  const certRecipient = $("certRecipient");
+  const certStat = $("certStat");
+  const certDate = $("certDate");
+  const certPrintBtn = $("certPrintBtn");
+  const certCloseBtn = $("certCloseBtn");
 
   let selected = [];
   let mood = MOODS[0];
+  let storyLength = "medium";
   let books = [];
-  let stars = 0;
+  let readLog = {};
+  let starDays = {};
+  let giftClaimed = 0;
+  let calView = { y: 0, m: 0 };
+  let giftArmTimer = null;
   let fontSize = SIZE_DEFAULT;
   let currentId = null;
   let busy = false;
   let speaking = false;
   let deleteArmTimer = null;
+  let ttsAudio = null;
+  let ttsCache = {};
+  let ttsLoading = false;
+  let ttsPlaying = false;
+  let ttsAbort = null;
+  let ttsSeq = 0;
+  let micRec = null;
+  let micStream = null;
+  let micChunks = [];
+  let micTimer = null;
+  let micMode = "idle";
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -429,7 +722,7 @@
     return arr.filter((b) => b && typeof b === "object" && Array.isArray(b.paragraphs) && b.title).slice(0, MAX_BOOKS);
   }
   function saveBooks() { writeStore(BOOKS_KEY, books); }
-  function saveStars() { writeStore(STARS_KEY, stars); }
+  function saveStars() { /* 새 규칙은 hg_star_days_v1 를 쓴다 */ }
 
   function showMsg(text, kind) {
     genMsg.textContent = text || "";
@@ -500,6 +793,15 @@
     });
   }
 
+  function renderLengthPills() {
+    lengthPills.innerHTML = LENGTHS.map((x) =>
+      `<button type="button" class="length${x.id === storyLength ? " on" : ""}" role="radio" aria-checked="${x.id === storyLength ? "true" : "false"}" data-length="${esc(x.id)}"><span>${esc(x.label)}</span><small>${esc(x.sub)}</small></button>`
+    ).join("");
+    lengthPills.querySelectorAll("[data-length]").forEach((btn) => {
+      btn.addEventListener("click", () => { storyLength = btn.dataset.length; renderLengthPills(); });
+    });
+  }
+
   /* ---------------- loading / generating ---------------- */
   function setLoading(loading) {
     makeBtn.disabled = loading;
@@ -535,7 +837,7 @@
       res = await fetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keywords: selected.slice(0, MAX_KW), mood: mood })
+        body: JSON.stringify({ keywords: selected.slice(0, MAX_KW), mood: mood, length: storyLength })
       });
       try { data = await res.json(); } catch (_) { data = null; }
     } catch (_) {
@@ -560,6 +862,8 @@
       question: String(data.question || ""),
       charCount: Number(data.charCount) || data.paragraphs.join("\n").length,
       createdAt: data.createdAt || new Date().toISOString(),
+      length: String(data.length || storyLength),
+      read: false,
       stamped: false
     };
     books.unshift(story);
@@ -586,35 +890,257 @@
     applyFontSize();
   }
 
+  /* ---------------- 읽어주기 (Gemini TTS · 안 되면 브라우저 목소리) ---------------- */
+  function kstTodayStr(d) {
+    const dt = d ? (d instanceof Date ? d : new Date(d)) : new Date();
+    try {
+      const p = {};
+      new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(dt).forEach((x) => { p[x.type] = x.value; });
+      if (p.year && p.month && p.day) return `${p.year}-${p.month}-${p.day}`;
+    } catch (_) {}
+    const t = new Date(dt.getTime() + 9 * 3600 * 1000);
+    const p2 = (n) => String(n).padStart(2, "0");
+    return `${t.getUTCFullYear()}-${p2(t.getUTCMonth() + 1)}-${p2(t.getUTCDate())}`;
+  }
+
+  function ttsSetNote(text) { if (ttsNoteEl) ttsNoteEl.textContent = text || ""; }
+  function ttsSetBtn(mode) {
+    if (mode === "loading") { speakBtn.textContent = "⏳ 준비 중…"; speakBtn.classList.remove("speaking"); }
+    else if (mode === "playing") { speakBtn.textContent = "⏹ 멈추기"; speakBtn.classList.add("speaking"); }
+    else { speakBtn.textContent = "🔊 읽어주기"; speakBtn.classList.remove("speaking"); }
+  }
+  function ttsEnsureAudio() {
+    if (!ttsAudio) {
+      ttsAudio = new Audio();
+      ttsAudio.preload = "auto";
+      ttsAudio.addEventListener("ended", () => { ttsPlaying = false; ttsSetBtn("idle"); try { ttsAudio.currentTime = 0; } catch (_) {} });
+    }
+    return ttsAudio;
+  }
+  function buildTtsText(s) {
+    let t = "";
+    if (s.title) t += s.title + ".\n\n";
+    t += (s.paragraphs || []).join("\n\n");
+    if (s.question) t += "\n\n" + s.question;
+    return t.trim().slice(0, TTS_MAX_CHARS);
+  }
+
   function stopSpeak() {
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
     speaking = false;
-    speakBtn.textContent = "🔊 읽어주기";
-    speakBtn.classList.remove("speaking");
+    ttsSeq++;
+    ttsAbort = null;
+    ttsLoading = false;
+    if (ttsAudio) { try { ttsAudio.pause(); ttsAudio.currentTime = 0; } catch (_) {} }
+    ttsPlaying = false;
+    ttsSetBtn("idle");
+    ttsSetNote("");
   }
 
-  function toggleSpeak() {
-    if (!currentStory()) return;
-    if (!("speechSynthesis" in window)) {
-      showMsg("이 브라우저에서는 읽어주기를 쓸 수 없어요.", "warn");
-      return;
+  function playTts(url) {
+    const audio = ttsEnsureAudio();
+    audio.src = url;
+    try { audio.currentTime = 0; } catch (_) {}
+    ttsPlaying = true;
+    ttsSetBtn("playing");
+    let p = null;
+    try { p = audio.play(); } catch (_) { p = null; }
+    if (p && p.catch) {
+      p.catch(() => {
+        if (!ttsPlaying) return;
+        ttsPlaying = false;
+        fallbackSpeak(currentStory(), "소리를 재생하지 못해 기기의 목소리로 읽어 줄게요.");
+      });
     }
+  }
+
+  function fallbackSpeak(s, note) {
+    if (ttsAudio) { try { ttsAudio.pause(); } catch (_) {} }
+    ttsSetBtn("idle");
+    ttsSetNote(note || "");
+    if (!s) return;
+    if (!("speechSynthesis" in window)) { ttsSetNote(note || "이 브라우저에서는 읽어주기를 쓸 수 없어요."); return; }
     try {
-      if (speaking || window.speechSynthesis.speaking) { stopSpeak(); return; }
-      const s = currentStory();
+      window.speechSynthesis.cancel();
       let full = s.title + ". " + s.paragraphs.join(" ");
       if (s.question) full += " 다 읽었어요. 생각해 볼 질문이에요. " + s.question;
       const u = new SpeechSynthesisUtterance(full);
       u.lang = "ko-KR";
       u.rate = 0.92;
-      u.onend = () => { speaking = false; speakBtn.textContent = "🔊 읽어주기"; speakBtn.classList.remove("speaking"); };
-      u.onerror = () => { speaking = false; speakBtn.textContent = "🔊 읽어주기"; speakBtn.classList.remove("speaking"); };
+      u.onend = () => { speaking = false; ttsSetBtn("idle"); };
+      u.onerror = () => { speaking = false; ttsSetBtn("idle"); };
       speaking = true;
       speakBtn.textContent = "⏹ 멈추기";
       speakBtn.classList.add("speaking");
       window.speechSynthesis.speak(u);
     } catch (_) {
-      stopSpeak();
+      speaking = false;
+      ttsSetBtn("idle");
+    }
+  }
+
+  async function toggleSpeak() {
+    const s = currentStory();
+    if (!s) return;
+    if (ttsLoading || ttsPlaying || speaking) { stopSpeak(); return; }
+    const text = buildTtsText(s);
+    if (!text) return;
+
+    /* iOS Safari: 탭(사용자 동작) 안에서 먼저 재생을 걸어 두어야 await 뒤에도 소리가 나온다 */
+    const audio = ttsEnsureAudio();
+    try {
+      audio.src = SILENT_WAV;
+      const p0 = audio.play();
+      if (p0 && p0.catch) p0.catch(function () {});
+    } catch (_) {}
+
+    const cached = ttsCache[s.id];
+    if (cached && cached.url) { playTts(cached.url); return; }
+
+    ttsLoading = true;
+    ttsSeq++;
+    const seq = ttsSeq;
+    let ctl = null;
+    try { ctl = new AbortController(); ttsAbort = ctl; } catch (_) { ctl = null; }
+    ttsSetBtn("loading");
+    ttsSetNote("");
+    let res;
+    try {
+      res = await fetch(TTS_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }), signal: ctl ? ctl.signal : undefined });
+    } catch (_) {
+      if (seq !== ttsSeq) return;
+      ttsLoading = false; ttsAbort = null;
+      fallbackSpeak(s, "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
+      return;
+    }
+    if (seq !== ttsSeq) return;
+    ttsAbort = null;
+    if (!res.ok) {
+      ttsLoading = false;
+      let emsg = "";
+      try { const j = await res.json(); emsg = j && j.error ? j.error : ""; } catch (_) { emsg = ""; }
+      fallbackSpeak(s, (res.status === 429 || emsg === "rate-limited") ? "AI 목소리가 잠시 바빠서 기기의 목소리로 읽어 줄게요." : "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
+      return;
+    }
+    let blob = null;
+    try { blob = await res.blob(); } catch (_) { blob = null; }
+    if (seq !== ttsSeq) return;
+    if (!blob || blob.size < 1000) {
+      ttsLoading = false;
+      fallbackSpeak(s, "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
+      return;
+    }
+    let url = "";
+    try { url = URL.createObjectURL(blob); } catch (_) { url = ""; }
+    ttsLoading = false;
+    if (!url) { fallbackSpeak(s, "AI 목소리를 재생하지 못해 기기의 목소리로 읽어 줄게요."); return; }
+    ttsCache[s.id] = { url: url };
+    playTts(url);
+  }
+
+  /* ---------------- 말로 넣기 (녹음 → /hg/stt → 키워드) ---------------- */
+  function micSetMode(mode) {
+    micMode = mode;
+    micBtn.disabled = false;
+    micBtn.classList.remove("recording", "listening");
+    micBtn.setAttribute("aria-pressed", mode === "recording" ? "true" : "false");
+    if (mode === "recording") { micBtn.classList.add("recording"); micBtnInner.textContent = "⏹ 다 말했어요"; }
+    else if (mode === "listening") { micBtn.classList.add("listening"); micBtnInner.textContent = "👂 듣고 있어요…"; micBtn.disabled = true; }
+    else { micBtnInner.textContent = "🎤 말로 넣기"; }
+  }
+  function micStopTracks() {
+    try { if (micStream) micStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+    micStream = null;
+  }
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => { const s = String(fr.result || ""); const i = s.indexOf(","); resolve(i >= 0 ? s.slice(i + 1) : s); };
+      fr.onerror = () => reject(fr.error || new Error("read-failed"));
+      fr.readAsDataURL(blob);
+    });
+  }
+  function stopMicRecording() {
+    if (micTimer) { clearTimeout(micTimer); micTimer = null; }
+    if (micMode !== "recording") return;
+    try {
+      if (micRec && micRec.state !== "inactive") micRec.stop();
+      else { micStopTracks(); onMicStopped(); }
+    } catch (_) { micStopTracks(); onMicStopped(); }
+  }
+  async function onMicStopped() {
+    const chunks = micChunks;
+    micChunks = [];
+    const recMime = (micRec && micRec.mimeType) ? micRec.mimeType : "";
+    micRec = null;
+    const blob = new Blob(chunks, { type: recMime || "audio/mp4" });
+    if (!blob.size || blob.size < 400) { micSetMode("idle"); showMsg("소리가 잘 안 들렸어요. 다시 한 번 말해 볼까요?", "warn"); return; }
+    if (blob.size > 1200000) { micSetMode("idle"); showMsg("녹음이 너무 길어요. 짧게 다시 말해 볼까요?", "warn"); return; }
+    micSetMode("listening");
+    let res = null, data = null;
+    try {
+      const b64 = await blobToBase64(blob);
+      res = await fetch(STT_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ audioBase64: b64, mimeType: recMime || blob.type || "audio/mp4" }) });
+      try { data = await res.json(); } catch (_) { data = null; }
+    } catch (_) {
+      micSetMode("idle");
+      showMsg("인터넷이 잠깐 끊겼나 봐요. 다시 한 번 말해 볼까요?", "err");
+      return;
+    }
+    micSetMode("idle");
+    if (!res.ok || !data || !data.ok) {
+      const err = data && data.error;
+      if (res.status === 429 || err === "rate-limited") showMsg("말로 넣기를 너무 많이 했어요. 잠깐 쉬었다가 다시 해요!", "warn");
+      else if (res.status === 413 || err === "audio-too-large") showMsg("녹음이 너무 길어요. 짧게 다시 말해 볼까요?", "warn");
+      else showMsg("말을 알아듣지 못했어요. 잠시 후 다시 한 번 말해 볼까요?", "err");
+      return;
+    }
+    const kws = Array.isArray(data.keywords) ? data.keywords.filter((k) => typeof k === "string" && k.trim()) : [];
+    if (!kws.length) { showMsg("무슨 말인지 잘 못 들었어요. 다시 한 번 말해 볼까요?", "warn"); return; }
+    const added = [];
+    kws.forEach((k) => {
+      const before = selected.length;
+      if (addKeyword(k) && selected.length > before) added.push(selected[selected.length - 1]);
+    });
+    renderKeywordPills();
+    renderQuickChips();
+    if (added.length) showMsg(`🎤 들었어요: ${added.join(", ")}${selected.length >= MAX_KW ? ` (키워드는 최대 ${MAX_KW}개)` : ""}`, "ok");
+    else if (selected.length >= MAX_KW) showMsg(`키워드는 ${MAX_KW}개까지 넣을 수 있어요.`, "warn");
+    else showMsg("이미 들어 있는 키워드예요!", "");
+  }
+  async function toggleMic() {
+    if (micMode === "listening") return;
+    if (micMode === "recording") { stopMicRecording(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+      showMsg("마이크를 쓸 수 없어요. Safari에서 열어 보거나 마이크 권한을 허용해 주세요!", "warn");
+      return;
+    }
+    showMsg("", "");
+    let stream = null;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (e) {
+      const nm = e && e.name ? e.name : "";
+      showMsg((nm === "NotAllowedError" || nm === "SecurityError") ? "마이크 권한을 허용해 주셔야 말로 넣을 수 있어요!" : "마이크를 쓸 수 없어요. Safari에서 열어 보거나 마이크 권한을 허용해 주세요!", "warn");
+      return;
+    }
+    try {
+      let mime = "";
+      const cands = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+      for (const c of cands) { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) { mime = c; break; } }
+      micStream = stream;
+      micChunks = [];
+      micRec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      micRec.addEventListener("dataavailable", (ev) => { if (ev.data && ev.data.size) micChunks.push(ev.data); });
+      micRec.addEventListener("stop", () => { micStopTracks(); onMicStopped(); });
+      micRec.addEventListener("error", () => { micStopTracks(); micSetMode("idle"); showMsg("녹음을 하지 못했어요. 다시 한 번 눌러 주세요.", "warn"); });
+      micRec.start();
+      micSetMode("recording");
+      if (micTimer) clearTimeout(micTimer);
+      micTimer = setTimeout(() => { if (micMode === "recording") stopMicRecording(); }, MIC_MAX_MS);
+    } catch (_) {
+      micStopTracks();
+      micSetMode("idle");
+      showMsg("마이크를 쓸 수 없어요. Safari에서 열어 보거나 마이크 권한을 허용해 주세요!", "warn");
     }
   }
 
@@ -623,21 +1149,231 @@
     return books.find((b) => b.id === currentId) || null;
   }
 
-  function updateStampButton() {
+  /* ---------------- 읽기 기록 · 별 도장 · 선물 · 달력 ---------------- */
+  function totalReads() {
+    let n = 0;
+    Object.keys(readLog).forEach((k) => { n += Math.max(0, Math.floor(Number(readLog[k]) || 0)); });
+    return n;
+  }
+  function starTotal() {
+    let n = 0;
+    Object.keys(starDays).forEach((k) => {
+      if (k === "_legacy") n += Math.max(0, Math.floor(Number(starDays[k]) || 0));
+      else if (starDays[k]) n += 1;
+    });
+    return n;
+  }
+  function roundStars() { return Math.max(0, starTotal() - giftClaimed); }
+
+  function cleanCountMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach((k) => {
+      const n = Math.floor(Number(raw[k]));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && n > 0) out[k] = n;
+    });
+    return out;
+  }
+  function cleanStarMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach((k) => {
+      if (k === "_legacy") { const n = Math.floor(Number(raw[k])); if (n > 0) out[k] = n; }
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(k) && raw[k]) out[k] = 1;
+    });
+    return out;
+  }
+
+  function loadProgress() {
+    const rawRead = readStore(READ_KEY, null);
+    const rawDays = readStore(STARDAYS_KEY, null);
+    const savedClaim = Number(readStore(GIFT_KEY, 0));
+    giftClaimed = Number.isFinite(savedClaim) && savedClaim > 0 ? Math.floor(savedClaim) : 0;
+    if (rawRead && typeof rawRead === "object" && !Array.isArray(rawRead) && rawDays && typeof rawDays === "object" && !Array.isArray(rawDays)) {
+      readLog = cleanCountMap(rawRead);
+      starDays = cleanStarMap(rawDays);
+      return;
+    }
+    /* 처음 한 번: 예전 '별 도장'(이야기마다 1개) 기록을 날짜별 읽기 기록으로 옮긴다 */
+    readLog = {};
+    starDays = {};
+    books.forEach((b) => {
+      if (!b || !(b.stamped || b.read)) return;
+      if (!b.read) { b.read = true; if (!b.readAt && b.stampedAt) b.readAt = b.stampedAt; }
+      const iso = b.readAt || b.stampedAt || b.createdAt;
+      const key = iso ? kstTodayStr(new Date(iso)) : kstTodayStr();
+      readLog[key] = (readLog[key] || 0) + 1;
+    });
+    Object.keys(readLog).forEach((k) => { if (readLog[k] >= DAY_GOAL) starDays[k] = 1; });
+    const legacy = Math.max(0, Math.floor(Number(readStore(STARS_KEY, 0)) || 0) - Object.keys(starDays).length);
+    if (legacy > 0) starDays._legacy = legacy;
+    writeStore(READ_KEY, readLog);
+    writeStore(STARDAYS_KEY, starDays);
+    saveBooks();
+  }
+
+  function updateReadButton() {
     const s = currentStory();
     if (!s) return;
-    if (s.stamped) {
+    const n = readLog[kstTodayStr()] || 0;
+    if (s.read) {
       stampBtn.className = "stamp-btn already";
-      stampBtn.textContent = "⭐ 별 도장을 찍었어요! 참 잘했어요!";
+      stampBtn.textContent = `✅ 다 읽었어요! (오늘 ${n}/${DAY_GOAL})`;
     } else {
       stampBtn.className = "stamp-btn";
-      stampBtn.textContent = "⭐ 다 읽었어요! 별 도장";
+      stampBtn.textContent = `📖 다 읽었어요! (오늘 ${n}/${DAY_GOAL})`;
     }
   }
 
   function renderStampCount() {
-    stampCountEl.textContent = String(stars);
+    stampCountEl.textContent = String(Math.min(STAR_GOAL, roundStars()));
   }
+
+  function initCalView() {
+    const today = kstTodayStr();
+    calView.y = Number(today.slice(0, 4));
+    calView.m = Number(today.slice(5, 7));
+  }
+  function moveCal(delta) {
+    let y = calView.y, m = calView.m + delta;
+    if (m < 1) { m = 12; y -= 1; }
+    if (m > 12) { m = 1; y += 1; }
+    calView.y = y; calView.m = m;
+    renderStarCal();
+  }
+  function fmtKstDateKorean(key) {
+    const y = Number(key.slice(0, 4)), m = Number(key.slice(5, 7)), d = Number(key.slice(8, 10));
+    return `${y}년 ${m}월 ${d}일`;
+  }
+
+  function renderStarCal() {
+    const today = kstTodayStr();
+    const y = calView.y, m = calView.m;
+    const mm = String(m).padStart(2, "0");
+    const prefix = `${y}-${mm}-`;
+    if (calMonthEl) calMonthEl.textContent = `${y}년 ${m}월`;
+
+    let monthStars = 0, monthReads = 0;
+    Object.keys(readLog).forEach((k) => { if (k.indexOf(prefix) === 0) monthReads += readLog[k]; });
+    Object.keys(starDays).forEach((k) => { if (k.indexOf(prefix) === 0 && starDays[k]) monthStars += 1; });
+    if (calCountEl) calCountEl.textContent = `${today.slice(0, 7) === `${y}-${mm}` ? "이번 달" : `${m}월`} ⭐ ${monthStars}개 · 📖 ${monthReads}개`;
+
+    /* 오늘 읽기 진행 */
+    const todayCount = readLog[today] || 0;
+    const gotTodayStar = !!starDays[today];
+    if (todayReadTxt) todayReadTxt.textContent = `${todayCount} / ${DAY_GOAL}개`;
+    if (todayBarFill) todayBarFill.style.width = `${Math.min(100, Math.round((todayCount / DAY_GOAL) * 100))}%`;
+    if (todayNote) {
+      todayNote.className = "today-note" + (gotTodayStar ? " done" : "");
+      if (gotTodayStar) todayNote.textContent = "오늘의 ⭐ 별 도장 받았어요! 내일 또 모아요!";
+      else if (todayCount <= 0) todayNote.textContent = "이야기를 읽고 다 읽었어요!를 누르면 여기에 쌓여요. 5개를 읽으면 오늘의 ⭐ 별 도장!";
+      else todayNote.textContent = `${DAY_GOAL - todayCount}개만 더 읽으면 오늘의 ⭐ 별 도장!`;
+    }
+
+    /* 10개 별 도장 · 선물 보드 */
+    const rs = roundStars();
+    if (giftCountEl) giftCountEl.textContent = `${Math.min(STAR_GOAL, rs)}/${STAR_GOAL}`;
+    if (giftSlotsEl) {
+      let slots = "";
+      for (let i = 1; i <= STAR_GOAL; i++) {
+        const on = i <= Math.min(STAR_GOAL, rs);
+        slots += `<div class="gift-slot${on ? " on" : ""}" aria-label="별 ${i}번 ${on ? "모음" : "비어 있음"}"><span class="gift-num">${i}</span><span class="gift-star">${on ? "⭐" : "☆"}</span></div>`;
+      }
+      giftSlotsEl.innerHTML = slots;
+    }
+    if (giftDoneEl) giftDoneEl.hidden = !(rs >= STAR_GOAL);
+    if (certBtn) {
+      const ready = rs >= STAR_GOAL;
+      certBtn.className = "cert-btn" + (ready ? " ready" : "");
+      certBtn.textContent = ready ? "🏆 상장 출력하기" : "🏆 상장 미리보기 · 출력";
+    }
+
+    /* 달력 */
+    if (!calGrid) return;
+    const dows = ["일", "월", "화", "수", "목", "금", "토"];
+    let html = dows.map((d, i) => `<div class="cal-dow${i === 0 ? " sun" : i === 6 ? " sat" : ""}">${d}</div>`).join("");
+    const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+    const dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (let i = 0; i < first; i++) html += `<div class="cal-cell empty" aria-hidden="true"></div>`;
+    for (let d = 1; d <= dim; d++) {
+      const key = `${prefix}${String(d).padStart(2, "0")}`;
+      const cnt = readLog[key] || 0;
+      const st = !!starDays[key];
+      const dow = (first + d - 1) % 7;
+      const cls = ["cal-cell", dow === 0 ? "sun" : dow === 6 ? "sat" : "", key === today ? "today" : "", st ? "has-star" : ""].filter(Boolean).join(" ");
+      const marks = (st ? `<span class="cal-mark star" aria-label="별 도장">⭐</span>` : "") + (cnt ? `<span class="cal-mark read" aria-label="읽은 이야기 ${cnt}개">📖${cnt}</span>` : "");
+      html += `<div class="${cls}" aria-label="${m}월 ${d}일${cnt ? `, 읽은 이야기 ${cnt}개` : ""}${st ? ", 별 도장" : ""}"><span class="cal-day">${d}</span>${marks}</div>`;
+    }
+    const rem = (7 - ((first + dim) % 7)) % 7;
+    for (let i = 0; i < rem; i++) html += `<div class="cal-cell empty" aria-hidden="true"></div>`;
+    calGrid.innerHTML = html;
+  }
+
+  function markRead() {
+    const s = currentStory();
+    if (!s) return;
+    if (s.read) {
+      showMsg("이미 읽은 이야기로 체크했어요. 다른 이야기도 읽어 보세요!", "");
+      return;
+    }
+    const now = new Date();
+    s.read = true;
+    s.readAt = now.toISOString();
+    saveBooks();
+    const today = kstTodayStr(now);
+    readLog[today] = (readLog[today] || 0) + 1;
+    let gotStar = false;
+    if (readLog[today] >= DAY_GOAL && !starDays[today]) { starDays[today] = 1; gotStar = true; }
+    writeStore(READ_KEY, readLog);
+    writeStore(STARDAYS_KEY, starDays);
+    renderShelf();
+    updateReadButton();
+    renderStampCount();
+    renderStarCal();
+    if (gotStar) {
+      const rs = roundStars();
+      if (rs >= STAR_GOAL) showMsg("🎉 와! 오늘 이야기 5개를 다 읽어서 ⭐ 별 도장을 받았어요! 별 도장 10개 달성! 엄마·아빠한테 선물 받아요!", "ok");
+      else showMsg(`🎉 와! 오늘 이야기 ${DAY_GOAL}개를 다 읽었어요! ⭐ 별 도장을 받았어요! (별 도장 ${rs}/${STAR_GOAL})`, "ok");
+    } else if (readLog[today] < DAY_GOAL) {
+      showMsg(`📖 이야기 하나를 다 읽었어요! 오늘 ${readLog[today]}/${DAY_GOAL}개 · ${DAY_GOAL - readLog[today]}개 더 읽으면 ⭐ 별 도장!`, "ok");
+    } else {
+      showMsg(`📖 이야기 하나를 더 읽었어요! 오늘 ${readLog[today]}개 · 오늘의 ⭐ 별 도장은 이미 받았어요!`, "ok");
+    }
+  }
+
+  function claimGift() {
+    if (roundStars() < STAR_GOAL) return;
+    if (!giftClaimBtn.classList.contains("armed")) {
+      giftClaimBtn.classList.add("armed");
+      giftClaimBtn.textContent = "한 번 더 누르면 새로 모아요!";
+      if (giftArmTimer) clearTimeout(giftArmTimer);
+      giftArmTimer = setTimeout(() => { if (giftClaimBtn) { giftClaimBtn.classList.remove("armed"); giftClaimBtn.textContent = "선물 받았어요 · 새로 모으기"; } }, 3000);
+      return;
+    }
+    if (giftArmTimer) clearTimeout(giftArmTimer);
+    giftClaimBtn.classList.remove("armed");
+    giftClaimBtn.textContent = "선물 받았어요 · 새로 모으기";
+    giftClaimed += STAR_GOAL;
+    writeStore(GIFT_KEY, giftClaimed);
+    renderStampCount();
+    renderStarCal();
+    showMsg("🎁 선물 받았어요! 새 별 도장을 다시 모아 보세요!", "ok");
+  }
+
+  /* ---------------- 상장 (인쇄용) ---------------- */
+  function updateCertText() {
+    const nm = (certNameInput && certNameInput.value.trim()) || "현균";
+    if (certRecipient) certRecipient.textContent = nm;
+    if (certStat) certStat.textContent = `⭐ 별 도장 ${starTotal()}개 · 📖 총 읽은 이야기 ${totalReads()}개`;
+    if (certDate) certDate.textContent = fmtKstDateKorean(kstTodayStr());
+  }
+  function openCert() {
+    if (!certOverlay) return;
+    updateCertText();
+    certOverlay.hidden = false;
+    try { certOverlay.scrollTop = 0; } catch (_) {}
+  }
+  function closeCert() { if (certOverlay) certOverlay.hidden = true; }
 
   function openStory(id, scrollTo) {
     stopSpeak();
@@ -646,11 +1382,12 @@
     currentId = id;
     rdTitle.textContent = s.title;
     rdMood.textContent = (MOOD_EMOJI[s.mood] ? MOOD_EMOJI[s.mood] + " " : "") + (s.mood || "재밌는");
-    rdLen.textContent = `약 ${s.charCount}자 · A4 반 장`;
+    const a4 = s.charCount < 400 ? "A4 1/4 정도" : s.charCount < 800 ? "A4 반 정도" : "A4 한 장 정도";
+    rdLen.textContent = `약 ${s.charCount}자 · ${a4}`;
     rdKeywords.innerHTML = s.keywords.map((k) => `<span class="used-pill">#${esc(k)}</span>`).join("");
     rdBody.innerHTML = s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("");
     rdQuestion.textContent = s.question || "오늘 이야기에서 제일 재미있었던 장면은 무엇이었나요?";
-    updateStampButton();
+    updateReadButton();
     readerCard.hidden = false;
     if (scrollTo) {
       try { readerCard.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { readerCard.scrollIntoView(); }
@@ -661,19 +1398,6 @@
     stopSpeak();
     currentId = null;
     readerCard.hidden = true;
-  }
-
-  function stampCurrent() {
-    const s = currentStory();
-    if (!s || s.stamped) return;
-    s.stamped = true;
-    stars += 1;
-    saveBooks();
-    saveStars();
-    renderStampCount();
-    renderShelf();
-    updateStampButton();
-    showMsg("별 도장을 찍었어요! ⭐ 참 잘했어요.", "ok");
   }
 
   function deleteCurrent() {
@@ -704,7 +1428,7 @@
           `<div class="bk-title">${esc(b.title)}</div>` +
           `<div class="bk-meta"><span class="bk-kw">${esc(kw)}</span>${date ? `<span>${esc(date)}</span>` : ""}</div>` +
         `</div>` +
-        `<span class="bk-star${b.stamped ? " done" : ""}" aria-label="${b.stamped ? "별 도장 찍음" : "아직 안 읽음"}">${b.stamped ? "⭐" : "☆"}</span>` +
+        `<span class="bk-star${(b.read || b.stamped) ? " done" : ""}" aria-label="${(b.read || b.stamped) ? "읽은 이야기" : "아직 안 읽음"}">${(b.read || b.stamped) ? "⭐" : "☆"}</span>` +
         `<button type="button" class="bk-del" data-del="${esc(b.id)}" aria-label="${esc(b.title)} 삭제">✕</button>` +
       `</div>`;
     }).join("");
@@ -766,12 +1490,26 @@
     commitInput();
     kwInput.focus();
   });
+  micBtn.addEventListener("click", toggleMic);
 
   makeBtn.addEventListener("click", generate);
   speakBtn.addEventListener("click", toggleSpeak);
   fontDown.addEventListener("click", () => changeFont(-SIZE_STEP));
   fontUp.addEventListener("click", () => changeFont(SIZE_STEP));
-  stampBtn.addEventListener("click", stampCurrent);
+  stampBtn.addEventListener("click", markRead);
+  if (calPrevBtn) calPrevBtn.addEventListener("click", () => moveCal(-1));
+  if (calNextBtn) calNextBtn.addEventListener("click", () => moveCal(1));
+  if (giftClaimBtn) giftClaimBtn.addEventListener("click", claimGift);
+  if (stampPillEl) {
+    const goCal = () => { const el = $("starCal"); if (el) { try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { el.scrollIntoView(); } } };
+    stampPillEl.addEventListener("click", goCal);
+    stampPillEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goCal(); } });
+  }
+  if (certBtn) certBtn.addEventListener("click", openCert);
+  if (certPrintBtn) certPrintBtn.addEventListener("click", () => { try { window.print(); } catch (_) {} });
+  if (certCloseBtn) certCloseBtn.addEventListener("click", closeCert);
+  if (certNameInput) certNameInput.addEventListener("input", updateCertText);
+  if (certOverlay) certOverlay.addEventListener("click", (e) => { if (e.target === certOverlay) closeCert(); });
   delBtn.addEventListener("click", deleteCurrent);
   newBtn.addEventListener("click", () => {
     hideReader();
@@ -786,16 +1524,19 @@
 
   /* ---------------- init ---------------- */
   books = loadBooks();
-  const savedStars = Number(readStore(STARS_KEY, 0));
-  stars = Number.isFinite(savedStars) && savedStars > 0 ? Math.floor(savedStars) : 0;
+  loadProgress();
+  initCalView();
   const savedSize = Number(readStore(SIZE_KEY, SIZE_DEFAULT));
   fontSize = Number.isFinite(savedSize) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, savedSize)) : SIZE_DEFAULT;
 
   applyFontSize();
   renderStampCount();
+  renderStarCal();
+  micSetMode("idle");
   renderKeywordPills();
   renderQuickChips();
   renderMoodPills();
+  renderLengthPills();
   renderShelf();
 })();
 </script>
