@@ -893,6 +893,47 @@
     white-space: nowrap;
   }
 
+  /* ---------- 해외추정 (kospilab.com 참고용) ---------- */
+  .kest-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    padding: 2px 2px 6px; border-bottom: 1px solid var(--border);
+  }
+  .kest-note { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.3; min-width: 0; }
+  .kest-link {
+    font-size: 11.5px; font-weight: 700; color: var(--text); text-decoration: none;
+    border: 1px solid var(--border); background: var(--surface-2);
+    border-radius: 999px; padding: 3px 10px; white-space: nowrap; flex-shrink: 0;
+  }
+  .kest-link:active { background: var(--accent-soft); }
+  .kest-meta {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 6px 2px 2px; font-size: 11.5px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .kest-meta strong { color: var(--text); font-weight: 700; font-size: 12.5px; }
+  .kest-refresh {
+    margin-left: auto; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  }
+  .kest-refresh:active { background: var(--accent-soft); }
+  .kest-rows { display: flex; flex-direction: column; }
+  .kest-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 3px; border-bottom: 1px solid var(--border);
+    text-decoration: none; color: inherit;
+  }
+  .kest-row:last-child { border-bottom: none; }
+  .kest-row:active { background: var(--accent-soft); border-radius: 6px; }
+  .kest-left { min-width: 0; flex: 1; }
+  .kest-name { font-size: 13.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kest-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .kest-right { text-align: right; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .kest-pct { font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .kest-krw { font-size: 11.5px; font-weight: 600; color: var(--text); margin-top: 2px; line-height: 1.2; }
+  .kest-foot { padding: 6px 2px 0; font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+  .kest-empty-link { display: inline-block; margin-top: 8px; }
+
   .edit-panel { display: none; margin-bottom: 10px; padding: 9px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); }
   .edit-panel.show { display: block; }
   .search-row { display: flex; gap: 6px; }
@@ -1532,6 +1573,7 @@
             <button type="button" class="cal-nav-btn stock-tab-btn active" data-stab="my">관심종목</button>
             <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="rank_us">미국</button>
             <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="rank_kr">한국</button>
+            <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="kospi_est">해외추정</button>
           </div>
           <div id="stockRankBox" style="display:none"></div>
           <div class="edit-panel" id="editPanel">
@@ -4090,7 +4132,7 @@ async function refreshUs() {
 }
 
 async function refreshQuotes() {
-  await Promise.allSettled([refreshKr(), refreshUs()]);
+  await Promise.allSettled([refreshKr(), refreshUs(), refreshKospiEst(false)]);
 }
 
 /* ================= 종목 검색 · 추가 ================= */
@@ -4281,7 +4323,7 @@ const TG_CHANNELS = {};
 let stockTab = "my";
 try {
   const savedSt = localStorage.getItem("tesla_stock_tab");
-  if (savedSt === "my" || savedSt === "rank_us" || savedSt === "rank_kr") stockTab = savedSt;
+  if (savedSt === "my" || savedSt === "rank_us" || savedSt === "rank_kr" || savedSt === "kospi_est") stockTab = savedSt;
 } catch (_) {}
 
 function applyStockTabUI() {
@@ -4314,7 +4356,189 @@ function renderStockRank() {
     box.innerHTML = "";
     const rows = krRankMarket === "KOSDAQ" ? (feedCache.rank_kr_KOSDAQ || []) : (feedCache.rank_kr_KOSPI || []);
     renderRankPanel(box, rows, false);
+  } else if (stockTab === "kospi_est") {
+    renderKospiEst(box);
   }
+}
+
+/* ================= 해외추정 (kospilab.com 참고용) ================= */
+const KOSPI_EST_SRC = "https://kospilab.com/";
+const KOSPI_EST_HOME = "https://kospilab.com/#dashboard";
+const KOSPI_EST_TTL_MS = 60000;
+let kestData = null;      // { fx, stocks, fetchedAt }
+let kestError = "";
+let kestFetching = false;
+let kestLastTry = 0;
+
+function fmtKstTime(ts) {
+  try {
+    const p = {};
+    new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false })
+      .formatToParts(new Date(ts)).forEach((x) => { p[x.type] = x.value; });
+    return `${p.hour}:${p.minute}`;
+  } catch (_) {
+    const d = new Date(ts);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+}
+
+/* kospilab.commarkdown(미리보기 프록시)에서 환율·종목 추정가 블록을 읽는다 */
+function parseKospiEstMarkdown(text) {
+  const out = { fx: null, stocks: [] };
+  if (!text) return out;
+  const norm = String(text).replace(/\r/g, "");
+  const fm = norm.match(/USD\s*\/\s*KRW\s*₩\s*([\d,]+(?:\.\d+)?)(?:\s+(-?[\d,.]+))?/);
+  if (fm) out.fx = { usdKrw: Number(fm[1].replace(/,/g, "")), change: fm[2] != null ? Number(fm[2].replace(/,/g, "")) : null };
+  const lines = norm.split("\n").map((l) => l.trim());
+  let cur = null;
+  let pendingCode = "";
+  for (let i = 0; i < lines.length; i++) {
+    const ln = lines[i];
+    if (!ln) continue;
+    const linkM = ln.match(/kospilab\.com\/stocks\/kr\/(\d{6})/);
+    if (linkM) { pendingCode = linkM[1]; continue; }
+    const h = ln.match(/^###\s+(.+)$/);
+    if (h) {
+      if (cur) out.stocks.push(cur);
+      cur = { name: h[1].trim(), code: pendingCode, krw: null, usd: null, pct: null, diffKrw: null, dir: 0, basis: "", isEst: false };
+      pendingCode = "";
+      continue;
+    }
+    if (!cur) continue;
+    if (ln.indexOf("해외 실시간 추정가") >= 0) { cur.isEst = true; continue; }
+    if (cur.krw == null) {
+      const m = ln.match(/^₩\s*([\d,]+)\s*원$/);
+      if (m) { cur.krw = Number(m[1].replace(/,/g, "")); continue; }
+    }
+    if (cur.usd == null) {
+      const m = ln.match(/^≈\s*\$([\d,.]+)\s*USD$/);
+      if (m) { cur.usd = Number(m[1].replace(/,/g, "")); continue; }
+    }
+    if (cur.pct == null && ln.indexOf("종가 대비") >= 0) {
+      const bm = ln.match(/^(\d{1,2}\/\d{1,2})\s*종가 대비/);
+      if (bm) cur.basis = bm[1];
+      const cm = ln.match(/([▲▼])\s*([\d,]+)\s*원\s*\|\s*([+-]?[\d.]+)\s*%/);
+      if (cm) {
+        cur.dir = cm[1] === "▲" ? 1 : -1;
+        cur.diffKrw = Number(cm[2].replace(/,/g, ""));
+        cur.pct = Number(cm[3]);
+      } else {
+        const zm = ln.match(/([\d,]+)\s*원\s*\|\s*([+-]?[\d.]+)\s*%/);
+        if (zm) { cur.dir = 0; cur.diffKrw = 0; cur.pct = Number(zm[2]); }
+      }
+    }
+  }
+  if (cur) out.stocks.push(cur);
+  out.stocks = out.stocks.filter((s) => s.isEst && s.krw != null && s.pct != null);
+  return out;
+}
+
+async function refreshKospiEst(force) {
+  if (kestFetching) return;
+  const now = Date.now();
+  if (!force) {
+    if (!decrypted || !watchOpen) return;
+    if (stockTab !== "kospi_est") return;
+    if (kestData && now - kestData.fetchedAt < KOSPI_EST_TTL_MS) return;
+    if (now - kestLastTry < 20000) return;
+  }
+  kestFetching = true;
+  kestLastTry = now;
+  if (stockTab === "kospi_est") renderKospiEst(document.getElementById("stockRankBox"));
+  try {
+    /* kospilab.com은 CORS 헤더가 없어 브라우저에서 직접 읽을 수 없음 → 이미 쓰고 있는 r.jina.ai 텍스트 프록시 사용 (60초에 1회 이하) */
+    const ctl = new AbortController();
+    const tid = setTimeout(() => ctl.abort(), 22000);
+    let text = "";
+    try {
+      const res = await fetch("https://r.jina.ai/" + KOSPI_EST_SRC, { signal: ctl.signal, cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      text = await res.text();
+    } finally {
+      clearTimeout(tid);
+    }
+    const parsed = parseKospiEstMarkdown(text);
+    if (!parsed.stocks.length) throw new Error("parse_empty");
+    kestData = { fx: parsed.fx, stocks: parsed.stocks, fetchedAt: Date.now() };
+    kestError = "";
+  } catch (e) {
+    kestError = (e && (e.name === "AbortError" ? "timeout" : e.message)) || "fetch_failed";
+  } finally {
+    kestFetching = false;
+    if (stockTab === "kospi_est") renderKospiEst(document.getElementById("stockRankBox"));
+  }
+}
+
+function renderKospiEst(box) {
+  if (!box) return;
+  const head =
+    `<div class="kest-head">` +
+      `<span class="kest-note">해외 실시간 추정가 · 참고용 (출처: kospilab.com)</span>` +
+      `<a class="kest-link" href="${KOSPI_EST_HOME}" target="_blank" rel="noopener noreferrer">kospilab 열기 ↗</a>` +
+    `</div>`;
+  const d = kestData;
+  if (!d) {
+    if (kestFetching || !kestError) {
+      box.innerHTML = head + `<div class="empty">kospilab.com에서 해외 추정가 불러오는 중…</div>`;
+      return;
+    }
+    box.innerHTML = head +
+      `<div class="empty" style="padding:16px 8px;line-height:1.5">` +
+        `kospilab.com에서 해외 추정가를 불러오지 못했어요.<br>` +
+        `<span style="font-size:11.5px;color:var(--muted)">잠시 후 다시 시도하거나 아래 링크에서 직접 확인해 주세요.</span><br>` +
+        `<button type="button" class="toggle-btn" id="kestRetryBtn" style="margin-top:9px">다시 시도</button><br>` +
+        `<a class="kest-link kest-empty-link" href="${KOSPI_EST_HOME}" target="_blank" rel="noopener noreferrer">kospilab.com에서 직접 보기 ↗</a>` +
+      `</div>`;
+    const rb0 = document.getElementById("kestRetryBtn");
+    if (rb0) rb0.addEventListener("click", () => refreshKospiEst(true));
+    return;
+  }
+  const fx = d.fx;
+  let fxHtml = "USD/KRW -";
+  if (fx && isFinite(fx.usdKrw)) {
+    let ch = "";
+    if (fx.change != null && isFinite(fx.change)) {
+      if (fx.change > 0) ch = ` <span class="up">▲ ${Math.abs(fx.change).toFixed(2)}원</span>`;
+      else if (fx.change < 0) ch = ` <span class="down">▼ ${Math.abs(fx.change).toFixed(2)}원</span>`;
+      else ch = ` <span class="flat">0.00원</span>`;
+    }
+    const fxNum = Number(fx.usdKrw).toLocaleString("ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    fxHtml = `USD/KRW <strong>₩${fxNum}</strong>${ch}`;
+  }
+  const statusTxt = kestFetching ? "갱신 중…" : (kestError ? "마지막 값 · 연결 재시도 중" : `${fmtKstTime(d.fetchedAt)} 기준`);
+  const meta =
+    `<div class="kest-meta">` +
+      `<span>${fxHtml}</span>` +
+      `<span>· ${statusTxt}</span>` +
+      `<button type="button" class="kest-refresh" id="kestRefreshBtn" title="다시 불러오기">↻ 새로고침</button>` +
+    `</div>`;
+  const rows = d.stocks.map((s) => {
+    const dirCls = s.dir > 0 ? "up" : s.dir < 0 ? "down" : "flat";
+    const arrow = s.dir > 0 ? "▲" : s.dir < 0 ? "▼" : "";
+    const pctTxt = `${arrow ? arrow + " " : ""}${Math.abs(s.pct).toFixed(2)}%`;
+    const krwTxt = `₩${Math.round(s.krw).toLocaleString("ko-KR")}`;
+    const usdTxt = s.usd != null ? `≈ $${Number(s.usd).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD` : "";
+    const basis = s.basis ? `${s.basis} 종가 대비` : "전일 종가 대비";
+    const chTxt = (s.diffKrw != null && s.diffKrw !== 0) ? ` <span class="${dirCls}">${arrow} ${Math.abs(s.diffKrw).toLocaleString("ko-KR")}원</span>` : "";
+    const sub = [usdTxt ? escapeHtml(usdTxt) : "", escapeHtml(basis) + chTxt].filter(Boolean).join(" · ");
+    const inner =
+      `<div class="kest-left">` +
+        `<div class="kest-name">${escapeHtml(s.name)}</div>` +
+        `<div class="kest-sub">${sub}</div>` +
+      `</div>` +
+      `<div class="kest-right">` +
+        `<div class="kest-pct ${dirCls}">${escapeHtml(pctTxt)}</div>` +
+        `<div class="kest-krw">${escapeHtml(krwTxt)}</div>` +
+      `</div>`;
+    if (s.code) {
+      return `<a class="kest-row" href="https://kospilab.com/stocks/kr/${encodeURIComponent(s.code)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+    }
+    return `<div class="kest-row">${inner}</div>`;
+  }).join("");
+  box.innerHTML = head + meta + `<div class="kest-rows">${rows}</div>` +
+    `<div class="kest-foot">추정가는 해외 시장 가격을 원/달러 환율로 환산한 참고용 값이며 공식 거래소 시세가 아니에요. 투자 판단의 책임은 본인에게 있습니다.</div>`;
+  const rf = document.getElementById("kestRefreshBtn");
+  if (rf) rf.addEventListener("click", () => refreshKospiEst(true));
 }
 
 let rankFetching = false;
@@ -4344,6 +4568,7 @@ document.querySelectorAll(".stock-tab-btn").forEach((btn) => {
       const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
       if (!(feedCache[k] || []).length) loadStockRank("rank_kr");
     }
+    if (stockTab === "kospi_est") refreshKospiEst(false);
   });
 });
 
@@ -4945,7 +5170,7 @@ function fmtKinoUpdated(iso) {
 }
 
 function renderIssues() {
-  if (stockTab === "rank_us" || stockTab === "rank_kr") renderStockRank();
+  if (stockTab === "rank_us" || stockTab === "rank_kr" || stockTab === "kospi_est") renderStockRank();
   const box = document.getElementById("newsList");
   if (feedSource === "kino") {
     const list = feedCache.kino || [];
@@ -6647,7 +6872,9 @@ refreshBtn.addEventListener("click", async () => {
       await fetchLiveCalendarEvents();
     } catch (_) {}
   }
-  await Promise.allSettled([refreshQuotes(), refreshFx(), refreshIssues()]);
+  const refreshJobs = [refreshQuotes(), refreshFx(), refreshIssues()];
+  if (stockTab === "kospi_est") refreshJobs.push(refreshKospiEst(true));
+  await Promise.allSettled(refreshJobs);
   refreshBtn.textContent = "🔄 새로고침";
 });
 
@@ -6897,6 +7124,7 @@ if (stockTab === "rank_kr") {
   const k = krRankMarket === "KOSDAQ" ? "rank_kr_KOSDAQ" : "rank_kr_KOSPI";
   if (!(feedCache[k] || []).length) loadStockRank(k);
 }
+if (stockTab === "kospi_est") refreshKospiEst(false);
 renderDayDetail();
 showLock("아이폰 Face ID로 잠금을 풀어 주세요");
 
