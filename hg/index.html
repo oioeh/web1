@@ -26,7 +26,7 @@
     --gold-soft: #fff5d6;
     --pink: #d94f7a;
     --pink-soft: #ffe9f1;
-    --story-size: 18px;
+    --story-size: 22px;
   }
   [data-theme="dark"] {
     --bg: #171512;
@@ -48,7 +48,8 @@
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
-    margin: 0; padding: 0; max-width: 100%; overflow-x: hidden;
+    margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden;
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     background: var(--bg); color: var(--text);
     font-family: "NanumSquareRound", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
     font-synthesis: none;
@@ -56,7 +57,7 @@
   }
   button { font-family: inherit; }
   .wrap {
-    max-width: 560px; margin: 0 auto;
+    width: 100%; max-width: 560px; margin: 0 auto;
     padding: 14px max(14px, env(safe-area-inset-left)) calc(74px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-right));
   }
 
@@ -85,8 +86,8 @@
     box-shadow: 0 3px 12px rgba(42,36,29,0.05);
     margin-bottom: 12px;
   }
-  .gen-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-  .gen-title { font-size: 16.5px; font-weight: 800; line-height: 1.3; }
+  .gen-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 10px; }
+  .gen-title { flex: 1 1 auto; min-width: 0; font-size: 16.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
   .ai-badge {
     flex: none; font-size: 10.5px; font-weight: 800;
     color: var(--sky); background: var(--sky-soft);
@@ -129,8 +130,8 @@
   }
   .pills-empty { font-size: 12px; color: var(--muted); font-weight: 400; }
 
-  .label { display: flex; align-items: baseline; gap: 6px; margin: 13px 0 6px; font-size: 12.5px; font-weight: 800; color: var(--text); }
-  .label span { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin: 13px 0 6px; font-size: 12.5px; font-weight: 800; color: var(--text); min-width: 0; }
+  .label span { font-size: 11px; color: var(--muted); font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
 
   .chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
   .chip {
@@ -142,14 +143,19 @@
   .chip.on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .chip:active { transform: scale(0.96); }
 
-  .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .moods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
   .mood {
-    border: 1.5px solid var(--border); background: var(--bg); color: var(--muted);
-    border-radius: 12px; padding: 10px 2px;
-    font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    min-width: 0; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted);
+    border-radius: 12px; padding: 10px 4px;
+    font-size: 13px; font-weight: 800; cursor: pointer; line-height: 1.25;
+    white-space: normal; word-break: keep-all; overflow-wrap: anywhere;
+    display: flex; align-items: center; justify-content: center; text-align: center;
   }
   .mood.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .mood:active { transform: scale(0.97); }
+  @media (max-width: 359px) {
+    .moods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 
   .make-btn {
     margin-top: 14px; width: 100%; min-height: 54px;
@@ -158,6 +164,7 @@
     padding: 14px 16px; font-size: 18px; font-weight: 800; cursor: pointer;
     box-shadow: 0 4px 12px rgba(224,106,43,0.28);
     display: flex; align-items: center; justify-content: center; gap: 8px;
+    text-align: center; line-height: 1.25; word-break: keep-all; overflow-wrap: anywhere;
   }
   .make-btn:active { transform: scale(0.985); }
   .make-btn:disabled { opacity: 0.82; cursor: wait; box-shadow: none; }
@@ -185,7 +192,7 @@
   .rd-top { margin-bottom: 4px; }
   .rd-title {
     margin: 0; font-size: 23px; font-weight: 800; line-height: 1.3;
-    color: var(--text); word-break: keep-all;
+    color: var(--text); word-break: keep-all; overflow-wrap: anywhere;
   }
   .rd-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
   .badge {
@@ -214,7 +221,7 @@
   .story-text { margin-top: 12px; }
   .story-text p {
     margin: 0 0 15px; font-size: var(--story-size); line-height: 1.85;
-    font-weight: 500; word-break: keep-all;
+    font-weight: 500; word-break: keep-all; overflow-wrap: anywhere;
   }
   .story-text p:last-child { margin-bottom: 4px; }
 
@@ -222,8 +229,8 @@
     margin-top: 14px; padding: 13px 14px; border-radius: 16px;
     background: var(--mint-soft); border: 1px solid rgba(22,152,115,0.2);
   }
-  .think-label { font-size: 12px; font-weight: 800; color: var(--mint); margin-bottom: 4px; }
-  .think-q { font-size: 15.5px; font-weight: 800; line-height: 1.55; color: var(--text); word-break: keep-all; }
+  .think-label { font-size: 13px; font-weight: 800; color: var(--mint); margin-bottom: 4px; }
+  .think-q { font-size: 17px; font-weight: 800; line-height: 1.55; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
 
   .stamp-btn {
     margin-top: 13px; width: 100%; min-height: 52px; border: none; border-radius: 15px;
@@ -354,17 +361,17 @@
   const API = "https://auth.oioeh.com/hg/story";
   const BOOKS_KEY = "hg_books_v1";
   const STARS_KEY = "hg_stars_v1";
-  const SIZE_KEY = "hg_story_size_v1";
+  const SIZE_KEY = "hg_story_size_v2";
   const MOODS = ["재밌는", "모험", "따뜻한", "웃긴"];
   const MOOD_EMOJI = { "재밌는": "😆", "모험": "🗺️", "따뜻한": "🌷", "웃긴": "😂" };
   const QUICK = ["공룡", "우주", "소방차", "고양이", "로봇", "바다", "축구", "아이스크림"];
   const MAX_KW = 6;
   const MAX_KW_LEN = 20;
   const MAX_BOOKS = 30;
-  const SIZE_MIN = 15;
-  const SIZE_MAX = 25;
+  const SIZE_MIN = 16;
+  const SIZE_MAX = 28;
   const SIZE_STEP = 2;
-  const SIZE_DEFAULT = 18;
+  const SIZE_DEFAULT = 22;
 
   const $ = (id) => document.getElementById(id);
   const kwInput = $("kwInput");
