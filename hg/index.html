@@ -323,6 +323,36 @@
     box-shadow: 0 3px 14px rgba(42,36,29,0.06);
     margin-bottom: 12px; scroll-margin-top: 10px;
   }
+  .cal-top { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+  .cal-summary {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; row-gap: 1px;
+    min-width: 0; font-size: 13.5px; font-weight: 800; line-height: 1.35; color: var(--text);
+    word-break: keep-all;
+  }
+  .cal-summary .sum-item { display: inline-flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+  .cal-summary .sum-item + .sum-item::before {
+    content: "·"; margin: 0 7px; color: var(--muted); opacity: 0.6; font-weight: 800;
+  }
+  .cal-summary b { font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .sum-score b { color: var(--accent); }
+  .sum-stars b { color: var(--gold); }
+  .sum-time b { color: #1f8a55; }
+  .cal-toggle {
+    width: 100%; min-height: 42px; border-radius: 13px; padding: 8px 12px;
+    border: 1.5px solid rgba(201,134,0,0.32); background: var(--gold-soft); color: var(--gold);
+    font-family: inherit; font-size: 14px; font-weight: 800; line-height: 1.25; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    word-break: keep-all;
+  }
+  .cal-toggle:active { transform: scale(0.985); }
+  .cal-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .cal-body { margin-top: 11px; min-width: 0; }
+  .cal-body[hidden] { display: none; }
+  @media (max-width: 400px) {
+    .cal-summary { font-size: 12.5px; }
+    .cal-summary b { font-size: 13.5px; }
+    .cal-summary .sum-item + .sum-item::before { margin: 0 5px; }
+  }
   .cal-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 8px; margin-bottom: 10px; }
   .cal-title { flex: 1 1 auto; min-width: 0; font-size: 16.5px; font-weight: 800; line-height: 1.3; word-break: keep-all; }
   .cal-nav { display: flex; align-items: center; gap: 4px; flex: none; }
@@ -723,6 +753,16 @@
   </section>
 
   <section class="cal-card" id="starCal" aria-label="별 도장 달력">
+    <div class="cal-top">
+      <div class="cal-summary" id="calSummary">
+        <span class="sum-item sum-score">오늘 <b id="sumToday">0/5점</b></span>
+        <span class="sum-item sum-stars">⭐ 별 도장 <b id="sumStars">0/10개</b></span>
+        <span class="sum-item sum-time">이번 달 ⏱ <b id="sumTime">0분</b></span>
+      </div>
+      <button type="button" class="cal-toggle" id="calToggle" aria-expanded="false" aria-controls="calBody">달력 · 선물 보드 보기 ▼</button>
+    </div>
+
+    <div class="cal-body" id="calBody" hidden>
     <div class="cal-head">
       <div class="cal-title">⭐ 별 도장 달력</div>
       <div class="cal-nav">
@@ -753,6 +793,7 @@
 
     <div class="cal-grid" id="calGrid"></div>
     <div class="cal-tip">날짜를 누르면 부모가 읽은 책 권수·독서 시간을 고칠 수 있어요</div>
+    </div>
   </section>
 
   <div class="cert-overlay" id="certOverlay" hidden>
@@ -981,6 +1022,12 @@
   const calCountEl = $("calCount");
   const calPrevBtn = $("calPrev");
   const calNextBtn = $("calNext");
+  const starCalEl = $("starCal");
+  const calToggle = $("calToggle");
+  const calBody = $("calBody");
+  const sumToday = $("sumToday");
+  const sumStars = $("sumStars");
+  const sumTime = $("sumTime");
   const todayReadTxt = $("todayReadTxt");
   const todayBarFill = $("todayBarFill");
   const todayNote = $("todayNote");
@@ -1034,6 +1081,7 @@
   let timerCalMark = "";
   let giftClaimed = 0;
   let calView = { y: 0, m: 0 };
+  let calOpen = false;
   let giftArmTimer = null;
   let dayEditKey = null;
   let dayTimeDirty = false;
@@ -1878,6 +1926,22 @@
     calView.y = Number(today.slice(0, 4));
     calView.m = Number(today.slice(5, 7));
   }
+
+  /* 달력 카드 접기/펼치기 — 기본은 접힘(요약만 보임) */
+  function setCalOpen(open) {
+    calOpen = !!open;
+    if (calBody) calBody.hidden = !calOpen;
+    if (calToggle) {
+      calToggle.setAttribute("aria-expanded", calOpen ? "true" : "false");
+      calToggle.textContent = calOpen ? "달력 · 선물 보드 접기 ▲" : "달력 · 선물 보드 보기 ▼";
+    }
+    if (starCalEl) starCalEl.classList.toggle("open", calOpen);
+  }
+  function scrollToStarCal() {
+    const el = starCalEl || $("starCal");
+    if (!el) return;
+    try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { el.scrollIntoView(); }
+  }
   function moveCal(delta) {
     let y = calView.y, m = calView.m + delta;
     if (m < 1) { m = 12; y -= 1; }
@@ -1903,9 +1967,18 @@
     Object.keys(timeLog).forEach((k) => { if (k.indexOf(prefix) === 0) monthSeconds += Math.max(0, Math.floor(Number(timeLog[k]) || 0)); });
     if (calCountEl) calCountEl.textContent = `${today.slice(0, 7) === `${y}-${mm}` ? "이번 달" : `${m}월`} ⭐ ${monthStars}개 · 📖 ${monthReads}개 · ⏱ ${Math.round(monthSeconds / 60)}분`;
 
+    /* 접힌 상태 요약: 실제 이번 달(오늘 기준) 독서 시간 */
+    if (sumTime) {
+      const thisPrefix = `${today.slice(0, 7)}-`;
+      let thisMonthSeconds = 0;
+      Object.keys(timeLog).forEach((k) => { if (k.indexOf(thisPrefix) === 0) thisMonthSeconds += Math.max(0, Math.floor(Number(timeLog[k]) || 0)); });
+      sumTime.textContent = `${Math.round(thisMonthSeconds / 60)}분`;
+    }
+
     /* 오늘 읽기 진행 (0.5점 = 1 unit, 정수로만 계산) */
     const todayPts = readPts[today] || 0;
     const gotTodayStar = !!starDays[today];
+    if (sumToday) sumToday.textContent = `${fmtPoints(todayPts)}/5점`;
     if (todayReadTxt) todayReadTxt.textContent = `${fmtPoints(todayPts)} / 5점`;
     if (todayTimeTxt) todayTimeTxt.textContent = fmtTodayTimeText(timeLog[today] || 0, timerRunning);
     timerCalMark = timeCellLabel(timeLog[today] || 0);
@@ -1920,6 +1993,7 @@
 
     /* 10개 별 도장 · 선물 보드 */
     const rs = roundStars();
+    if (sumStars) sumStars.textContent = `${Math.min(STAR_GOAL, rs)}/${STAR_GOAL}개`;
     if (giftCountEl) giftCountEl.textContent = `${Math.min(STAR_GOAL, rs)}/${STAR_GOAL}`;
     if (giftSlotsEl) {
       let slots = "";
@@ -2362,8 +2436,21 @@
     if (e.key === "Escape" && dayOverlay && !dayOverlay.hidden) { e.preventDefault(); closeDayEditor(); }
   });
   if (giftClaimBtn) giftClaimBtn.addEventListener("click", claimGift);
+  if (calToggle) calToggle.addEventListener("click", () => {
+    const next = !calOpen;
+    setCalOpen(next);
+    if (next) {
+      scrollToStarCal();
+    } else if (starCalEl && starCalEl.getBoundingClientRect().top < 0) {
+      /* 접을 때 카드 머리말이 화면 위로 숨었다면 다시 보이게 */
+      scrollToStarCal();
+    }
+  });
   if (stampPillEl) {
-    const goCal = () => { const el = $("starCal"); if (el) { try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) { el.scrollIntoView(); } } };
+    const goCal = () => {
+      setCalOpen(true);
+      scrollToStarCal();
+    };
     stampPillEl.addEventListener("click", goCal);
     stampPillEl.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goCal(); } });
   }
@@ -2402,6 +2489,7 @@
 
   applyFontSize();
   renderStampCount();
+  setCalOpen(false);
   renderStarCal();
   updateTimerDisplay();
   micSetMode("idle");
