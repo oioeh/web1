@@ -20,6 +20,8 @@
 (function () {
   var p = new URLSearchParams(location.search);
   var v = p.get("v") || String(Date.now());
+  var theme = p.get("theme") || "light";
+  try { localStorage.setItem("oioeh_theme:/hg/", theme); } catch (e) {}
   var src = "/hg/?v=" + encodeURIComponent(v);
   document.getElementById("f390").src = src;
   document.getElementById("f360").src = src;
