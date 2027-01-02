@@ -952,13 +952,23 @@
     font-variant-numeric: tabular-nums;
   }
   .kest-meta strong { color: var(--text); font-weight: 700; font-size: 12.5px; }
-  .kest-refresh {
-    margin-left: auto; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
-    font-family: var(--font-sans); font-size: 11px; font-weight: 600;
-    padding: 2px 8px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+  .kest-btns { margin-left: auto; display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .kest-btns .kest-refresh { margin-left: 0; }
+  .kest-refresh, .kest-editbtn {
+    -webkit-appearance: none; appearance: none;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+    font-family: var(--font-sans); font-size: 11.5px; font-weight: 700;
+    min-height: 36px; padding: 0 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
   }
-  .kest-refresh:active { background: var(--accent-soft); }
+  .kest-refresh { margin-left: auto; }
+  .kest-refresh:active, .kest-editbtn:active { background: var(--accent-soft); }
+  .kest-editbtn { color: var(--text); }
+  .kest-editbtn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .kest-rows { display: flex; flex-direction: column; }
+  .kest-item { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); }
+  .kest-item:last-child { border-bottom: none; }
+  .kest-item > .kest-row { flex: 1 1 auto; min-width: 0; border-bottom: none; }
   .kest-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 7px 3px; border-bottom: 1px solid var(--border);
@@ -966,8 +976,58 @@
   }
   .kest-row:last-child { border-bottom: none; }
   .kest-row:active { background: var(--accent-soft); border-radius: 6px; }
+  .kest-row.static { cursor: default; }
+  .kest-row.static:active { background: none; }
+  .kest-row-btn {
+    -webkit-appearance: none; appearance: none; width: 100%;
+    border: none; background: none; text-align: left;
+    font-family: var(--font-sans); font-size: inherit; cursor: pointer;
+  }
   .kest-left { min-width: 0; flex: 1; }
-  .kest-name { font-size: 13.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kest-name { font-size: 13.5px; font-weight: 700; line-height: 1.2; display: flex; align-items: center; gap: 3px; min-width: 0; white-space: nowrap; overflow: hidden; }
+  .kest-name-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kest-badge {
+    flex-shrink: 0; font-size: 9.5px; font-weight: 700; color: var(--muted); background: var(--surface-2);
+    padding: 1px 5px; border-radius: 4px; white-space: nowrap;
+  }
+  .kest-del {
+    -webkit-appearance: none; appearance: none;
+    flex: 0 0 auto; width: 40px; height: 40px; min-width: 40px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--up);
+    font-family: var(--font-sans); font-size: 18px; font-weight: 800; line-height: 1; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kest-del:active { background: var(--accent-soft); }
+  .kest-edit { margin-top: 8px; padding: 9px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface-2); }
+  .kest-addrow { display: flex; gap: 6px; align-items: stretch; }
+  .kest-addinput {
+    flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--text);
+    font-family: var(--font-sans); font-size: 13px; outline: none;
+  }
+  .kest-addinput:focus { border-color: var(--accent); }
+  .kest-addbtn {
+    -webkit-appearance: none; appearance: none;
+    flex: 0 0 auto; min-height: 40px; padding: 0 12px; border-radius: 9px;
+    border: 1px solid var(--accent); background: var(--accent); color: var(--accent-fg);
+    font-family: var(--font-sans); font-size: 12.5px; font-weight: 800; white-space: nowrap; cursor: pointer;
+  }
+  .kest-addbtn:active { opacity: .85; }
+  .kest-addbtn[disabled] { opacity: .45; cursor: default; }
+  .kest-addmsg { min-height: 14px; padding: 4px 2px 0; font-size: 11px; color: var(--muted); }
+  .kest-presets { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-top: 4px; }
+  .kest-presets-lbl { font-size: 10.5px; color: var(--muted); margin-right: 2px; }
+  .kest-chip {
+    -webkit-appearance: none; appearance: none;
+    min-height: 36px; padding: 0 11px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-family: var(--font-sans); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .kest-chip:active { background: var(--accent-soft); }
+  .kest-addresults { display: flex; flex-direction: column; margin-top: 5px; }
+  .kest-resrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px; border-top: 1px solid var(--border); }
+  .kest-resspan { min-width: 0; flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kest-resrow .kest-addbtn { min-height: 36px; padding: 0 10px; font-size: 11.5px; }
   .kest-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
   .kest-right { text-align: right; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
   .kest-pct { font-size: 13px; font-weight: 700; line-height: 1.2; }
@@ -1670,6 +1730,7 @@
           </div>
           <div id="estIdxBox" style="display:none"></div>
           <div id="stockRankBox" style="display:none"></div>
+          <div id="estEditBox" style="display:none"></div>
           <div class="edit-panel" id="editPanel">
             <div class="search-row">
               <input type="text" class="search-input" id="searchInput" placeholder="종목명 또는 티커 (예: 테슬라, NVDA, 005930)" autocomplete="off" />
@@ -4406,6 +4467,7 @@ searchInput.addEventListener("input", () => {
 
 /* ================= 환율 ================= */
 const fxEl = document.getElementById("fxPill");
+let lastUsdKrw = null;
 async function refreshFx() {
   if (document.hidden) return;
   try {
@@ -4417,6 +4479,7 @@ async function refreshFx() {
     const rf = (r.fluctuationsType || {}).code || "";
     const signed = (rf === "4" || rf === "5") && ratio > 0 ? -ratio : ratio;
     if (!isFinite(price) || !price) return;
+    lastUsdKrw = price;
     fxEl.innerHTML =
       `<span>달러</span> <strong>${Math.round(price).toLocaleString()}원</strong> ` +
       `<span class="${clsOf(signed)}">${signOf(signed)}${Math.abs(signed || 0).toFixed(2)}%</span>`;
@@ -4442,6 +4505,7 @@ function applyStockTabUI() {
   const eb = document.getElementById("editBtn");
   const ib = document.getElementById("estIdxBox");
   if (ib) ib.style.display = stockTab === "kospi_est" ? "block" : "none";
+  renderEstEditBox();
   if (stockTab === "my") {
     if (ws) ws.style.display = "flex";
     if (rb) rb.style.display = "none";
@@ -4542,8 +4606,143 @@ function parseKospiEstMarkdown(text) {
   return out;
 }
 
+/* ---- 해외추정 종목 목록 (편집 가능 · localStorage tesla_est_list_v1) ---- */
+const EST_LIST_KEY = "tesla_est_list_v1";
+const EST_KOSPILAB_PRESETS = ["삼성전자", "SK하이닉스", "현대차", "삼성전기"];
+const EST_DEFAULT_LIST = [
+  { src: "kospilab", name: "삼성전자" },
+  { src: "kospilab", name: "SK하이닉스" },
+  { src: "naver", nation: "USA", code: "TQQQ", reutersCode: "TQQQ.O", name: "TQQQ", isIndex: false }
+];
+let estEditing = false;
+let estAddMsgText = "";
+let estAddSearchTimer = null;
+let estAddSearchSeq = 0;
+let estAddCurrent = [];
+
+function estItemId(it) {
+  if (!it) return "";
+  if (it.src === "kospilab") return "kospilab:" + String(it.name || "").replace(/\s+/g, "");
+  return "naver:" + (it.nation === "KOR" ? "KOR" : "USA") + ":" + String(it.reutersCode || it.code || "");
+}
+function estNormalizeItem(x) {
+  if (!x) return null;
+  if (x.src === "kospilab") {
+    const nm = String(x.name || "").trim();
+    return nm ? { src: "kospilab", name: nm } : null;
+  }
+  if (x.src === "naver") {
+    const code = String(x.code || x.reutersCode || "").trim();
+    const rc = String(x.reutersCode || x.code || "").trim();
+    if (!code || !rc) return null;
+    return {
+      src: "naver",
+      nation: x.nation === "KOR" ? "KOR" : "USA",
+      code: code, reutersCode: rc,
+      name: String(x.name || code),
+      isIndex: !!x.isIndex
+    };
+  }
+  return null;
+}
+function loadEstList() {
+  try {
+    const raw = localStorage.getItem(EST_LIST_KEY);
+    if (raw != null) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr.map(estNormalizeItem).filter(Boolean);
+    }
+  } catch (_) {}
+  return EST_DEFAULT_LIST.map((x) => Object.assign({}, x));
+}
+let estList = loadEstList();
+function saveEstList() {
+  try { localStorage.setItem(EST_LIST_KEY, JSON.stringify(estList)); } catch (_) {}
+}
+function hasEstItem(id) {
+  return estList.some((x) => estItemId(x) === id);
+}
+
+/* ---- 해외추정 목록의 Naver 시세(미국·국내 종목/지수) ---- */
+let estNaverQuotes = { krStock: {}, krIdx: {}, usStock: {}, usIdx: {} };
+let estNaverErr = "";
+let estNaverAt = 0;
+let estNaverTryAt = 0;
+let estNaverFetching = false;
+
+function estNaverGet(it) {
+  if (it.nation === "KOR") {
+    const m = it.isIndex ? estNaverQuotes.krIdx : estNaverQuotes.krStock;
+    return m[it.code] || m[it.reutersCode] || null;
+  }
+  const m = it.isIndex ? estNaverQuotes.usIdx : estNaverQuotes.usStock;
+  const rc = usCode(it);
+  return m[rc] || m[it.reutersCode] || m[it.code] || null;
+}
+
+function estUsdKrwRate() {
+  if (isFinite(lastUsdKrw) && lastUsdKrw > 0) return lastUsdKrw;
+  const fx = kestData && kestData.fx;
+  if (fx && isFinite(fx.usdKrw) && fx.usdKrw > 0) return fx.usdKrw;
+  return null;
+}
+
+async function refreshEstNaver(force) {
+  if (estNaverFetching) return;
+  const now = Date.now();
+  if (!force) {
+    if (!decrypted || !watchOpen) return;
+    if (stockTab !== "kospi_est") return;
+    if (estNaverAt && !estNaverErr && now - estNaverAt < KOSPI_EST_TTL_MS) return;
+    if (now - estNaverTryAt < (estNaverAt ? 20000 : 15000)) return;
+  }
+  const items = estList.filter((x) => x.src === "naver");
+  if (!items.length) {
+    estNaverQuotes = { krStock: {}, krIdx: {}, usStock: {}, usIdx: {} };
+    estNaverErr = ""; estNaverAt = now;
+    return;
+  }
+  estNaverFetching = true;
+  estNaverTryAt = now;
+  const next = {
+    krStock: Object.assign({}, estNaverQuotes.krStock),
+    krIdx: Object.assign({}, estNaverQuotes.krIdx),
+    usStock: Object.assign({}, estNaverQuotes.usStock),
+    usIdx: Object.assign({}, estNaverQuotes.usIdx)
+  };
+  const krStock = items.filter((it) => it.nation === "KOR" && !it.isIndex).map((it) => it.code);
+  const krIdx = items.filter((it) => it.nation === "KOR" && it.isIndex).map((it) => it.code);
+  const usStock = items.filter((it) => it.nation !== "KOR" && !it.isIndex).map(usCode);
+  const usIdx = items.filter((it) => it.nation !== "KOR" && it.isIndex).map(usCode);
+  const base = "https://polling.finance.naver.com/api/realtime/";
+  const addRows = (t, bucket, keyField) => {
+    const data = jsonFromText(t);
+    ((data && data.datas) || []).forEach((r) => { if (r && r[keyField]) next[bucket][r[keyField]] = r; });
+  };
+  const jobs = [];
+  if (krStock.length) jobs.push(fetchText(base + "domestic/stock/" + Array.from(new Set(krStock)).join(",") + "?t=" + Date.now(), null, 12000).then((t) => addRows(t, "krStock", "itemCode")));
+  if (krIdx.length) jobs.push(fetchText(base + "domestic/index/" + Array.from(new Set(krIdx)).join(",") + "?t=" + Date.now(), null, 12000).then((t) => addRows(t, "krIdx", "itemCode")));
+  if (usStock.length) jobs.push(fetchText(base + "worldstock/stock/" + Array.from(new Set(usStock)).join(",") + "?t=" + Date.now(), null, 12000).then((t) => addRows(t, "usStock", "reutersCode")));
+  if (usIdx.length) jobs.push(fetchText(base + "worldstock/index/" + Array.from(new Set(usIdx)).join(",") + "?t=" + Date.now(), null, 12000).then((t) => addRows(t, "usIdx", "reutersCode")));
+  try {
+    const res = await Promise.allSettled(jobs);
+    const failed = res.some((r) => r.status === "rejected");
+    const ok = res.some((r) => r.status === "fulfilled");
+    if (failed && !ok) throw new Error("empty");
+    estNaverQuotes = next;
+    estNaverErr = failed ? "partial" : "";
+    estNaverAt = Date.now();
+  } catch (e) {
+    estNaverErr = (e && (e.name === "AbortError" ? "timeout" : e.message)) || "fetch_failed";
+  } finally {
+    estNaverFetching = false;
+    if (stockTab === "kospi_est") renderKospiEst(document.getElementById("stockRankBox"));
+  }
+}
+
 async function refreshKospiEst(force) {
   refreshEstIdx(force);
+  refreshEstNaver(force);
   if (kestFetching) return;
   const now = Date.now();
   if (!force) {
@@ -4579,6 +4778,111 @@ async function refreshKospiEst(force) {
   }
 }
 
+function renderEstKospilabRow(it, d) {
+  const del = estEditing ? `<button type="button" class="kest-del" data-est-del="${escapeHtml(estItemId(it))}" aria-label="${escapeHtml(it.name)} 삭제" title="삭제">×</button>` : "";
+  const norm = (v) => String(v || "").replace(/\s+/g, "");
+  const s = ((d && d.stocks) || []).find((x) => norm(x.name) === norm(it.name));
+  if (!s) {
+    const inner =
+      `<div class="kest-left">` +
+        `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(it.name)}</span><span class="kest-badge">해외추정</span></div>` +
+        `<div class="kest-sub">추정가 없음 · kospilab에 아직 없는 종목이에요</div>` +
+      `</div>` +
+      `<div class="kest-right"><div class="kest-pct flat">-</div><div class="kest-krw">-</div></div>`;
+    return `<div class="kest-item"><div class="kest-row static">${inner}</div>${del}</div>`;
+  }
+  const dirCls = s.dir > 0 ? "up" : s.dir < 0 ? "down" : "flat";
+  const arrow = s.dir > 0 ? "▲" : s.dir < 0 ? "▼" : "";
+  const pctTxt = `${arrow ? arrow + " " : ""}${Math.abs(s.pct).toFixed(2)}%`;
+  const krwTxt = `₩${Math.round(s.krw).toLocaleString("ko-KR")}`;
+  const usdTxt = s.usd != null ? `≈ $${Number(s.usd).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD` : "";
+  const basis = s.basis ? `${s.basis} 종가 대비` : "전일 종가 대비";
+  const chTxt = (s.diffKrw != null && s.diffKrw !== 0) ? ` <span class="${dirCls}">${arrow} ${Math.abs(s.diffKrw).toLocaleString("ko-KR")}원</span>` : "";
+  const sub = [usdTxt ? escapeHtml(usdTxt) : "", escapeHtml(basis) + chTxt].filter(Boolean).join(" · ");
+  const inner =
+    `<div class="kest-left">` +
+      `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(s.name)}</span><span class="kest-badge">해외추정</span></div>` +
+      `<div class="kest-sub">${sub}</div>` +
+    `</div>` +
+    `<div class="kest-right">` +
+      `<div class="kest-pct ${dirCls}">${escapeHtml(pctTxt)}</div>` +
+      `<div class="kest-krw">${escapeHtml(krwTxt)}</div>` +
+    `</div>`;
+  const rowMain = s.code
+    ? `<a class="kest-row" href="https://kospilab.com/stocks/kr/${encodeURIComponent(s.code)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
+    : `<div class="kest-row">${inner}</div>`;
+  return `<div class="kest-item">${rowMain}${del}</div>`;
+}
+
+function renderEstNaverRow(it) {
+  const del = estEditing ? `<button type="button" class="kest-del" data-est-del="${escapeHtml(estItemId(it))}" aria-label="${escapeHtml(it.name)} 삭제" title="삭제">×</button>` : "";
+  const srcBadge = it.nation === "KOR" ? "국내 시세" : "미국 시세";
+  const raw = estNaverGet(it);
+  const q = raw ? estNumSigned(raw) : null;
+  if (!raw || !q) {
+    const msg = estNaverFetching ? "시세 불러오는 중…" : (estNaverErr ? "시세를 불러오지 못했어요" : "시세 없음");
+    return `<div class="kest-item"><div class="kest-row static"><div class="kest-left">` +
+      `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(it.name)}</span><span class="kest-badge">${srcBadge}</span></div>` +
+      `<div class="kest-sub">${msg}</div>` +
+      `</div><div class="kest-right"><div class="kest-pct flat">-</div><div class="kest-krw">-</div></div></div>${del}</div>`;
+  }
+  const ms = raw.marketStatus || "";
+  let activePrice = q.price, activeRatio = q.ratio, sub = "", badge = "", priceTxt = "";
+  if (it.nation === "KOR") {
+    const prev = isFinite(q.chg) ? q.price - q.chg : NaN;
+    if (it.isIndex) {
+      sub = `전일 ${isFinite(prev) ? prev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"} · ${isFinite(q.chg) ? signOf(q.chg) + Math.abs(q.chg).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}`;
+      priceTxt = activePrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    } else {
+      sub = `전일 ${isFinite(prev) ? fmtInt(prev) : "-"} · ${isFinite(q.chg) ? signOf(q.chg) + fmtInt(Math.abs(q.chg)) : "-"}`;
+      priceTxt = fmtInt(activePrice) + "원";
+    }
+    badge = ms === "OPEN" ? "장중" : ms === "CLOSE" ? "장마감" : "휴장";
+  } else if (it.isIndex) {
+    const prev = isFinite(q.chg) ? q.price - q.chg : NaN;
+    sub = `전일 ${isFinite(prev) ? prev.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"} · ${isFinite(q.chg) ? signOf(q.chg) + Math.abs(q.chg).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "-"}`;
+    priceTxt = activePrice.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    badge = ms === "OPEN" ? "장중" : ms === "CLOSE" ? "장마감" : "휴장";
+  } else {
+    const over = raw.overMarketPriceInfo || {};
+    const overPrice = num(over.overPrice);
+    const overRatioRaw = num(over.fluctuationsRatio);
+    const overRf = (over.compareToPreviousPrice || {}).code || "";
+    const overRatio = (overRf === "4" || overRf === "5") && overRatioRaw > 0 ? -overRatioRaw : overRatioRaw;
+    const overOpen = over.overMarketStatus === "OPEN" && overPrice > 0;
+    const showOver = overPrice > 0 && (overOpen || ms !== "OPEN");
+    activePrice = showOver ? overPrice : q.price;
+    activeRatio = showOver ? overRatio : q.ratio;
+    const rTxt = isFinite(q.ratio) ? ` (${q.ratio.toFixed(2)}%)` : "";
+    const fx = estUsdKrwRate();
+    const krw = fx ? ` · ≈ ₩${Math.round(activePrice * fx).toLocaleString("ko-KR")}` : "";
+    sub = `정규 $${q.price.toFixed(2)}${rTxt}${krw}`;
+    priceTxt = "$" + activePrice.toFixed(2);
+    if (showOver) {
+      const t = over.tradingSessionType || "";
+      const lbl = t === "PRE_MARKET" ? "프리마켓" : t === "AFTER_MARKET" ? "애프터마켓" : t === "OVERNIGHT" ? "오버나이트" : "시간외";
+      badge = overOpen ? lbl : lbl + " 마감";
+    } else {
+      badge = ms === "OPEN" ? "정규장" : "정규 마감";
+    }
+  }
+  const cls = clsOf(activeRatio);
+  const arrow = activeRatio > 0 ? "▲" : activeRatio < 0 ? "▼" : "";
+  const pctTxt = isFinite(activeRatio) ? `${arrow ? arrow + " " : ""}${Math.abs(activeRatio).toFixed(2)}%` : "-";
+  const inner =
+    `<div class="kest-left">` +
+      `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(it.name)}</span><span class="kest-badge">${srcBadge}</span><span class="kest-badge">${escapeHtml(badge)}</span></div>` +
+      `<div class="kest-sub">${escapeHtml(sub)}</div>` +
+    `</div>` +
+    `<div class="kest-right">` +
+      `<div class="kest-pct ${cls}">${escapeHtml(pctTxt)}</div>` +
+      `<div class="kest-krw">${escapeHtml(priceTxt)}</div>` +
+    `</div>`;
+  const mkt = it.nation === "KOR" ? "kr" : "us";
+  const code = it.nation === "KOR" ? it.code : (it.reutersCode || it.code);
+  return `<div class="kest-item"><button type="button" class="kest-row kest-row-btn" data-est-row-chart="1" data-est-row-mkt="${mkt}" data-est-row-code="${escapeHtml(code)}" data-est-row-name="${escapeHtml(it.name)}" data-est-row-idx="${it.isIndex ? "1" : "0"}" title="${escapeHtml(it.name)} 차트 열기">${inner}</button>${del}</div>`;
+}
+
 function renderKospiEst(box) {
   if (!box) return;
   const head =
@@ -4587,23 +4891,7 @@ function renderKospiEst(box) {
       `<a class="kest-link" href="${KOSPI_EST_HOME}" target="_blank" rel="noopener noreferrer">kospilab 열기 ↗</a>` +
     `</div>`;
   const d = kestData;
-  if (!d) {
-    if (kestFetching || !kestError) {
-      box.innerHTML = head + `<div class="empty">kospilab.com에서 해외 추정가 불러오는 중…</div>`;
-      return;
-    }
-    box.innerHTML = head +
-      `<div class="empty" style="padding:16px 8px;line-height:1.5">` +
-        `kospilab.com에서 해외 추정가를 불러오지 못했어요.<br>` +
-        `<span style="font-size:11.5px;color:var(--muted)">잠시 후 다시 시도하거나 아래 링크에서 직접 확인해 주세요.</span><br>` +
-        `<button type="button" class="toggle-btn" id="kestRetryBtn" style="margin-top:9px">다시 시도</button><br>` +
-        `<a class="kest-link kest-empty-link" href="${KOSPI_EST_HOME}" target="_blank" rel="noopener noreferrer">kospilab.com에서 직접 보기 ↗</a>` +
-      `</div>`;
-    const rb0 = document.getElementById("kestRetryBtn");
-    if (rb0) rb0.addEventListener("click", () => refreshKospiEst(true));
-    return;
-  }
-  const fx = d.fx;
+  const fx = d && d.fx;
   let fxHtml = "USD/KRW -";
   if (fx && isFinite(fx.usdKrw)) {
     let ch = "";
@@ -4615,40 +4903,263 @@ function renderKospiEst(box) {
     const fxNum = Number(fx.usdKrw).toLocaleString("ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     fxHtml = `USD/KRW <strong>₩${fxNum}</strong>${ch}`;
   }
-  const statusTxt = kestFetching ? "갱신 중…" : (kestError ? "마지막 값 · 연결 재시도 중" : `${fmtKstTime(d.fetchedAt)} 기준`);
+  const statusTxt = kestFetching
+    ? "갱신 중…"
+    : (d ? (kestError ? "마지막 값 · 연결 재시도 중" : `${fmtKstTime(d.fetchedAt)} 기준`)
+         : (kestError ? "kospilab 연결 실패" : "불러오는 중…"));
   const meta =
     `<div class="kest-meta">` +
       `<span>${fxHtml}</span>` +
-      `<span>· ${statusTxt}</span>` +
-      `<button type="button" class="kest-refresh" id="kestRefreshBtn" title="다시 불러오기">↻ 새로고침</button>` +
+      `<span>· ${escapeHtml(statusTxt)}</span>` +
+      `<span class="kest-btns">` +
+        `<button type="button" class="kest-refresh" id="kestRefreshBtn" title="다시 불러오기">↻ 새로고침</button>` +
+        `<button type="button" class="kest-editbtn${estEditing ? " active" : ""}" id="kestEditBtn" aria-pressed="${estEditing ? "true" : "false"}">${estEditing ? "✓ 완료" : "편집"}</button>` +
+      `</span>` +
     `</div>`;
-  const rows = d.stocks.map((s) => {
-    const dirCls = s.dir > 0 ? "up" : s.dir < 0 ? "down" : "flat";
-    const arrow = s.dir > 0 ? "▲" : s.dir < 0 ? "▼" : "";
-    const pctTxt = `${arrow ? arrow + " " : ""}${Math.abs(s.pct).toFixed(2)}%`;
-    const krwTxt = `₩${Math.round(s.krw).toLocaleString("ko-KR")}`;
-    const usdTxt = s.usd != null ? `≈ $${Number(s.usd).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD` : "";
-    const basis = s.basis ? `${s.basis} 종가 대비` : "전일 종가 대비";
-    const chTxt = (s.diffKrw != null && s.diffKrw !== 0) ? ` <span class="${dirCls}">${arrow} ${Math.abs(s.diffKrw).toLocaleString("ko-KR")}원</span>` : "";
-    const sub = [usdTxt ? escapeHtml(usdTxt) : "", escapeHtml(basis) + chTxt].filter(Boolean).join(" · ");
-    const inner =
-      `<div class="kest-left">` +
-        `<div class="kest-name">${escapeHtml(s.name)}</div>` +
-        `<div class="kest-sub">${sub}</div>` +
-      `</div>` +
-      `<div class="kest-right">` +
-        `<div class="kest-pct ${dirCls}">${escapeHtml(pctTxt)}</div>` +
-        `<div class="kest-krw">${escapeHtml(krwTxt)}</div>` +
+
+  const hasKosItem = estList.some((it) => it.src === "kospilab");
+  let notice = "";
+  if (hasKosItem && !d) {
+    if (kestError) {
+      notice = `<div class="empty" style="padding:12px 8px;line-height:1.5">` +
+        `kospilab.com에서 해외 추정가를 불러오지 못했어요.<br>` +
+        `<span style="font-size:11.5px;color:var(--muted)">잠시 후 다시 시도하거나 아래 링크에서 직접 확인해 주세요.</span><br>` +
+        `<button type="button" class="toggle-btn" id="kestRetryBtn" style="margin-top:8px">다시 시도</button><br>` +
+        `<a class="kest-link kest-empty-link" href="${KOSPI_EST_HOME}" target="_blank" rel="noopener noreferrer">kospilab.com에서 직접 보기 ↗</a>` +
       `</div>`;
-    if (s.code) {
-      return `<a class="kest-row" href="https://kospilab.com/stocks/kr/${encodeURIComponent(s.code)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+    } else {
+      notice = `<div class="empty">kospilab.com에서 해외 추정가 불러오는 중…</div>`;
     }
-    return `<div class="kest-row">${inner}</div>`;
-  }).join("");
-  box.innerHTML = head + meta + `<div class="kest-rows">${rows}</div>` +
-    `<div class="kest-foot">추정가는 해외 시장 가격을 원/달러 환율로 환산한 참고용 값이며 공식 거래소 시세가 아니에요. 투자 판단의 책임은 본인에게 있습니다.</div>`;
+  }
+  const rows = [];
+  estList.forEach((it) => {
+    if (it.src === "kospilab") {
+      if (d) rows.push(renderEstKospilabRow(it, d));
+    } else {
+      rows.push(renderEstNaverRow(it));
+    }
+  });
+  if (!estList.length) {
+    notice = `<div class="empty">표시할 종목이 없어요. <b>편집</b>에서 종목을 추가해 보세요.</div>`;
+  }
+  const rowsHtml = rows.length ? `<div class="kest-rows">${rows.join("")}</div>` : "";
+  const hasNaver = estList.some((it) => it.src === "naver");
+  const foot = `<div class="kest-foot">추정가는 해외 시장 가격을 원/달러 환율로 환산한 참고용 값이며 공식 거래소 시세가 아니에요. 투자 판단의 책임은 본인에게 있습니다.` +
+    (hasNaver ? `<br>‘미국 시세’ · ‘국내 시세’ 배지가 붙은 종목은 네이버 금융 시세예요.` : "") + `</div>`;
+  box.innerHTML = head + meta + notice + rowsHtml + foot;
+
   const rf = document.getElementById("kestRefreshBtn");
   if (rf) rf.addEventListener("click", () => refreshKospiEst(true));
+  const eb = document.getElementById("kestEditBtn");
+  if (eb) eb.addEventListener("click", () => {
+    estEditing = !estEditing;
+    estAddMsgText = "";
+    renderKospiEst(box);
+    renderEstEditBox();
+  });
+  const rb0 = document.getElementById("kestRetryBtn");
+  if (rb0) rb0.addEventListener("click", () => refreshKospiEst(true));
+  box.querySelectorAll("[data-est-del]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const id = btn.getAttribute("data-est-del");
+      estList = estList.filter((x) => estItemId(x) !== id);
+      saveEstList();
+      renderKospiEst(box);
+      renderEstEditBox();
+      const m = document.getElementById("kestAddMsg"); if (m) m.textContent = estAddMsgText;
+    });
+  });
+  box.querySelectorAll("[data-est-row-chart]").forEach((el) => {
+    el.addEventListener("click", () => {
+      if (typeof window.openStockChartModal !== "function") return;
+      window.openStockChartModal({
+        mkt: el.getAttribute("data-est-row-mkt"),
+        code: el.getAttribute("data-est-row-code"),
+        name: el.getAttribute("data-est-row-name"),
+        isIndex: el.getAttribute("data-est-row-idx") === "1"
+      });
+    });
+  });
+}
+
+/* ---- 해외추정 편집 패널 (추가·삭제, 검색은 기존 네이버 자동완성 헬퍼 재사용) ---- */
+function estSetAddMsg(text) {
+  estAddMsgText = text || "";
+  const m = document.getElementById("kestAddMsg");
+  if (m) m.textContent = estAddMsgText;
+}
+
+function renderEstEditBox() {
+  const box = document.getElementById("estEditBox");
+  if (!box) return;
+  const show = estEditing && stockTab === "kospi_est";
+  box.style.display = show ? "block" : "none";
+  if (!show) { box.innerHTML = ""; return; }
+  const prevInput = document.getElementById("kestAddInput");
+  const hadFocus = !!(prevInput && document.activeElement === prevInput);
+  const val = prevInput ? prevInput.value : "";
+  const selPos = prevInput && typeof prevInput.selectionStart === "number" ? prevInput.selectionStart : val.length;
+  const chips = EST_KOSPILAB_PRESETS.filter((nm) => !hasEstItem("kospilab:" + nm.replace(/\s+/g, "")));
+  const chipHtml = chips.length
+    ? `<div class="kest-presets"><span class="kest-presets-lbl">kospilab 추정가 빠른 추가</span>` +
+        chips.map((nm) => `<button type="button" class="kest-chip" data-est-preset="${escapeHtml(nm)}">+ ${escapeHtml(nm)}</button>`).join("") + `</div>`
+    : `<div class="kest-presets"><span class="kest-presets-lbl">kospilab 추정가 종목 4개 모두 추가됨</span></div>`;
+  box.innerHTML =
+    `<div class="kest-edit">` +
+      `<div class="kest-addrow">` +
+        `<input type="text" id="kestAddInput" class="kest-addinput" placeholder="종목명 또는 티커, 예: TSLA, AAPL, 현대차, 005930" autocomplete="off" value="${escapeHtml(val)}" />` +
+        `<button type="button" id="kestAddBtn" class="kest-addbtn">+ 추가</button>` +
+      `</div>` +
+      `<div class="kest-addmsg" id="kestAddMsg">${escapeHtml(estAddMsgText)}</div>` +
+      chipHtml +
+      `<div class="kest-addresults" id="kestAddResults"></div>` +
+    `</div>`;
+  const inp = document.getElementById("kestAddInput");
+  const addBtn = document.getElementById("kestAddBtn");
+  if (inp) {
+    inp.addEventListener("input", () => {
+      estAddMsgText = "";
+      const m = document.getElementById("kestAddMsg"); if (m) m.textContent = "";
+      clearTimeout(estAddSearchTimer);
+      const q = inp.value.trim();
+      if (!q) { const r = document.getElementById("kestAddResults"); if (r) r.innerHTML = ""; estAddCurrent = []; return; }
+      estAddSearchTimer = setTimeout(() => { estAddSearch(q); }, 300);
+    });
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); estAddSubmit(); }
+    });
+    if (hadFocus) {
+      try { inp.focus({ preventScroll: true }); inp.setSelectionRange(selPos, selPos); } catch (_) {}
+    }
+  }
+  if (addBtn) addBtn.addEventListener("click", () => estAddSubmit());
+  box.querySelectorAll("[data-est-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nm = btn.getAttribute("data-est-preset");
+      estAddItem({ src: "kospilab", name: nm });
+    });
+  });
+}
+
+function renderEstAddResults(list, q) {
+  const box = document.getElementById("kestAddResults");
+  if (!box) return;
+  if (!list || !list.length) {
+    box.innerHTML = `<div class="sr-note" style="padding:6px 2px">검색 결과가 없어요. 티커(예: TSLA, 005930)를 그대로 입력해 보세요.</div>`;
+    return;
+  }
+  box.innerHTML = list.slice(0, 10).map((it, idx) => {
+    const id = it.src === "kospilab" ? "kospilab:" + String(it.name || "").replace(/\s+/g, "") : estItemId(it);
+    const added = hasEstItem(id);
+    const flag = it.src === "kospilab" ? "해외추정" : (it.nation === "KOR" ? "🇰🇷" : "🇺🇸");
+    const small = it.src === "kospilab" ? "(kospilab 추정가)" : `(${escapeHtml(it.code || it.reutersCode || "")}${it.isEtf ? " · ETF" : ""})`;
+    return `<div class="kest-resrow"><span class="kest-resspan">${flag} ${escapeHtml(it.name || it.code)} <small style="color:var(--muted)">${small}</small></span>` +
+      `<button type="button" class="kest-addbtn" data-est-sug="${idx}"${added ? " disabled" : ""}>${added ? "✓ 추가됨" : "+ 추가"}</button></div>`;
+  }).join("");
+  box.querySelectorAll("[data-est-sug]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const it = list[Number(btn.getAttribute("data-est-sug"))];
+      if (!it) return;
+      btn.disabled = true;
+      const ok = await estAddSuggestion(it);
+      if (!ok && btn.isConnected) btn.disabled = false;
+    });
+  });
+}
+
+async function estAddSearch(q) {
+  const ql = String(q || "").trim();
+  if (!ql) { renderEstAddResults([], ql); return []; }
+  const seq = ++estAddSearchSeq;
+  const qlow = ql.toLowerCase();
+  const all = [];
+  const seen = new Set();
+  EST_KOSPILAB_PRESETS.forEach((nm) => {
+    if (nm.toLowerCase().includes(qlow)) {
+      const id = "kospilab:" + nm.replace(/\s+/g, "");
+      if (!seen.has(id)) { seen.add(id); all.push({ src: "kospilab", name: nm }); }
+    }
+  });
+  const idxHits = BUILTIN_INDICES
+    .filter((x) => x.kw.includes(qlow) || x.name.toLowerCase().includes(qlow) || x.code.toLowerCase().includes(qlow))
+    .map(({ kw, ...rest }) => rest);
+  let items = [];
+  try {
+    const raw = await fetchAny(SEARCH_URL(ql) + "&ts=" + Date.now(), null, 14000, (t) => t.indexOf("items") >= 0, "search");
+    const data = jsonFromText(raw);
+    items = ((data && data.result && data.result.items) || [])
+      .filter((it) => it && it.reutersCode && it.nationCode)
+      .slice(0, 12)
+      .map((it) => ({
+        src: "naver",
+        nation: it.nationCode === "USA" ? "USA" : "KOR",
+        code: it.code,
+        reutersCode: it.reutersCode,
+        name: it.name,
+        isEtf: !!it.isEtf,
+        isIndex: it.category === "index"
+      }));
+  } catch (_) {}
+  if (seq !== estAddSearchSeq) return estAddCurrent;
+  const push = (it) => {
+    const id = estItemId(it);
+    if (seen.has(id)) return;
+    seen.add(id); all.push(it);
+  };
+  idxHits.forEach((it) => push({ src: "naver", nation: it.nationCode === "USA" ? "USA" : "KOR", code: it.code, reutersCode: it.reutersCode, name: it.name, isIndex: true }));
+  items.forEach(push);
+  const dc = directCandidate(ql);
+  if (dc) push({ src: "naver", nation: dc.nationCode === "KOR" ? "KOR" : "USA", code: dc.code, reutersCode: dc.reutersCode, name: dc.name, isIndex: false, needProbe: true });
+  estAddCurrent = all;
+  renderEstAddResults(all, ql);
+  return all;
+}
+
+async function estAddSuggestion(pick) {
+  if (!pick) return false;
+  if (pick.needProbe) {
+    estSetAddMsg("확인 중…");
+    const ok = await probeSymbol({ code: pick.code, reutersCode: pick.reutersCode, nationCode: pick.nation, isIndex: false });
+    if (!ok) { estSetAddMsg("종목을 찾지 못했어요"); return false; }
+  }
+  return estAddItem(pick.src === "kospilab"
+    ? { src: "kospilab", name: pick.name }
+    : { src: "naver", nation: pick.nation, code: pick.code, reutersCode: pick.reutersCode, name: pick.name, isIndex: !!pick.isIndex });
+}
+
+async function estAddSubmit() {
+  const inp = document.getElementById("kestAddInput");
+  if (!inp) return;
+  const q = inp.value.trim();
+  if (!q) { estSetAddMsg("종목명이나 티커를 입력해 주세요"); return; }
+  const kp = EST_KOSPILAB_PRESETS.find((nm) => nm === q || nm.replace(/\s+/g, "") === q.replace(/\s+/g, ""));
+  if (kp) { estAddItem({ src: "kospilab", name: kp }); return; }
+  estSetAddMsg("찾는 중…");
+  const list = await estAddSearch(q);
+  if (!list || !list.length) { estSetAddMsg("종목을 찾지 못했어요. 티커(예: TSLA, 005930)를 그대로 입력해 보세요."); return; }
+  const qu = q.toUpperCase();
+  let pick = list.find((it) => String(it.code || "").toUpperCase() === qu || String(it.reutersCode || "").toUpperCase() === qu || String(it.name || "").toUpperCase() === qu);
+  if (!pick) pick = list[0];
+  await estAddSuggestion(pick);
+}
+
+function estAddItem(it) {
+  const norm = estNormalizeItem(it);
+  if (!norm) return false;
+  const id = estItemId(norm);
+  if (hasEstItem(id)) { estSetAddMsg("이미 목록에 있어요"); return false; }
+  estList.push(norm);
+  saveEstList();
+  estSetAddMsg(`✓ ${norm.name} 추가됨`);
+  const inp = document.getElementById("kestAddInput");
+  if (inp) inp.value = "";
+  renderKospiEst(document.getElementById("stockRankBox"));
+  renderEstEditBox();
+  estSetAddMsg(`✓ ${norm.name} 추가됨`);
+  if (norm.src === "naver") refreshEstNaver(true);
+  else if (!kestData) refreshKospiEst(true);
+  return true;
 }
 
 /* ================= 해외추정 상단: 국내·미국 지수 + 미국 선물 ================= */
