@@ -4720,9 +4720,10 @@ let estUsKestTryAt = 0;
 let estUsKestFetching = false;
 
 function estUsTickerOf(it) {
-  const c = String((it && (it.code || it.reutersCode)) || "").trim();
-  if (!c) return "";
-  return c.replace(/\.(O|N|Q|K|A|P)$/i, "");
+  const code = String((it && it.code) || "").trim();
+  if (code) return code;
+  /* code가 없을 때만 Reuters 코드의 거래소 접미사(BRK.B 같은 클래스 주식은 건드리지 않게 O/N/K/Q/P만) 제거 */
+  return String((it && it.reutersCode) || "").trim().replace(/\.(O|N|K|Q|P)$/i, "");
 }
 
 /* self.__next_f.push([1,"..."]) 스크립트 조각을 이어 붙여 Next.js flight 문자열을 만든다 */
