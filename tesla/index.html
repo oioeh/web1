@@ -1197,6 +1197,9 @@
     padding: 5px 10px; border-radius: 7px; cursor: pointer; flex-shrink: 0;
   }
   .bm-del-btn:hover, .bm-del-btn:active { color: var(--up); border-color: var(--up); }
+  .news-list:not(.bm-editing) .bm-del-btn { display: none; }
+  .bm-edit-btn { min-width: 46px; }
+  .bm-edit-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
   .news-row {
     display: block;
     text-decoration: none;
@@ -1697,6 +1700,7 @@
             <button type="button" class="cal-nav-btn feed-btn" data-feed="bookmarks" id="bookmarksTabBtn">북마크</button>
           </div>
           <div class="head-actions">
+            <button type="button" class="toggle-btn bm-edit-btn" id="bmEditBtn" hidden aria-pressed="false">편집</button>
             <button type="button" class="toggle-btn" id="refreshFeedBtn">새로고침</button>
             <button type="button" class="toggle-btn" id="toggleNewsBtn">▲ 접기</button>
           </div>
@@ -5472,6 +5476,7 @@ document.querySelectorAll(".stock-tab-btn").forEach((btn) => {
 });
 
 let feedSource = "aagag";
+let bmEditing = false;
 let krRankMarket = "KOSPI";
 try {
   const savedKm = localStorage.getItem("tesla_kr_rank_mkt");
@@ -5637,11 +5642,30 @@ function syncFeedBtns() {
     b.classList.toggle("active", b.dataset.feed === feedSource);
   });
   const bmBar = document.getElementById("bookmarkBar");
-  if (bmBar) bmBar.hidden = (feedSource !== "bookmarks");
+  if (bmBar) bmBar.hidden = (feedSource !== "bookmarks") || !bmEditing;
+  const bmEditBtn = document.getElementById("bmEditBtn");
+  if (bmEditBtn) {
+    bmEditBtn.hidden = (feedSource !== "bookmarks");
+    bmEditBtn.classList.toggle("active", bmEditing);
+    bmEditBtn.setAttribute("aria-pressed", bmEditing ? "true" : "false");
+    bmEditBtn.textContent = bmEditing ? "완료" : "편집";
+  }
+  const newsListBox = document.getElementById("newsList");
+  if (newsListBox) newsListBox.classList.toggle("bm-editing", feedSource === "bookmarks" && bmEditing);
   const refBtn = document.getElementById("refreshFeedBtn");
   if (refBtn) refBtn.hidden = (feedSource === "bookmarks");
   syncBreakingBadge();
 }
+
+(function bindBookmarkEditToggle() {
+  const btn = document.getElementById("bmEditBtn");
+  if (!btn) return;
+  btn.addEventListener("click", () => {
+    bmEditing = !bmEditing;
+    syncFeedBtns();
+    renderIssues();
+  });
+})();
 
 (function bindBookmarkBar() {
   const btn = document.getElementById("bmAddBtn");
@@ -5664,6 +5688,7 @@ document.querySelectorAll("[data-feed]").forEach((btn) => {
     const next = btn.dataset.feed;
     if (!next || next === feedSource) return;
     feedSource = next;
+    if (next !== "bookmarks") bmEditing = false;
     hmZoomSector = null;
     hmSelectedKey = "";
     try { localStorage.setItem("tesla_feed_source", next); } catch (_) {}
@@ -6131,7 +6156,9 @@ function renderIssues() {
   }
   if (feedSource === "bookmarks") {
     if (!savedBookmarks.length) {
-      box.innerHTML = `<div class="empty">위 입력칸에 자주 가는 사이트 이름과 주소를 넣어 추가해 보세요.</div>`;
+      box.innerHTML = bmEditing
+        ? `<div class="empty">위 입력칸에 자주 가는 사이트 이름과 주소를 넣어 추가해 보세요.</div>`
+        : `<div class="empty">아직 북마크가 없어요. 편집을 눌러 자주 가는 사이트를 추가해 보세요.</div>`;
       return;
     }
     box.innerHTML = "";
