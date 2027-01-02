@@ -814,7 +814,7 @@
     </div>
 
     <div class="cal-grid" id="calGrid"></div>
-    <div class="cal-tip">날짜를 누르면 부모가 읽은 책 권수·독서 시간을 고칠 수 있어요</div>
+    <div class="cal-tip">날짜를 누르면 부모가 읽은 이야기 편수·독서 시간을 고칠 수 있어요</div>
     </div>
   </section>
 
@@ -906,8 +906,8 @@
             <input type="text" id="certName" class="cert-name-input" value="김현균" maxlength="12" autocomplete="off" aria-label="상장에 넣을 이름" placeholder="현균">
           </div>
 
-          <p class="cert-body">위 어린이는 하루에 이야기 5개씩 꾸준히 읽어<br><b>총 50권(별 도장 10개)</b>을 달성하였기에<br>엄마·아빠의 기쁜 마음을 담아 이 상장을 수여합니다.</p>
-          <div class="cert-stat" id="certStat">⭐ 별 도장 0/10개 · 누적 읽은 이야기 0권</div>
+          <p class="cert-body">위 어린이는 하루에 이야기 5개씩 꾸준히 읽어<br><b>총 50편(별 도장 10개)</b>을 달성하였기에<br>엄마·아빠의 기쁜 마음을 담아 이 상장을 수여합니다.</p>
+          <div class="cert-stat" id="certStat">⭐ 별 도장 0/10개 · 누적 읽은 이야기 0편</div>
           <div class="cert-date" id="certDate">2027년 1월 2일</div>
           <div class="cert-sign-row">
             <div class="cert-sign">엄마 · 아빠</div>
@@ -932,13 +932,13 @@
         <button type="button" class="day-x" id="dayCloseX" aria-label="닫기">✕</button>
       </div>
       <div class="day-field">
-        <div class="day-label">📖 읽은 책 권수</div>
+        <div class="day-label">📖 읽은 이야기 편수</div>
         <div class="stepper">
-          <button type="button" class="step-btn" id="dayCountMinus" aria-label="한 권 빼기">−</button>
-          <input type="number" class="step-input" id="dayCountInput" min="0" max="99" step="1" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-label="읽은 책 권수">
-          <button type="button" class="step-btn" id="dayCountPlus" aria-label="한 권 더하기">+</button>
+          <button type="button" class="step-btn" id="dayCountMinus" aria-label="한 편 빼기">−</button>
+          <input type="number" class="step-input" id="dayCountInput" min="0" max="99" step="1" inputmode="numeric" enterkeyhint="done" autocomplete="off" aria-label="읽은 이야기 편수">
+          <button type="button" class="step-btn" id="dayCountPlus" aria-label="한 편 더하기">+</button>
         </div>
-        <div class="day-help">1권 = 1점 기준으로 반영돼요 (하루 5점 이상이면 ⭐ 별 도장 1개!)</div>
+        <div class="day-help">1편 = 1점 기준으로 반영돼요 (하루 5점 이상이면 ⭐ 별 도장 1개!)</div>
       </div>
       <div class="day-field">
         <div class="day-label">⏱ 독서 시간 (분)</div>
@@ -963,7 +963,7 @@
   <section class="shelf">
     <div class="shelf-head">
       <h2>📚 내 책장</h2>
-      <span id="shelfCount">0권</span>
+      <span id="shelfCount">0편</span>
     </div>
     <div class="shelf-list" id="shelfList"></div>
     <div class="shelf-empty" id="shelfEmpty">아직 만든 이야기가 없어요.<br>위에서 키워드를 넣고 첫 이야기를 만들어 보세요!</div>
@@ -2338,8 +2338,8 @@
       const tmin = Math.floor(Math.max(0, Math.floor(Number(timeLog[key]) || 0)) / 60);
       const dow = (first + d - 1) % 7;
       const cls = ["cal-cell", dow === 0 ? "sun" : dow === 6 ? "sat" : "", key === today ? "today" : "", st ? "has-star" : ""].filter(Boolean).join(" ");
-      const marks = (st ? `<span class="cal-mark star" aria-label="별 도장">⭐</span>` : "") + (cnt ? `<span class="cal-mark read" aria-label="읽은 책 ${cnt}권">📖${cnt}</span>` : "") + (tmin >= 1 ? `<span class="cal-mark time" aria-label="독서 시간 ${tmin}분">⏱ ${tmin}분</span>` : "");
-      html += `<button type="button" class="${cls}" data-day="${key}" aria-label="${m}월 ${d}일${cnt ? `, 읽은 책 ${cnt}권` : ""}${st ? ", 별 도장" : ""}${tmin >= 1 ? `, 독서 시간 ${tmin}분` : ""} · 눌러서 고치기"><span class="cal-day">${d}</span>${marks}</button>`;
+      const marks = (st ? `<span class="cal-mark star" aria-label="별 도장">⭐</span>` : "") + (cnt ? `<span class="cal-mark read" aria-label="읽은 이야기 ${cnt}편">📖${cnt}</span>` : "") + (tmin >= 1 ? `<span class="cal-mark time" aria-label="독서 시간 ${tmin}분">⏱ ${tmin}분</span>` : "");
+      html += `<button type="button" class="${cls}" data-day="${key}" aria-label="${m}월 ${d}일${cnt ? `, 읽은 이야기 ${cnt}편` : ""}${st ? ", 별 도장" : ""}${tmin >= 1 ? `, 독서 시간 ${tmin}분` : ""} · 눌러서 고치기"><span class="cal-day">${d}</span>${marks}</button>`;
     }
     const rem = (7 - ((first + dim) % 7)) % 7;
     for (let i = 0; i < rem; i++) html += `<div class="cal-cell empty" aria-hidden="true"></div>`;
@@ -2572,7 +2572,7 @@
       const t = kstTodayStr();
       certSerial.textContent = `제 ${t.slice(0, 4)}-${t.slice(5, 7)} 호`;
     }
-    if (certStat) certStat.textContent = `⭐ 별 도장 ${Math.min(STAR_GOAL, roundStars())}/${STAR_GOAL}개 · 누적 읽은 이야기 ${totalReads()}권`;
+    if (certStat) certStat.textContent = `⭐ 별 도장 ${Math.min(STAR_GOAL, roundStars())}/${STAR_GOAL}개 · 누적 읽은 이야기 ${totalReads()}편`;
     if (certDate) certDate.textContent = fmtKstDateKorean(kstTodayStr());
   }
   function openCert() {
@@ -2627,7 +2627,7 @@
   }
 
   function renderShelf() {
-    shelfCount.textContent = books.length + "권";
+    shelfCount.textContent = books.length + "편";
     shelfEmpty.hidden = books.length > 0;
     shelfList.innerHTML = books.map((b) => {
       const date = fmtDate(b.createdAt);
