@@ -326,7 +326,7 @@
     background: var(--surface); border-bottom: 1px solid var(--border);
     box-sizing: border-box; min-width: 0;
   }
-  .syn-v-back, .syn-v-newtab {
+  .syn-v-back, .syn-v-newtab, .syn-v-reload {
     -webkit-appearance: none; appearance: none;
     display: inline-flex; align-items: center; justify-content: center;
     min-height: 44px; padding: 0 12px; flex-shrink: 0;
@@ -337,7 +337,14 @@
     -webkit-tap-highlight-color: transparent;
   }
   .syn-v-back { min-width: 44px; }
-  .syn-v-back:active, .syn-v-newtab:active { background: var(--accent-soft); }
+  .syn-v-reload { min-width: 44px; padding: 0 10px; font-size: 17px; line-height: 1; }
+  .syn-v-back:active, .syn-v-newtab:active, .syn-v-reload:active { background: var(--accent-soft); }
+  @media (max-width: 400px) {
+    .syn-viewer-bar { gap: 4px; }
+    .syn-v-back, .syn-v-newtab { padding: 0 9px; font-size: 13px; }
+    .syn-v-reload { min-width: 42px; padding: 0 8px; }
+    .syn-v-title { font-size: 12px; }
+  }
   .syn-v-title {
     flex: 1 1 auto; min-width: 0; text-align: center;
     font-size: 13px; font-weight: 700; color: var(--muted);
@@ -2016,6 +2023,7 @@
   <div class="syn-viewer-bar">
     <button type="button" class="syn-v-back" id="synViewerClose" aria-label="응태의 하루로 돌아가기">← 응태의 하루</button>
     <span class="syn-v-title">FileBrowser</span>
+    <button type="button" class="syn-v-reload" id="synViewerReload" aria-label="새로고침" title="새로고침">↻</button>
     <a class="syn-v-newtab" id="synViewerNewTab" href="https://nas.oioeh.com" target="_blank" rel="noopener noreferrer">새 탭 ↗</a>
   </div>
   <div class="syn-viewer-body">
@@ -8060,8 +8068,15 @@ function synSetSaved(text) {
   const closeBtn = document.getElementById("synViewerClose");
   const frame = document.getElementById("synViewerFrame");
   const newTab = document.getElementById("synViewerNewTab");
+  const reloadBtn = document.getElementById("synViewerReload");
   if (!card || !overlay || !closeBtn || !frame) return;
   const viewerOpen = () => !overlay.hidden;
+  function reloadSynViewer() {
+    if (!viewerOpen()) return;
+    const url = (newTab && newTab.getAttribute("href")) || synUrls.files || SYN_DEFAULTS.files;
+    try { frame.setAttribute("src", "about:blank"); } catch (_) {}
+    setTimeout(() => { try { frame.setAttribute("src", url); } catch (_) {} }, 40);
+  }
   function openSynViewer(e) {
     if (e && typeof e.preventDefault === "function") e.preventDefault();
     const url = synUrls.files || SYN_DEFAULTS.files;
@@ -8078,13 +8093,12 @@ function synSetSaved(text) {
     try { frame.setAttribute("src", "about:blank"); } catch (_) {}
   }
   card.addEventListener("click", (e) => {
-    /* 아이폰(좁은 화면 <680px)에서는 브라우저 자체 < > 뒤로가기로 돌아가도록 그냥 이동시킨다.
-       테슬라/데스크톱(>=680px)에서만 고정 상단바 달린 전체 화면 뷰어로 연다. */
-    if (window.innerWidth < 680) return;
+    /* 모든 화면 크기(아이폰 인앱·홈화면 웹앱 포함)에서 고정 상단바 달린 전체 화면 뷰어로 연다 */
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     openSynViewer(e);
   });
   closeBtn.addEventListener("click", closeSynViewer);
+  if (reloadBtn) reloadBtn.addEventListener("click", reloadSynViewer);
   document.addEventListener("keydown", (e) => {
     if ((e.key === "Escape" || e.key === "Esc") && viewerOpen()) {
       e.preventDefault();
