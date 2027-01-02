@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f3ec">
+<meta name="theme-color" content="#f5f6f8">
 <title>oioeh · 페이지 목차</title>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -12,32 +12,36 @@
 <link rel="stylesheet" href="https://oioeh.com/nsr.css">
 <style>
   :root {
-    --bg: #f6f3ec;
-    --card: #fffdf8;
-    --card-2: #f0ebe0;
-    --text: #1f2430;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --card-2: #f1f3f5;
+    --text: #18181b;
     --muted: #6b7280;
-    --border: #e5dfd2;
-    --accent: #2563eb;
-    --accent-soft: rgba(37, 99, 235, 0.1);
+    --border: #e4e7ec;
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, 0.07);
+    --accent-fg: #ffffff;
+    --link: #2563eb;
     --red: #dc2626;
     --red-solid: #dc2626;
     --red-soft: rgba(220, 38, 38, 0.1);
-    --shadow: 0 6px 20px rgba(31, 36, 48, 0.06);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   }
   :root[data-theme="dark"] {
-    --bg: #0f131a;
-    --card: #171d27;
-    --card-2: #202836;
+    --bg: #0f1115;
+    --card: #171a20;
+    --card-2: #20242c;
     --text: #f3f4f6;
     --muted: #9ca3af;
-    --border: #2b3546;
-    --accent: #60a5fa;
-    --accent-soft: rgba(96, 165, 250, 0.16);
+    --border: #2a2f3a;
+    --accent: #f3f4f6;
+    --accent-soft: rgba(243, 244, 246, 0.1);
+    --accent-fg: #18181b;
+    --link: #60a5fa;
     --red: #f87171;
     --red-solid: #dc2626;
-    --red-soft: rgba(248, 113, 113, 0.16);
-    --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --red-soft: rgba(248, 113, 113, 0.14);
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   [hidden] { display: none !important; }
@@ -98,7 +102,7 @@
   .edit-toggle:active { transform: scale(0.97); }
   .edit-toggle.on {
     background: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
     border-color: transparent;
   }
   .edit-hint {
@@ -263,7 +267,7 @@
   }
   .btn:active { transform: scale(0.98); }
   .btn:disabled { opacity: 0.55; cursor: default; }
-  .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
   .btn.danger.solid { background: var(--red-solid); color: #fff; border-color: transparent; }
   .btn.lock-btn { width: 100%; min-height: 56px; font-size: 18px; font-weight: 800; margin-top: 12px; border-radius: 14px; }
   .lock-or { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--muted); }
@@ -287,7 +291,7 @@
     position: fixed;
     inset: 0;
     z-index: 1100;
-    background: rgba(15, 19, 26, 0.5);
+    background: rgba(24, 24, 27, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -336,8 +340,8 @@
     display: inline-block;
     width: 14px;
     height: 14px;
-    border: 2px solid rgba(255, 255, 255, 0.45);
-    border-top-color: #fff;
+    border: 2px solid rgba(148, 148, 152, 0.45);
+    border-top-color: currentColor;
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
     vertical-align: -2px;
@@ -349,7 +353,7 @@
     left: 50%;
     bottom: calc(26px + env(safe-area-inset-bottom));
     transform: translateX(-50%) translateY(18px);
-    background: #1f2430;
+    background: #18181b;
     color: #fff;
     font-size: 13.5px;
     font-weight: 700;
@@ -797,7 +801,7 @@ const toastEl = $("toast");
 let toastTimer = null;
 function showToast(msg, isErr, ms) {
   toastEl.textContent = msg;
-  toastEl.style.background = isErr ? "#b91c1c" : "#1f2430";
+  toastEl.style.background = isErr ? "#dc2626" : "#18181b";
   toastEl.classList.add("show");
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, ms || 3000);
