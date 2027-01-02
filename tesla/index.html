@@ -4540,6 +4540,10 @@ const KOSPI_EST_HOME = "https://kospilab.com/#dashboard";
 const KOSPI_EST_TTL_MS = 60000;
 let kestData = null;      // { fx, stocks, fetchedAt }
 let kestError = "";
+/* r.jina.ai는 같은 주소의 응답을 캐시해 옛 값을 돌려준다(예: 삼성전자 168,955) → 매번 다른 쿼리로 캐시를 피한다 */
+function bustProxyCache(u) {
+  return u + (u.indexOf("?") >= 0 ? "&" : "?") + "_=" + Date.now();
+}
 let kestFetching = false;
 let kestLastTry = 0;
 
@@ -4681,9 +4685,10 @@ function estNaverGet(it) {
 }
 
 function estUsdKrwRate() {
-  if (isFinite(lastUsdKrw) && lastUsdKrw > 0) return lastUsdKrw;
+  /* 해외추정 탭 안에서는 위에 표시한 kospilab USD/KRW와 같은 환율로 환산한다 */
   const fx = kestData && kestData.fx;
   if (fx && isFinite(fx.usdKrw) && fx.usdKrw > 0) return fx.usdKrw;
+  if (isFinite(lastUsdKrw) && lastUsdKrw > 0) return lastUsdKrw;
   return null;
 }
 
@@ -4755,12 +4760,13 @@ async function refreshKospiEst(force) {
   kestLastTry = now;
   if (stockTab === "kospi_est") renderKospiEst(document.getElementById("stockRankBox"));
   try {
-    /* kospilab.com은 CORS 헤더가 없어 브라우저에서 직접 읽을 수 없음 → 이미 쓰고 있는 r.jina.ai 텍스트 프록시 사용 (60초에 1회 이하) */
+    /* kospilab.com은 CORS 헤더가 없어 브라우저에서 직접 읽을 수 없음 → 이미 쓰고 있는 r.jina.ai 텍스트 프록시 사용 (60초에 1회 이하)
+       r.jina.ai 캐시에 옛 스냅샷이 남지 않도록 주소에 시각을 붙여 요청한다 */
     const ctl = new AbortController();
     const tid = setTimeout(() => ctl.abort(), 22000);
     let text = "";
     try {
-      const res = await fetch("https://r.jina.ai/" + KOSPI_EST_SRC, { signal: ctl.signal, cache: "no-store" });
+      const res = await fetch("https://r.jina.ai/" + bustProxyCache(KOSPI_EST_SRC), { signal: ctl.signal, cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
       text = await res.text();
     } finally {
@@ -4855,7 +4861,8 @@ function renderEstNaverRow(it) {
     activeRatio = showOver ? overRatio : q.ratio;
     const rTxt = isFinite(q.ratio) ? ` (${signOf(q.ratio)}${Math.abs(q.ratio).toFixed(2)}%)` : "";
     const fx = estUsdKrwRate();
-    const krw = fx ? ` · ≈ ₩${Math.round(activePrice * fx).toLocaleString("ko-KR")}` : "";
+    const fxTxt = fx ? Number(fx).toLocaleString("ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : "";
+    const krw = fx ? ` · ≈ ₩${Math.round(activePrice * fx).toLocaleString("ko-KR")} (환율 ₩${fxTxt})` : "";
     sub = `정규 $${q.price.toFixed(2)}${rTxt}${krw}`;
     priceTxt = "$" + activePrice.toFixed(2);
     if (showOver) {
@@ -5235,7 +5242,7 @@ async function fetchEstUsFut() {
   const tid = setTimeout(() => ctl.abort(), 20000);
   let text = "";
   try {
-    const res = await fetch("https://r.jina.ai/" + EST_FUT_URL, { signal: ctl.signal, cache: "no-store" });
+    const res = await fetch("https://r.jina.ai/" + bustProxyCache(EST_FUT_URL), { signal: ctl.signal, cache: "no-store" });
     if (!res.ok) throw new Error("HTTP " + res.status);
     text = await res.text();
   } finally {
