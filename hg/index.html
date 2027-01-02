@@ -987,6 +987,10 @@
     { id: "long", label: "길게", sub: "A4 1장" }
   ];
   const TTS_MAX_CHARS = 2400;
+  const TTS_FIRST_MAX = 110;      // 첫 청크는 짧게 — 누르고 2~3초 안에 첫 소리가 나오도록
+  const TTS_CHUNK_MAX = 170;      // 두 번째 청크부터 최대 글자 수
+  const TTS_PARA_MIN = 80;        // 문단이 끝났을 때 이만큼 찼으면 거기서 청크를 끊는다
+  const TTS_CACHE_MAX = 48;       // 메모리에 붙들어 두는 청크(오브젝트 URL) 최대 개수
   const MIC_MAX_MS = 8000;
   const LIVE_IDLE_MS = 12000;   // 실시간 받아쓰기: 말이 끊긴 뒤 12초 지나면 자동 종료
   const LIVE_HARD_MS = 30000;   // 아무리 길어도 30초에서 자동 종료
@@ -1106,11 +1110,11 @@
   let speaking = false;
   let deleteArmTimer = null;
   let ttsAudio = null;
-  let ttsCache = {};
+  const ttsChunkCache = new Map(); // "본문\u0001청크번호" → object URL (blob 이 메모리에 남는다)
+  let ttsRun = null;              // 지금 읽고 있는 실행 { id, story, text, chunks, idx, promises, ctls, playing, curUrl }
+  let playRunId = 0;              // 멈추기·새 읽기마다 +1 — 늦게 도착한 응답을 버리는 표지
   let ttsLoading = false;
   let ttsPlaying = false;
-  let ttsAbort = null;
-  let ttsSeq = 0;
   let micRec = null;
   let micStream = null;
   let micChunks = [];
@@ -1336,14 +1340,21 @@
   function ttsSetNote(text) { if (ttsNoteEl) ttsNoteEl.textContent = text || ""; }
   function ttsSetBtn(mode) {
     if (mode === "loading") { speakBtn.textContent = "⏳ 준비 중…"; speakBtn.classList.remove("speaking"); }
-    else if (mode === "playing") { speakBtn.textContent = "⏹ 멈추기"; speakBtn.classList.add("speaking"); }
+    else if (mode === "playing") { speakBtn.textContent = "⏸ 재생 중 · 멈추기"; speakBtn.classList.add("speaking"); }
     else { speakBtn.textContent = "🔊 읽어주기"; speakBtn.classList.remove("speaking"); }
   }
+  function ttsRunActive(run) { return !!run && ttsRun === run && run.id === playRunId; }
   function ttsEnsureAudio() {
     if (!ttsAudio) {
       ttsAudio = new Audio();
       ttsAudio.preload = "auto";
-      ttsAudio.addEventListener("ended", () => { if (!ttsPlaying) return; ttsPlaying = false; ttsSetBtn("idle"); try { ttsAudio.currentTime = 0; } catch (_) {} });
+      ttsAudio.addEventListener("ended", () => { ttsOnChunkEnded(); });
+      ttsAudio.addEventListener("error", () => {
+        const run = ttsRun;
+        if (!run || !run.playing || !run.curUrl) return;
+        if (ttsAudio.src && ttsAudio.src !== run.curUrl) return;
+        ttsRunFail(run, { code: "audio-error" });
+      });
     }
     return ttsAudio;
   }
@@ -1355,45 +1366,221 @@
     return t.trim().slice(0, TTS_MAX_CHARS);
   }
 
+  /* 이야기 본문을 문장 경계에서 잘라 청크로 묶는다. 첫 청크는 110자 이하로 짧게, 나머지는 170자 이하.
+     문단이 끝나는 곳을 우선 끊는 자리로 삼아 읽는 흐름이 자연스럽게 이어지게 한다. */
+  function splitTtsSentences(block) {
+    const out = [];
+    const re = /[^.!?…]+(?:[.!?…]+["'”’)\]]*|$)/g;
+    let m;
+    while ((m = re.exec(block)) !== null) {
+      const s = m[0].trim();
+      if (s) out.push(s);
+      if (m.index === re.lastIndex) re.lastIndex++;
+    }
+    return out;
+  }
+  function splitLongSentence(s, max) {
+    const out = [];
+    let rest = String(s || "").trim();
+    while (rest.length > max) {
+      const head = rest.slice(0, max + 1);
+      let cut = head.lastIndexOf(", ");
+      if (cut < Math.floor(max * 0.5)) cut = head.lastIndexOf(" ");
+      if (cut < Math.floor(max * 0.5)) cut = max - 1;
+      out.push(rest.slice(0, cut + 1).trim());
+      rest = rest.slice(cut + 1).trim();
+    }
+    if (rest) out.push(rest);
+    return out;
+  }
+  function splitTtsChunks(text) {
+    const rawBlocks = String(text || "").split(/\n+/).map((b) => b.trim()).filter(Boolean);
+    const blocks = rawBlocks.slice();
+    /* 첫 블록은 제목 — 제목만 따로 읽지 않도록 첫 문단과 붙여 청크를 만든다 */
+    if (blocks.length >= 2) blocks.splice(0, 2, blocks[0] + " " + blocks[1]);
+    const chunks = [];
+    let cur = "";
+    function limit() { return chunks.length === 0 ? TTS_FIRST_MAX : TTS_CHUNK_MAX; }
+    function flush() { if (cur.trim()) chunks.push(cur.trim()); cur = ""; }
+    blocks.forEach((block) => {
+      const sents = splitTtsSentences(block);
+      sents.forEach((sent, si) => {
+        const isLast = si === sents.length - 1;
+        const pieces = sent.length > limit() ? splitLongSentence(sent, limit()) : [sent];
+        pieces.forEach((piece, pi) => {
+          const pieceIsLast = pi === pieces.length - 1;
+          if (cur && cur.length + 1 + piece.length > limit()) flush();
+          cur = cur ? cur + " " + piece : piece;
+          if (isLast && pieceIsLast) {
+            /* 첫 청크는 첫 문단이 끝나면 바로 끊고, 이후 청크는 충분히 찼을 때만 문단에서 끊는다 */
+            if (chunks.length === 0 || cur.length >= TTS_PARA_MIN) flush();
+          }
+        });
+      });
+      if (cur && chunks.length === 0) flush();
+    });
+    flush();
+    return chunks;
+  }
+
   function stopSpeak() {
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
     speaking = false;
-    ttsSeq++;
-    ttsAbort = null;
+    playRunId++;
+    const run = ttsRun;
+    ttsRun = null;
     ttsLoading = false;
-    if (ttsAudio) { try { ttsAudio.pause(); ttsAudio.currentTime = 0; } catch (_) {} }
     ttsPlaying = false;
+    if (run) {
+      run.playing = false;
+      try { run.ctls.forEach((c) => { try { c.abort(); } catch (_) {} }); } catch (_) {}
+      run.ctls.clear();
+    }
+    if (ttsAudio) { try { ttsAudio.pause(); ttsAudio.currentTime = 0; } catch (_) {} }
     ttsSetBtn("idle");
     ttsSetNote("");
   }
 
-  function playTts(url) {
+  /* 한 청크를 받아 온다. 성공하면 object URL 을 캐시(Map)에 넣어 두어 다시 읽거나 이어 들을 때 바로 쓴다. */
+  function ttsGetChunk(run, idx) {
+    const key = run.text + "\u0001" + idx;
+    if (ttsChunkCache.has(key)) return Promise.resolve(ttsChunkCache.get(key));
+    if (run.promises[idx]) return run.promises[idx];
+    const chunk = run.chunks[idx] || "";
+    let ctl = null;
+    try { ctl = new AbortController(); run.ctls.add(ctl); } catch (_) { ctl = null; }
+    const p = (async () => {
+      let res;
+      try {
+        res = await fetch(TTS_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: chunk }), signal: ctl ? ctl.signal : undefined });
+      } catch (e) {
+        const err = new Error("tts-network"); err.abort = !!(e && e.name === "AbortError"); err.code = "network"; throw err;
+      }
+      if (!res.ok) {
+        let code = "";
+        try { const j = await res.json(); code = j && j.error ? String(j.error) : ""; } catch (_) {}
+        const err = new Error("tts-http-" + res.status); err.status = res.status; err.code = code; throw err;
+      }
+      let blob = null;
+      try { blob = await res.blob(); } catch (_) { blob = null; }
+      if (!blob || blob.size < 1000) { const err = new Error("tts-empty-audio"); err.code = "empty-audio"; throw err; }
+      let url = "";
+      try { url = URL.createObjectURL(blob); } catch (_) { url = ""; }
+      if (!url) { const err = new Error("tts-no-url"); err.code = "no-url"; throw err; }
+      ttsChunkCache.set(key, url);
+      while (ttsChunkCache.size > TTS_CACHE_MAX) {
+        const oldest = ttsChunkCache.keys().next().value;
+        if (oldest === key) break;
+        const oldUrl = ttsChunkCache.get(oldest);
+        ttsChunkCache.delete(oldest);
+        try { if (oldUrl) URL.revokeObjectURL(oldUrl); } catch (_) {}
+      }
+      return url;
+    })();
+    run.promises[idx] = p;
+    const cleanup = () => { if (run.promises[idx] === p) delete run.promises[idx]; if (ctl) run.ctls.delete(ctl); };
+    p.then(cleanup, cleanup);
+    return p;
+  }
+
+  function ttsStartChunk(run, idx, url) {
+    if (!ttsRunActive(run)) return;
+    run.idx = idx;
+    run.curUrl = url;
+    ttsLoading = false;
+    ttsPlaying = true;
     const audio = ttsEnsureAudio();
     audio.src = url;
     try { audio.currentTime = 0; } catch (_) {}
-    ttsPlaying = true;
     ttsSetBtn("playing");
+    ttsSetNote("");
+    /* 지금 청크가 나오는 동안 다음 청크를 미리 받아 둔다 → 청크 사이가 끊기지 않는다 */
+    if (idx + 1 < run.chunks.length) {
+      ttsGetChunk(run, idx + 1).catch(() => {});
+    }
     let p = null;
     try { p = audio.play(); } catch (_) { p = null; }
+    run.playing = true;
     if (p && p.catch) {
       p.catch(() => {
-        if (!ttsPlaying) return;
-        ttsPlaying = false;
-        fallbackSpeak(currentStory(), "소리를 재생하지 못해 기기의 목소리로 읽어 줄게요.");
+        if (!ttsRunActive(run) || run.idx !== idx) return;
+        ttsRunFail(run, { code: "play-rejected" });
       });
     }
   }
 
-  function fallbackSpeak(s, note) {
+  function ttsPlayChunk(run, idx) {
+    if (!ttsRunActive(run)) return;
+    run.idx = idx;
+    if (idx >= run.chunks.length) { ttsFinishRun(run); return; }
+    const cached = ttsChunkCache.get(run.text + "\u0001" + idx);
+    if (cached) { ttsStartChunk(run, idx, cached); return; }
+    run.playing = false;
+    ttsLoading = true;
+    ttsPlaying = false;
+    ttsSetBtn("loading");
+    ttsGetChunk(run, idx).then((url) => {
+      if (!ttsRunActive(run) || run.idx !== idx) return;
+      ttsStartChunk(run, idx, url);
+    }, (e) => {
+      if (!ttsRunActive(run) || run.idx !== idx) return;
+      if (e && e.abort) return;
+      ttsRunFail(run, e || {});
+    });
+  }
+
+  function ttsOnChunkEnded() {
+    const run = ttsRun;
+    /* 무음 씨앗 오디오(SILENT_WAV)의 ended 는 무시 — 실제 청크가 재생 중일 때만 다음으로 넘어간다 */
+    if (!run || !run.playing) return;
+    run.playing = false;
+    const next = run.idx + 1;
+    if (next < run.chunks.length) ttsPlayChunk(run, next);
+    else ttsFinishRun(run);
+  }
+
+  function ttsFinishRun(run) {
+    if (ttsRun !== run) return;
+    ttsRun = null;
+    ttsLoading = false;
+    ttsPlaying = false;
+    if (ttsAudio) { try { ttsAudio.currentTime = 0; } catch (_) {} }
+    ttsSetBtn("idle");
+  }
+
+  function ttsRunFail(run, err) {
+    if (ttsRun !== run) return;
+    const idx = run.idx || 0;
+    const code = (err && err.code) || "";
+    const status = err && err.status;
+    ttsRun = null;
+    run.playing = false;
+    try { run.ctls.forEach((c) => { try { c.abort(); } catch (_) {} }); } catch (_) {}
+    run.ctls.clear();
+    ttsLoading = false;
+    ttsPlaying = false;
+    if (ttsAudio) { try { ttsAudio.pause(); } catch (_) {} }
+    const busy = status === 429 || code === "rate-limited";
+    const note = idx > 0
+      ? (busy ? "AI 목소리가 잠시 바빠서 기기의 목소리로 이어서 읽어 줄게요." : "AI 목소리를 이어서 불러오지 못해 기기의 목소리로 마저 읽어 줄게요.")
+      : (busy ? "AI 목소리가 잠시 바빠서 기기의 목소리로 읽어 줄게요." : "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
+    if (idx > 0) fallbackSpeak(null, note, run.chunks.slice(idx).join(" "));
+    else fallbackSpeak(run.story, note, "");
+  }
+
+  function fallbackSpeak(s, note, textOverride) {
     if (ttsAudio) { try { ttsAudio.pause(); } catch (_) {} }
     ttsSetBtn("idle");
     ttsSetNote(note || "");
-    if (!s) return;
+    let full = typeof textOverride === "string" ? textOverride : "";
+    if (!full && s) {
+      full = s.title + ". " + s.paragraphs.join(" ");
+      if (s.question) full += " 다 읽었어요. 생각해 볼 질문이에요. " + s.question;
+    }
+    if (!full) { if (!note) ttsSetNote("이 브라우저에서는 읽어주기를 쓸 수 없어요."); return; }
     if (!("speechSynthesis" in window)) { ttsSetNote(note || "이 브라우저에서는 읽어주기를 쓸 수 없어요."); return; }
     try {
       window.speechSynthesis.cancel();
-      let full = s.title + ". " + s.paragraphs.join(" ");
-      if (s.question) full += " 다 읽었어요. 생각해 볼 질문이에요. " + s.question;
       const u = new SpeechSynthesisUtterance(full);
       u.lang = "ko-KR";
       u.rate = 0.92;
@@ -1409,12 +1596,14 @@
     }
   }
 
-  async function toggleSpeak() {
+  function toggleSpeak() {
     const s = currentStory();
     if (!s) return;
-    if (ttsLoading || ttsPlaying || speaking) { stopSpeak(); return; }
+    if (ttsLoading || ttsPlaying || speaking || ttsRun) { stopSpeak(); return; }
     const text = buildTtsText(s);
     if (!text) return;
+    const chunks = splitTtsChunks(text);
+    if (!chunks.length) return;
 
     /* iOS Safari: 탭(사용자 동작) 안에서 먼저 재생을 걸어 두어야 await 뒤에도 소리가 나온다 */
     const audio = ttsEnsureAudio();
@@ -1424,48 +1613,15 @@
       if (p0 && p0.catch) p0.catch(function () {});
     } catch (_) {}
 
-    const cached = ttsCache[s.id];
-    if (cached && cached.url) { playTts(cached.url); return; }
-
+    playRunId++;
+    const run = { id: playRunId, story: s, text: text, chunks: chunks, idx: 0, promises: {}, ctls: new Set(), playing: false, curUrl: "" };
+    ttsRun = run;
     ttsLoading = true;
-    ttsSeq++;
-    const seq = ttsSeq;
-    let ctl = null;
-    try { ctl = new AbortController(); ttsAbort = ctl; } catch (_) { ctl = null; }
+    ttsPlaying = false;
     ttsSetBtn("loading");
     ttsSetNote("");
-    let res;
-    try {
-      res = await fetch(TTS_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text }), signal: ctl ? ctl.signal : undefined });
-    } catch (_) {
-      if (seq !== ttsSeq) return;
-      ttsLoading = false; ttsAbort = null;
-      fallbackSpeak(s, "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
-      return;
-    }
-    if (seq !== ttsSeq) return;
-    ttsAbort = null;
-    if (!res.ok) {
-      ttsLoading = false;
-      let emsg = "";
-      try { const j = await res.json(); emsg = j && j.error ? j.error : ""; } catch (_) { emsg = ""; }
-      fallbackSpeak(s, (res.status === 429 || emsg === "rate-limited") ? "AI 목소리가 잠시 바빠서 기기의 목소리로 읽어 줄게요." : "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
-      return;
-    }
-    let blob = null;
-    try { blob = await res.blob(); } catch (_) { blob = null; }
-    if (seq !== ttsSeq) return;
-    if (!blob || blob.size < 1000) {
-      ttsLoading = false;
-      fallbackSpeak(s, "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
-      return;
-    }
-    let url = "";
-    try { url = URL.createObjectURL(blob); } catch (_) { url = ""; }
-    ttsLoading = false;
-    if (!url) { fallbackSpeak(s, "AI 목소리를 재생하지 못해 기기의 목소리로 읽어 줄게요."); return; }
-    ttsCache[s.id] = { url: url };
-    playTts(url);
+    /* 첫 청크만 기다렸다가 바로 재생을 시작한다 (전체를 기다리지 않는다) */
+    ttsPlayChunk(run, 0);
   }
 
   /* ---------------- 말로 넣기 1) 말하는 대로 실시간 타이핑 (SpeechRecognition) ---------------- */
