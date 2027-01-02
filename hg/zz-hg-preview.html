@@ -8,6 +8,23 @@ iframe{border:0;display:block;margin:0 auto;background:#fff9f0}</style></head>
   var q = new URLSearchParams(location.search);
   var w = parseInt(q.get("w") || "390", 10);
   var h = parseInt(q.get("h") || "900", 10);
+  if (q.get("demo") === "1") {
+    try {
+      var story = {
+        id: "test-story-1", title: "줄넘기 요정과 공룡 친구", keywords: ["줄넘기", "공룡", "아이스크림"],
+        mood: "따뜻한", charCount: 182, createdAt: "2027-01-02T02:00:00.000Z", stamped: false,
+        paragraphs: [
+          "옛날 옛적에 줄넘기를 아주 좋아하는 작은 공룡이 살았어요. 공룡은 매일 아침 마당에 나가서 줄넘기를 연습했지요.",
+          "어느 날 공룡이 줄넘기를 하다가 쿵 하고 넘어졌어요. 그때 아이스크림을 들고 가던 요정이 공룡에게 다가와 말했어요. \"괜찮아? 내가 도와줄게!\"",
+          "요정은 공룡에게 숨을 고르게 쉬는 방법을 알려 주었어요. 공룡은 다시 힘차게 줄넘기를 넘었고, 마침내 백 번을 넘는 데 성공했답니다."
+        ],
+        question: "공룡이 백 번이나 줄넘기를 넘을 수 있었던 이유는 무엇이었을까요?"
+      };
+      localStorage.setItem("hg_books_v1", JSON.stringify([story]));
+    } catch (e) {}
+  } else if (q.get("demo") === "0") {
+    try { localStorage.removeItem("hg_books_v1"); } catch (e) {}
+  }
   var f = document.createElement("iframe");
   f.id = "hgFrame";
   f.style.width = w + "px";
