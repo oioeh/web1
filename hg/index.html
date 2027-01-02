@@ -164,13 +164,31 @@
     padding: 0 15px; font-size: 15px; font-weight: 800; cursor: pointer;
   }
   .kw-add:active { transform: scale(0.97); }
+  .kw-tools { display: flex; gap: 7px; width: 100%; min-width: 0; }
   .mic-btn {
     flex: 1 1 100%; min-width: 0; min-height: 46px;
     border: 1.5px solid var(--accent-line); border-radius: 13px;
     background: var(--sky-soft); color: var(--sky);
-    padding: 8px 12px; font-size: 15.5px; font-weight: 800; cursor: pointer; line-height: 1.25;
+    padding: 8px 10px; font-size: 15.5px; font-weight: 800; cursor: pointer; line-height: 1.25;
     display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;
     word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .kw-tools .mic-btn { flex: 1 1 0; }
+  .rand-btn {
+    flex: 1 1 0; min-width: 0; min-height: 46px;
+    border: 1.5px solid var(--border); border-radius: 13px;
+    background: var(--card-2); color: var(--text);
+    padding: 8px 10px; font-size: 15.5px; font-weight: 800; cursor: pointer; line-height: 1.25;
+    display: flex; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .rand-btn:active { transform: scale(0.98); }
+  .rand-btn.pop { animation: randPop 0.42s ease; }
+  @keyframes randPop { 0% { transform: scale(1); } 35% { transform: scale(1.07); } 70% { transform: scale(0.96); } 100% { transform: scale(1); } }
+  .kw-input.flash { animation: kwFlash 0.7s ease; }
+  @keyframes kwFlash {
+    0% { border-color: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); background-color: var(--accent-soft); }
+    100% { border-color: var(--border); box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); background-color: var(--bg); }
   }
   .mic-btn:active { transform: scale(0.98); }
   .mic-btn:disabled { opacity: 0.7; cursor: wait; }
@@ -225,15 +243,15 @@
     .moods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
-  .lengths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
+  .lengths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
   .length {
     min-width: 0; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted);
-    border-radius: 12px; padding: 8px 4px; cursor: pointer; line-height: 1.2;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
+    border-radius: 12px; padding: 9px 6px; cursor: pointer; line-height: 1.2;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center;
     word-break: keep-all; overflow-wrap: anywhere;
   }
-  .length span { font-size: 14px; font-weight: 800; }
-  .length small { font-size: 10.5px; font-weight: 700; opacity: 0.85; }
+  .length span { font-size: 14.5px; font-weight: 800; }
+  .length small { font-size: 11px; font-weight: 700; opacity: 0.85; }
   .length.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .length.on small { color: var(--accent); }
   .length:active { transform: scale(0.97); }
@@ -716,9 +734,12 @@
       <input type="text" class="kw-input" id="kwInput" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
              placeholder="예: 공룡, 소방차" aria-label="키워드 입력">
       <button type="button" class="kw-add" id="kwAdd">추가</button>
-      <button type="button" class="mic-btn" id="micBtn" aria-pressed="false"><span id="micBtnInner">🎤 말로 넣기</span></button>
+      <div class="kw-tools">
+        <button type="button" class="mic-btn" id="micBtn" aria-pressed="false"><span id="micBtnInner">🎤 말로 넣기</span></button>
+        <button type="button" class="rand-btn" id="randBtn" aria-label="랜덤 주제 넣기"><span id="randBtnInner">🎲 랜덤 주제</span></button>
+      </div>
     </div>
-    <div class="kw-help">키워드를 2개 이상 넣어 보세요! 쉼표(,)나 Enter로 나눠 넣을 수 있어요 · 키워드는 20자까지, 최대 6개</div>
+    <div class="kw-help">키워드를 2개 이상 넣어 보세요! 쉼표(,)나 Enter로 나눠 넣을 수 있어요 · 키워드는 20자까지, 최대 6개 · 비워 두고 눌러도 🎲 랜덤 주제로 만들어요</div>
     <div class="pills" id="kwPills" aria-live="polite"></div>
 
     <div class="label">빠른 키워드 <span>눌러서 더하기 · 다시 누르면 빼기</span></div>
@@ -791,7 +812,7 @@
       <div class="today-row"><span>오늘 읽은 점수</span><b id="todayReadTxt">0 / 5점</b></div>
       <div class="today-row today-time-row"><span>⏱ 오늘 독서 시간</span><b id="todayTimeTxt">0분</b></div>
       <div class="today-bar"><span id="todayBarFill"></span></div>
-      <div class="today-help" id="todayHelp">보통·길게 1개 = 1칸(5개면 ⭐) · 짧게 1개 = 0.5칸(10개면 ⭐)</div>
+      <div class="today-help" id="todayHelp">보통·길게 1개 = 1칸 · 🎧 오디오북 1개 = 2칸 · 짧게 1개 = 0.5칸 (하루 5칸 = ⭐)</div>
       <div class="today-note" id="todayNote">조금만 더 읽으면 오늘의 ⭐ 별 도장!</div>
     </div>
 
@@ -984,14 +1005,64 @@
   const LENGTHS = [
     { id: "short", label: "짧게", sub: "A4 ¼" },
     { id: "medium", label: "보통", sub: "A4 반" },
-    { id: "long", label: "길게", sub: "A4 1장" }
+    { id: "long", label: "길게", sub: "A4 1장" },
+    { id: "audiobook", label: "🎧 오디오북", sub: "차에서 듣는 4~5분" }
   ];
-  const TTS_MAX_CHARS = 2400;
-  /* 2패스 청크: 첫 덩어리(80~110자)로 빨리 재생을 시작하고, 나머지는 한 번에(아주 길면 두 번에) 받아 이어 읽는다.
-     Gemini TTS 무료 한도가 모델당 하루 10회라 요청을 아껴 한 편에 최대 3번만 보낸다. */
+  const LENGTH_IDS = LENGTHS.map((x) => x.id);
+  /* 🎲 랜덤 주제 — 키워드를 직접 넣지 않아도 한 번에 이야기 키워드가 채워진다 (쉼표로 나뉜 키워드 묶음) */
+  const RANDOM_THEMES = [
+    "아기 공룡, 우주 로켓",
+    "반짝이는 바닷속 잠수함, 무지개 물고기",
+    "빨간 소방차, 숲속 친구들",
+    "말하는 고양이, 구름 위 도서관",
+    "화산섬 보물지도, 똑똑한 거북이",
+    "밤하늘 별자리, 작은 부엉이",
+    "눈 오는 날 펭귄, 따뜻한 코코아",
+    "용감한 토끼, 무지개 다리",
+    "꼬마 로봇, 반짝이는 별",
+    "달토끼, 커다란 보름달",
+    "아기 고래, 음악 나라",
+    "다람쥐, 도토리 보물찾기",
+    "꼬마 기차, 꽃밭 기차역",
+    "마법 연필, 그림 나라",
+    "해변 아기 거북, 조개껍데기",
+    "바람의 요정, 하늘을 나는 비행기",
+    "작은 개미, 사탕 산",
+    "양치기 강아지, 무지개 목걸이",
+    "숲속 음악회, 말하는 바이올린",
+    "구름빵, 배고픈 아기 사자",
+    "무지개 유니콘, 별가루",
+    "아기 오리, 시냇물 여행",
+    "장난꾸러기 바람, 연날리기",
+    "공룡 알, 정글 탐험",
+    "꼬마 잠수함, 보물 상자",
+    "말하는 나무, 비밀 동굴",
+    "반딧불이, 여름밤 모험",
+    "아기 여우, 달빛 호수",
+    "용감한 기사, 주황색 고양이",
+    "피자 행성, 우주 여행",
+    "꼬마 비행기, 무지개 구름",
+    "토끼 요리사, 당근 케이크",
+    "아기 코끼리, 물총 축제",
+    "별님의 선물, 잠자리 요정",
+    "고슴도치, 겨울 숲 친구들",
+    "시우의 꼬마 로켓, 달 탐험",
+    "서아와 아기 펭귄, 얼음 나라",
+    "지호의 꼬마 로봇, 장난감 공장",
+    "하윤이의 무지개 우산, 비 오는 날",
+    "도윤이와 아기 공룡, 숲속 피크닉"
+  ];
+  const TTS_MAX_CHARS = 4000;     // 오디오북(최대 2,400자) + 제목·질문까지 잘리지 않게
+  /* 청크: 첫 덩어리(80~110자)로 빨리 재생을 시작하고, 나머지는 청크로 나눠 이어 읽는다.
+     · 짧게·보통: 첫 청크 + 나머지 = 2요청
+     · 길게: 최대 3요청
+     · 오디오북(약 1,800~2,400자): 첫 청크 + 500~650자 청크 3~4개 = 최대 5요청 */
   const TTS_FIRST_MAX = 110;      // 첫 청크 최대 글자 수 — 누르고 3~4초 안에 첫 소리가 나오도록
   const TTS_HEAD_MIN = 80;        // 첫 청크는 이만큼은 채워서 끊는다 (문단이 일찍 끝나도 다음 문단까지)
-  const TTS_LONG_TOTAL = 900;     // 이보다 긴 이야기는 남은 본문을 둘로 나눠 최대 3번 요청
+  const TTS_LONG_TOTAL = 900;     // 이보다 긴 이야기는 남은 본문을 여러 청크로 나눈다
+  const TTS_CHUNK_MAX = 650;      // 나머지 청크 하나의 최대 글자 수
+  const TTS_CHUNK_MIN = 500;      // 나머지 청크 하나의 최소 글자 수(목표)
+  const TTS_REST_MAX_CHUNKS = 4;  // 첫 청크를 뺀 나머지 청크 최대 개수 (총 5요청)
   const TTS_CACHE_MAX = 48;       // 메모리에 붙들어 두는 청크(오브젝트 URL) 최대 개수
   const MIC_MAX_MS = 8000;
   const LIVE_IDLE_MS = 12000;   // 실시간 받아쓰기: 말이 끊긴 뒤 12초 지나면 자동 종료
@@ -1033,6 +1104,7 @@
   const shelfCount = $("shelfCount");
   const stampCountEl = $("stampCount");
   const lengthPills = $("lengthPills");
+  const randBtn = $("randBtn");
   const micBtn = $("micBtn");
   const micBtnInner = $("micBtnInner");
   const stampPillEl = $("stampPill");
@@ -1087,6 +1159,7 @@
   let selected = [];
   let mood = MOODS[0];
   let storyLength = "medium";
+  let lastTheme = "";
   let books = [];
   let readLog = {};
   let readPts = {};
@@ -1151,7 +1224,7 @@
     const out = arr.filter((b) => b && typeof b === "object" && Array.isArray(b.paragraphs) && b.title).slice(0, MAX_BOOKS);
     let fixed = false;
     out.forEach((b) => {
-      if (b.length !== "short" && b.length !== "medium" && b.length !== "long") { b.length = "medium"; fixed = true; }
+      if (!LENGTH_IDS.includes(b.length)) { b.length = "medium"; fixed = true; }
     });
     if (fixed) { try { writeStore(BOOKS_KEY, out); } catch (_) {} }
     return out;
@@ -1238,11 +1311,37 @@
     });
   }
 
+  /* ---------------- 🎲 랜덤 주제 ---------------- */
+  function pickRandomTheme() {
+    let t = RANDOM_THEMES[Math.floor(Math.random() * RANDOM_THEMES.length)];
+    for (let guard = 0; guard < 8 && t === lastTheme; guard++) {
+      t = RANDOM_THEMES[Math.floor(Math.random() * RANDOM_THEMES.length)];
+    }
+    lastTheme = t;
+    return t;
+  }
+  function replayAnim(el, cls) {
+    if (!el) return;
+    el.classList.remove(cls);
+    try { void el.offsetWidth; } catch (_) {}
+    el.classList.add(cls);
+  }
+  /* 고른 랜덤 주제를 키워드 입력칸에 채우고 반짝 강조한다 (자동으로 만들지는 않는다) */
+  function fillRandomTheme() {
+    const theme = pickRandomTheme();
+    kwInput.value = theme;
+    replayAnim(kwInput, "flash");
+    replayAnim(randBtn, "pop");
+    showMsg("🎲 랜덤 주제: " + theme, "");
+    return theme;
+  }
+
   /* ---------------- loading / generating ---------------- */
   function setLoading(loading) {
     makeBtn.disabled = loading;
     if (loading) {
-      makeBtnInner.innerHTML = `<span class="spinner" aria-hidden="true"></span>현균이 이야기 쓰는 중…`;
+      const label = storyLength === "audiobook" ? "오디오북 쓰는 중…" : "현균이 이야기 쓰는 중…";
+      makeBtnInner.innerHTML = `<span class="spinner" aria-hidden="true"></span>${label}`;
     } else {
       makeBtnInner.textContent = "이야기 만들기";
     }
@@ -1260,6 +1359,12 @@
   async function generate() {
     if (busy) return;
     commitInput();
+    let autoTheme = "";
+    /* 입력한 키워드가 하나도 없으면 🎲 랜덤 주제를 골라 칸에 채우고 바로 만든다 */
+    if (!selected.length) {
+      autoTheme = fillRandomTheme();
+      commitInput();
+    }
     if (!selected.length) {
       showMsg("키워드를 1개 이상 넣어 주세요! 2개 이상 넣으면 더 재미있는 이야기가 돼요.", "warn");
       kwInput.focus();
@@ -1267,7 +1372,7 @@
     }
     busy = true;
     setLoading(true);
-    showMsg("이야기를 쓰고 있어요. 보통 5~10초 걸려요.", "");
+    showMsg("이야기를 쓰고 있어요. " + (storyLength === "audiobook" ? "오디오북이라 20~40초쯤 걸려요." : "보통 5~10초 걸려요.") + (autoTheme ? ` · 🎲 ${autoTheme}` : ""), "");
     let res, data = null;
     try {
       res = await fetch(API, {
@@ -1298,7 +1403,7 @@
       question: String(data.question || ""),
       charCount: Number(data.charCount) || data.paragraphs.join("\n").length,
       createdAt: data.createdAt || new Date().toISOString(),
-      length: (data.length === "short" || data.length === "medium" || data.length === "long") ? data.length : storyLength,
+      length: LENGTH_IDS.includes(data.length) ? data.length : storyLength,
       read: false,
       stamped: false
     };
@@ -1430,21 +1535,53 @@
     if (!restUnits.length) return [head];
     const restText = restUnits.map((u) => u.text).join(" ");
 
-    /* 보통은 나머지 전체를 한 청크로. 900자가 넘는 긴 이야기만 나머지를 둘로 나눈다 */
+    /* 짧게·보통(전체 900자 이하): 나머지 전체를 한 청크로 = 2요청 */
     if (String(text).length <= TTS_LONG_TOTAL || restUnits.length < 2) return [head, restText];
+
+    /* 긴 이야기(길게·오디오북): 나머지를 500~650자 청크로 나눈다.
+       길게는 3청크 이하, 오디오북(약 1,800~2,400자)은 첫 청크 + 3~4청크 = 최대 5요청 */
+    let n = Math.min(TTS_REST_MAX_CHUNKS, Math.max(2, Math.ceil(restText.length / TTS_CHUNK_MAX)));
+    while (n > 2 && restText.length / n < TTS_CHUNK_MIN) n--;
+    if (n > restUnits.length) n = restUnits.length;
+    if (n <= 1) return [head, restText];
+
+    /* restUnits 를 합친 글자 수(사이 공백 포함) 누적값 */
+    const prefix = [];
     let acc = 0;
-    let bestIdx = restUnits.length - 2;
-    let bestScore = Infinity;
-    const target = restText.length / 2;
-    for (let j = 0; j < restUnits.length - 1; j++) {
+    for (let j = 0; j < restUnits.length; j++) {
       acc += restUnits[j].text.length + (j ? 1 : 0);
-      let score = Math.abs(acc - target);
-      if (restUnits[j].paraEnd) score -= 80;   // 비슷하면 문단 경계에서 끊는다
-      if (score < bestScore) { bestScore = score; bestIdx = j; }
+      prefix.push(acc);
     }
-    const mid = restUnits.slice(0, bestIdx + 1).map((u) => u.text).join(" ");
-    const tail = restUnits.slice(bestIdx + 1).map((u) => u.text).join(" ");
-    return [head, mid, tail];
+    const restTotal = prefix[prefix.length - 1];
+    const cuts = [];
+    let startUnit = 0;
+    let beforeLen = -1;             // 바로 앞 청크가 끝난 곳의 누적 글자 수 (첫 청크는 -1)
+    for (let c = 0; c < n - 1; c++) {
+      const remainingChunks = n - c;
+      const target = (restTotal - beforeLen - 1) / remainingChunks;
+      const lastJ = restUnits.length - (remainingChunks - 1) - 1;   // 남은 청크에 최소 한 문장씩 남긴다
+      let best = startUnit;
+      let bestScore = Infinity;
+      for (let j = startUnit; j <= lastJ; j++) {
+        const chunkLen = prefix[j] - beforeLen - 1;
+        let score = Math.abs(chunkLen - target);
+        if (chunkLen > TTS_CHUNK_MAX) score += (chunkLen - TTS_CHUNK_MAX) * 6;   // 650자를 넘지 않게 크게 벌점
+        if (chunkLen < TTS_CHUNK_MIN) score += (TTS_CHUNK_MIN - chunkLen) * 3;   // 500자보다 짧지 않게
+        if (restUnits[j].paraEnd) score -= 45;                                    // 비슷하면 문단 경계에서 끊는다
+        if (score < bestScore) { bestScore = score; best = j; }
+      }
+      cuts.push(best);
+      beforeLen = prefix[best];
+      startUnit = best + 1;
+    }
+    const chunks = [head];
+    let from = 0;
+    cuts.forEach((c) => {
+      chunks.push(restUnits.slice(from, c + 1).map((u) => u.text).join(" "));
+      from = c + 1;
+    });
+    chunks.push(restUnits.slice(from).map((u) => u.text).join(" "));
+    return chunks.filter(Boolean);
   }
 
   function stopSpeak() {
@@ -2051,7 +2188,9 @@
   }
   function storyUnits(b) {
     const l = b && b.length ? String(b.length) : "medium";
-    return l === "short" ? 1 : 2;
+    if (l === "short") return 1;      // 0.5점
+    if (l === "audiobook") return 4;  // 2점 — 보통·길게의 두 배 분량
+    return 2;                          // 1점
   }
   function fmtPoints(units) {
     const u = Math.max(0, Math.floor(Number(units) || 0));
@@ -2239,7 +2378,7 @@
     const now = new Date();
     s.read = true;
     s.readAt = now.toISOString();
-    if (s.length !== "short" && s.length !== "medium" && s.length !== "long") s.length = "medium";
+    if (!LENGTH_IDS.includes(s.length)) s.length = "medium";
     saveBooks();
     const today = kstTodayStr(now);
     readLog[today] = (readLog[today] || 0) + 1;
@@ -2473,7 +2612,7 @@
     currentId = id;
     rdTitle.textContent = s.title;
     rdMood.textContent = (MOOD_EMOJI[s.mood] ? MOOD_EMOJI[s.mood] + " " : "") + (s.mood || "재밌는");
-    const a4 = s.charCount < 400 ? "A4 1/4 정도" : s.charCount < 800 ? "A4 반 정도" : "A4 한 장 정도";
+    const a4 = s.length === "audiobook" ? "🎧 오디오북 · 약 4~5분" : s.charCount < 400 ? "A4 1/4 정도" : s.charCount < 800 ? "A4 반 정도" : "A4 한 장 정도";
     rdLen.textContent = `약 ${s.charCount}자 · ${a4}`;
     rdKeywords.innerHTML = s.keywords.map((k) => `<span class="used-pill">#${esc(k)}</span>`).join("");
     rdBody.innerHTML = s.paragraphs.map((p) => `<p>${esc(p)}</p>`).join("");
@@ -2593,6 +2732,7 @@
     kwInput.focus();
   });
   micBtn.addEventListener("click", toggleMic);
+  if (randBtn) randBtn.addEventListener("click", () => { fillRandomTheme(); });
 
   makeBtn.addEventListener("click", generate);
   speakBtn.addEventListener("click", toggleSpeak);
