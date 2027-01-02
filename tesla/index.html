@@ -966,7 +966,7 @@
     white-space: nowrap;
   }
 
-  /* ---------- 해외추정 (kospilab.com 참고용) ---------- */
+  /* ---------- 선물추정 (kospilab.com 참고용) ---------- */
   .kest-head {
     display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
     padding: 2px 2px 6px; border-bottom: 1px solid var(--border);
@@ -1067,7 +1067,7 @@
   .kest-foot { padding: 6px 2px 0; font-size: 10.5px; color: var(--muted); line-height: 1.35; }
   .kest-empty-link { display: inline-block; margin-top: 8px; }
 
-  /* ---------- 해외추정 상단: 국내·미국 지수 + 미국 선물 ---------- */
+  /* ---------- 선물추정 상단: 국내·미국 지수 + 미국 선물 ---------- */
   #estIdxBox { margin-bottom: 9px; }
   .estg-top {
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
@@ -1797,7 +1797,7 @@
             <button type="button" class="cal-nav-btn stock-tab-btn active" data-stab="my">관심종목</button>
             <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="rank_us">미국</button>
             <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="rank_kr">한국</button>
-            <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="kospi_est">해외추정</button>
+            <button type="button" class="cal-nav-btn stock-tab-btn" data-stab="kospi_est">선물추정</button>
           </div>
           <div id="estIdxBox" style="display:none"></div>
           <div id="stockRankBox" style="display:none"></div>
@@ -4623,7 +4623,7 @@ function renderStockRank() {
   }
 }
 
-/* ================= 해외추정 (kospilab.com 참고용) ================= */
+/* ================= 선물추정 (kospilab.com 참고용) ================= */
 /* kospilab.com/api/prices 실시간 JSON을 auth.oioeh.com/proxy로 받아 쓴다 (s-maxage=5 · 가벼운 응답 → 20초마다 갱신) */
 const KOSPI_EST_API = "https://kospilab.com/api/prices";
 const KOSPI_EST_HOME = "https://kospilab.com/#dashboard";
@@ -4879,7 +4879,7 @@ function fmtEstUsBasisDate(ts) {
   }
 }
 
-/* ---- 해외추정 종목 목록 (편집 가능 · localStorage tesla_est_list_v1) ---- */
+/* ---- 선물추정 종목 목록 (편집 가능 · localStorage tesla_est_list_v1) ---- */
 const EST_LIST_KEY = "tesla_est_list_v1";
 const EST_KOSPILAB_PRESETS = ["삼성전자", "SK하이닉스", "현대차", "삼성전기", "한미반도체", "NAVER", "LG전자"];
 const EST_DEFAULT_LIST = [
@@ -4936,7 +4936,7 @@ function hasEstItem(id) {
   return estList.some((x) => estItemId(x) === id);
 }
 
-/* ---- 해외추정 목록의 Naver 시세(미국·국내 종목/지수) ---- */
+/* ---- 선물추정 목록의 Naver 시세(미국·국내 종목/지수) ---- */
 let estNaverQuotes = { krStock: {}, krIdx: {}, usStock: {}, usIdx: {} };
 let estNaverErr = "";
 let estNaverAt = 0;
@@ -4954,7 +4954,7 @@ function estNaverGet(it) {
 }
 
 function estUsdKrwRate() {
-  /* 해외추정 탭 안에서는 위에 표시한 kospilab USD/KRW와 같은 환율로 환산한다 */
+  /* 선물추정 탭 안에서는 위에 표시한 kospilab USD/KRW와 같은 환율로 환산한다 */
   const fx = kestData && kestData.fx;
   if (fx && isFinite(fx.usdKrw) && fx.usdKrw > 0) return fx.usdKrw;
   if (isFinite(lastUsdKrw) && lastUsdKrw > 0) return lastUsdKrw;
@@ -5062,7 +5062,7 @@ function renderEstKospilabRow(it, d) {
   if (!s) {
     const inner =
       `<div class="kest-left">` +
-        `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(it.name)}</span><span class="kest-badge">해외추정</span></div>` +
+        `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(it.name)}</span><span class="kest-badge">선물추정</span></div>` +
         `<div class="kest-sub">추정가 없음 · kospilab에 아직 없는 종목이에요</div>` +
       `</div>` +
       `<div class="kest-right"><div class="kest-pct flat">-</div><div class="kest-krw">-</div></div>`;
@@ -5078,7 +5078,7 @@ function renderEstKospilabRow(it, d) {
   const sub = [usdTxt ? escapeHtml(usdTxt) : "", escapeHtml(basis) + chTxt].filter(Boolean).join(" · ");
   const inner =
     `<div class="kest-left">` +
-      `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(s.name)}</span><span class="kest-badge">해외추정</span></div>` +
+      `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(s.name)}</span><span class="kest-badge">선물추정</span></div>` +
       `<div class="kest-sub">${sub}</div>` +
     `</div>` +
     `<div class="kest-right">` +
@@ -5298,7 +5298,7 @@ function renderKospiEst(box) {
   });
 }
 
-/* ---- 해외추정 편집 패널 (추가·삭제, 검색은 기존 네이버 자동완성 헬퍼 재사용) ---- */
+/* ---- 선물추정 편집 패널 (추가·삭제, 검색은 기존 네이버 자동완성 헬퍼 재사용) ---- */
 function estSetAddMsg(text) {
   estAddMsgText = text || "";
   const m = document.getElementById("kestAddMsg");
@@ -5367,7 +5367,7 @@ function renderEstAddResults(list, q) {
   box.innerHTML = list.slice(0, 10).map((it, idx) => {
     const id = it.src === "kospilab" ? "kospilab:" + String(it.name || "").replace(/\s+/g, "") : estItemId(it);
     const added = hasEstItem(id);
-    const flag = it.src === "kospilab" ? "해외추정" : (it.nation === "KOR" ? "🇰🇷" : "🇺🇸");
+    const flag = it.src === "kospilab" ? "선물추정" : (it.nation === "KOR" ? "🇰🇷" : "🇺🇸");
     const small = it.src === "kospilab" ? "(kospilab 추정가)" : `(${escapeHtml(it.code || it.reutersCode || "")}${it.isEtf ? " · ETF" : ""})`;
     return `<div class="kest-resrow"><span class="kest-resspan">${flag} ${escapeHtml(it.name || it.code)} <small style="color:var(--muted)">${small}</small></span>` +
       `<button type="button" class="kest-addbtn" data-est-sug="${idx}"${added ? " disabled" : ""}>${added ? "✓ 추가됨" : "+ 추가"}</button></div>`;
@@ -5479,7 +5479,7 @@ function estAddItem(it) {
   return true;
 }
 
-/* ================= 해외추정 상단: 국내·미국 지수 + 미국 선물 ================= */
+/* ================= 선물추정 상단: 국내·미국 지수 + 미국 선물 ================= */
 const EST_IDX_TTL_MS = 60000;
 const EST_KR_IDX = [
   { code: "KOSPI", name: "KOSPI" },
