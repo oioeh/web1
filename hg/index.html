@@ -1347,7 +1347,7 @@
       giftClaimBtn.classList.add("armed");
       giftClaimBtn.textContent = "한 번 더 누르면 새로 모아요!";
       if (giftArmTimer) clearTimeout(giftArmTimer);
-      giftArmTimer = setTimeout(() => { if (giftClaimBtn) { giftClaimBtn.classList.remove("armed"); giftClaimBtn.textContent = "선물 받았어요 · 새로 모으기"; } }, 3000);
+      giftArmTimer = setTimeout(() => { if (giftClaimBtn) { giftClaimBtn.classList.remove("armed"); giftClaimBtn.textContent = "선물 받았어요 · 새로 모으기"; } }, 8000);
       return;
     }
     if (giftArmTimer) clearTimeout(giftArmTimer);
