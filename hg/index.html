@@ -126,6 +126,7 @@
   .mic-btn:disabled { opacity: 0.7; cursor: wait; }
   .mic-btn.recording { background: var(--pink-soft); color: var(--pink); border-color: rgba(217,79,122,0.45); animation: recPulse 1.1s ease-in-out infinite; }
   .mic-btn.listening { background: var(--card-2); color: var(--muted); border-color: var(--border); }
+  .mic-btn.live { box-shadow: 0 0 0 4px rgba(217,79,122,0.14); }
   @keyframes recPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(0.975); opacity: 0.85; } }
   .kw-help { margin-top: 7px; font-size: 11.5px; color: var(--muted); font-weight: 400; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 
@@ -352,11 +353,6 @@
   .cert-overlay[hidden] { display: none; }
   .cert-modal { width: 100%; max-width: 720px; margin: 0 auto; }
   .cert-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
-  .cert-name-lbl { display: inline-flex; align-items: center; gap: 5px; margin-right: auto; font-size: 12.5px; font-weight: 800; color: #fff; }
-  .cert-name-input {
-    width: 110px; min-width: 0; border: 0; border-radius: 9px; padding: 7px 8px; font: inherit; font-size: 16px; font-weight: 800;
-    color: var(--text); background: #fff; outline: none;
-  }
   .cert-print, .cert-close {
     border: 0; border-radius: 10px; min-height: 40px; padding: 8px 13px; font-size: 14px; font-weight: 800; cursor: pointer;
     word-break: keep-all;
@@ -364,29 +360,86 @@
   .cert-print { background: var(--accent); color: #fff; }
   .cert-close { background: #fff; color: var(--text); }
   .cert-sheet {
-    width: 100%; background: #fffdf6; border-radius: 14px; padding: 10px;
-    box-shadow: 0 12px 32px rgba(0,0,0,0.28); color: #2a241d;
+    width: 100%; border-radius: 14px; padding: 10px;
+    background: #fffdf5;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.28); color: #2a2012;
   }
   .cert-inner {
-    position: relative; background: #fffdf6; border: 4px double #c98600; border-radius: 8px;
-    padding: 26px 16px 24px; text-align: center; word-break: keep-all; overflow-wrap: anywhere;
+    position: relative; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 36%, #fffef9 0%, #fffbea 56%, #f6ebcb 100%);
+    border: 3px solid #b88a1e; border-radius: 6px;
+    padding: 44px 30px 28px; text-align: center;
+    color: #2a2012; word-break: keep-all; overflow-wrap: anywhere;
+    font-family: 'AppleMyungjo', 'Batang', 'Nanum Myeongjo', 'NanumSquareRound', Georgia, serif;
   }
-  .cert-stars { font-size: 16px; letter-spacing: 4px; margin-bottom: 8px; }
-  .cert-kind { display: inline-block; font-size: 13.5px; font-weight: 800; letter-spacing: 2px; color: #c98600; border: 1.5px solid rgba(201,134,0,0.5); border-radius: 999px; padding: 4px 14px; background: #fff5d6; }
-  .cert-title { margin: 14px 0 4px; font-size: 40px; font-weight: 800; letter-spacing: 14px; text-indent: 14px; color: #2a241d; line-height: 1.2; }
-  .cert-recipient { margin-top: 16px; font-size: 22px; font-weight: 800; color: #2a241d; }
-  .cert-recipient span { border-bottom: 2px solid #c98600; padding: 0 6px 2px; }
-  .cert-body { margin: 18px 4px 0; font-size: 15.5px; font-weight: 500; line-height: 1.95; color: #3a3226; }
-  .cert-stat { margin-top: 14px; font-size: 13px; font-weight: 800; color: #9a6a00; }
-  .cert-date { margin-top: 20px; font-size: 15px; font-weight: 700; color: #3a3226; }
-  .cert-sign { margin-top: 10px; font-size: 19px; font-weight: 800; letter-spacing: 4px; color: #2a241d; }
-  .cert-stamp { position: absolute; right: 10px; bottom: 8px; font-size: 30px; transform: rotate(-12deg); opacity: 0.9; }
+  .cert-inner::before {
+    content: ""; position: absolute; inset: 6px; border: 1px solid #d4ad47; border-radius: 3px;
+    pointer-events: none;
+  }
+  .cert-corner { position: absolute; width: 58px; height: 58px; pointer-events: none; z-index: 1; }
+  .cert-corner.c-tl { top: 5px; left: 5px; }
+  .cert-corner.c-tr { top: 5px; right: 5px; transform: scaleX(-1); }
+  .cert-corner.c-bl { bottom: 5px; left: 5px; transform: scaleY(-1); }
+  .cert-corner.c-br { bottom: 5px; right: 5px; transform: scale(-1, -1); }
+  .cert-serial { position: absolute; top: 16px; left: 22px; font-size: 11.5px; font-weight: 700; letter-spacing: 1px; color: #8a6a1e; text-align: left; }
+  .cert-crest { width: 112px; max-width: 46%; margin: 0 auto 2px; line-height: 0; }
+  .cert-crest svg { width: 100%; height: auto; display: block; }
+  .cert-kind { font-size: 13.5px; font-weight: 800; letter-spacing: 7px; text-indent: 7px; color: #8a6a1e; }
+  .cert-title {
+    margin: 2px 0 0; font-size: 48px; font-weight: 800; letter-spacing: 18px; text-indent: 18px;
+    color: #2a2012; line-height: 1.25;
+  }
+  .cert-rule {
+    position: relative; width: 170px; max-width: 70%; height: 2px; margin: 4px auto 0;
+    background: linear-gradient(90deg, rgba(184,138,30,0) 0%, #b88a1e 22%, #b88a1e 78%, rgba(184,138,30,0) 100%);
+  }
+  .cert-rule::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+    background: #b88a1e; transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .cert-recipient {
+    display: flex; align-items: baseline; justify-content: flex-end; gap: 6px;
+    margin-top: 24px; font-size: 20px; font-weight: 800; color: #2a2012; text-align: right;
+  }
+  .cert-rlabel { flex: none; letter-spacing: 2px; white-space: nowrap; }
+  .cert-name-input {
+    min-width: 4em; max-width: 70%; width: 5.5em; border: 0; border-bottom: 1.5px solid #c9a227;
+    border-radius: 0; padding: 0 6px 2px; font: inherit; font-size: inherit; font-weight: 800;
+    color: #2a2012; background: transparent; text-align: center; outline: none; line-height: 1.3;
+  }
+  .cert-name-input:focus { background: rgba(201,162,39,0.14); border-radius: 4px; }
+  .cert-body { margin: 20px 4px 0; font-size: 16px; font-weight: 500; line-height: 1.95; color: #3a3226; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+  .cert-body b { font-weight: 800; color: #9a6a00; }
+  .cert-stat {
+    display: inline-block; margin-top: 14px; padding: 4px 14px; border-radius: 999px;
+    border: 1px solid rgba(184,138,30,0.45); background: rgba(255,246,214,0.85);
+    font-size: 13px; font-weight: 800; color: #8a6a1e; line-height: 1.5; word-break: keep-all;
+    font-family: 'NanumSquareRound', 'Apple SD Gothic Neo', sans-serif;
+  }
+  .cert-date { margin-top: 18px; font-size: 16px; font-weight: 700; color: #3a3226; letter-spacing: 0.5px; }
+  .cert-sign-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px; }
+  .cert-sign { font-size: 22px; font-weight: 800; letter-spacing: 6px; text-indent: 6px; color: #2a2012; }
+  .cert-seal { flex: none; width: 46px; height: 46px; margin-left: -4px; transform: rotate(-8deg); opacity: 0.85; line-height: 0; }
+  .cert-seal svg { width: 100%; height: 100%; display: block; }
   @media (max-width: 420px) {
     .cert-sheet { padding: 7px; }
-    .cert-inner { padding: 20px 10px 18px; }
-    .cert-title { font-size: 34px; letter-spacing: 10px; text-indent: 10px; }
-    .cert-recipient { font-size: 20px; }
-    .cert-body { font-size: 14.5px; line-height: 1.85; }
+    .cert-inner { padding: 30px 12px 20px; }
+    .cert-corner { width: 42px; height: 42px; }
+    .cert-serial { top: 11px; left: 15px; font-size: 10px; }
+    .cert-crest { width: 88px; margin-top: 8px; }
+    .cert-kind { font-size: 12px; letter-spacing: 5px; text-indent: 5px; }
+    .cert-title { font-size: 36px; letter-spacing: 12px; text-indent: 12px; }
+    .cert-recipient { margin-top: 18px; font-size: 17px; }
+    .cert-body { margin-top: 16px; font-size: 13px; line-height: 1.9; }
+    .cert-stat { font-size: 11.5px; padding: 3px 11px; margin-top: 12px; }
+    .cert-date { margin-top: 14px; font-size: 14px; }
+    .cert-sign { font-size: 18px; letter-spacing: 4px; text-indent: 4px; }
+    .cert-sign-row { margin-top: 4px; gap: 6px; }
+    .cert-seal { width: 38px; height: 38px; }
+  }
+  @media (max-width: 370px) {
+    .cert-inner { padding-left: 9px; padding-right: 9px; }
+    .cert-body { font-size: 12px; }
   }
   @media print {
     @page { size: A4 portrait; margin: 12mm; }
@@ -399,28 +452,46 @@
     .cert-modal { max-width: none !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
     .cert-tools { display: none !important; }
     .cert-sheet {
-      width: 100% !important; max-width: none !important; height: 250mm !important; margin: 0 !important; padding: 0 !important;
-      border-radius: 0 !important; box-shadow: none !important; page-break-inside: avoid;
+      width: 100% !important; max-width: none !important; height: 268mm !important; margin: 0 !important; padding: 0 !important;
+      border-radius: 0 !important; box-shadow: none !important; background: transparent !important; page-break-inside: avoid;
     }
-    .cert-inner { height: 100% !important; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20mm 14mm; }
+    .cert-inner {
+      height: 100% !important; box-sizing: border-box !important;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24mm 18mm !important; border-radius: 0 !important;
+    }
+    .cert-recipient { align-self: stretch; padding-right: 10mm; }
+    .cert-title { font-size: 54px; letter-spacing: 20px; text-indent: 20px; }
+    .cert-body { font-size: 18px; }
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   }
   .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; min-width: 0; }
-  .cal-dow { text-align: center; font-size: 11.5px; font-weight: 800; color: var(--muted); padding: 2px 0 3px; }
+  .cal-dow { text-align: center; font-size: 14px; font-weight: 800; color: var(--muted); padding: 2px 0 4px; }
   .cal-dow.sun { color: var(--pink); }
   .cal-dow.sat { color: var(--sky); }
   .cal-cell {
-    min-width: 0; height: 54px; border: 1.5px solid transparent; border-radius: 10px; background: var(--bg);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 1px; line-height: 1;
+    min-width: 0; min-height: 64px; border: 1.5px solid transparent; border-radius: 10px; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 1px; line-height: 1;
     overflow: hidden;
   }
   .cal-cell.empty { background: transparent; }
-  .cal-day { font-size: 11px; font-weight: 800; color: var(--muted); }
+  .cal-day { font-size: 15px; font-weight: 800; color: var(--muted); line-height: 1.05; }
   .cal-cell.sun .cal-day { color: var(--pink); }
   .cal-cell.sat .cal-day { color: var(--sky); }
-  .cal-mark { font-size: 10px; font-weight: 800; white-space: nowrap; }
+  .cal-mark { font-size: 12px; font-weight: 800; white-space: nowrap; line-height: 1.1; }
   .cal-mark.read { color: var(--sky); }
-  .cal-mark.star { font-size: 12.5px; line-height: 1; }
+  .cal-mark.star { font-size: 17px; line-height: 1; }
+  @media (max-width: 400px) {
+    .cal-dow { font-size: 12.5px; }
+  }
+  @media (min-width: 520px) {
+    .cal-grid { gap: 6px; }
+    .cal-dow { font-size: 15px; }
+    .cal-cell { min-height: 88px; gap: 3px; border-radius: 12px; }
+    .cal-day { font-size: 18px; }
+    .cal-mark { font-size: 15px; }
+    .cal-mark.star { font-size: 23px; }
+  }
   .cal-cell.today { border-color: var(--accent); background: var(--accent-soft); }
   .cal-cell.today .cal-day { color: var(--accent); }
   .cal-cell.has-star { border-color: rgba(201,134,0,0.55); background: #fff7dc; }
@@ -560,21 +631,105 @@
   <div class="cert-overlay" id="certOverlay" hidden>
     <div class="cert-modal" role="dialog" aria-modal="true" aria-label="독서 왕 상장">
       <div class="cert-tools">
-        <label class="cert-name-lbl">이름 <input type="text" id="certName" class="cert-name-input" value="김현균" maxlength="12" autocomplete="off" aria-label="상장에 넣을 이름"></label>
         <button type="button" class="cert-print" id="certPrintBtn">🖨 인쇄하기</button>
         <button type="button" class="cert-close" id="certCloseBtn">닫기</button>
       </div>
       <div class="cert-sheet" id="certSheet">
         <div class="cert-inner">
-          <div class="cert-stars" aria-hidden="true">⭐ ✨ ⭐ ✨ ⭐</div>
-          <div class="cert-kind">독서 왕</div>
+          <svg class="cert-corner c-tl" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="#b88a1e" stroke-width="2.4" stroke-linecap="round">
+              <path d="M5 34 C5 18 18 5 34 5"/>
+              <path d="M12 40 C12 24 24 12 40 12"/>
+            </g>
+            <path d="M14 14 l5.5 5.5 -5.5 5.5 -5.5 -5.5z" fill="#b88a1e"/>
+            <g fill="#d4ad47">
+              <circle cx="42" cy="6.5" r="2.2"/>
+              <circle cx="6.5" cy="42" r="2.2"/>
+              <circle cx="48" cy="16" r="1.7"/>
+              <circle cx="16" cy="48" r="1.7"/>
+            </g>
+          </svg>
+          <svg class="cert-corner c-tr" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="#b88a1e" stroke-width="2.4" stroke-linecap="round">
+              <path d="M5 34 C5 18 18 5 34 5"/>
+              <path d="M12 40 C12 24 24 12 40 12"/>
+            </g>
+            <path d="M14 14 l5.5 5.5 -5.5 5.5 -5.5 -5.5z" fill="#b88a1e"/>
+            <g fill="#d4ad47">
+              <circle cx="42" cy="6.5" r="2.2"/>
+              <circle cx="6.5" cy="42" r="2.2"/>
+              <circle cx="48" cy="16" r="1.7"/>
+              <circle cx="16" cy="48" r="1.7"/>
+            </g>
+          </svg>
+          <svg class="cert-corner c-bl" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="#b88a1e" stroke-width="2.4" stroke-linecap="round">
+              <path d="M5 34 C5 18 18 5 34 5"/>
+              <path d="M12 40 C12 24 24 12 40 12"/>
+            </g>
+            <path d="M14 14 l5.5 5.5 -5.5 5.5 -5.5 -5.5z" fill="#b88a1e"/>
+            <g fill="#d4ad47">
+              <circle cx="42" cy="6.5" r="2.2"/>
+              <circle cx="6.5" cy="42" r="2.2"/>
+              <circle cx="48" cy="16" r="1.7"/>
+              <circle cx="16" cy="48" r="1.7"/>
+            </g>
+          </svg>
+          <svg class="cert-corner c-br" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="#b88a1e" stroke-width="2.4" stroke-linecap="round">
+              <path d="M5 34 C5 18 18 5 34 5"/>
+              <path d="M12 40 C12 24 24 12 40 12"/>
+            </g>
+            <path d="M14 14 l5.5 5.5 -5.5 5.5 -5.5 -5.5z" fill="#b88a1e"/>
+            <g fill="#d4ad47">
+              <circle cx="42" cy="6.5" r="2.2"/>
+              <circle cx="6.5" cy="42" r="2.2"/>
+              <circle cx="48" cy="16" r="1.7"/>
+              <circle cx="16" cy="48" r="1.7"/>
+            </g>
+          </svg>
+
+          <div class="cert-serial" id="certSerial">제 2027-01 호</div>
+
+          <div class="cert-crest" aria-hidden="true">
+            <svg viewBox="0 0 120 56">
+              <g id="certSprig">
+                <path d="M57 52 C37 50 21 37 16 17" fill="none" stroke="#b88a1e" stroke-width="1.8" stroke-linecap="round"/>
+                <ellipse cx="48" cy="50" rx="5" ry="2.3" transform="rotate(-15 48 50)" fill="#b88a1e"/>
+                <ellipse cx="38" cy="46" rx="5" ry="2.3" transform="rotate(-27 38 46)" fill="#d4ad47"/>
+                <ellipse cx="29" cy="39.5" rx="5" ry="2.3" transform="rotate(-35 29 39.5)" fill="#b88a1e"/>
+                <ellipse cx="22" cy="30.5" rx="5" ry="2.3" transform="rotate(-40 22 30.5)" fill="#d4ad47"/>
+                <ellipse cx="17.8" cy="22.5" rx="4.6" ry="2.2" transform="rotate(-41 17.8 22.5)" fill="#b88a1e"/>
+                <ellipse cx="16" cy="16" rx="3.6" ry="2" transform="rotate(-45 16 16)" fill="#d4ad47"/>
+              </g>
+              <use href="#certSprig" transform="translate(120 0) scale(-1 1)"/>
+              <polygon points="60,9 63.29,17.47 72.37,17.98 65.33,23.73 67.64,32.52 60,27.6 52.36,32.52 54.67,23.73 47.63,17.98 56.71,17.47" fill="#b88a1e"/>
+              <polygon points="60,13.5 62.12,19.09 68.08,19.37 63.42,23.11 65,28.88 60,25.6 55,28.88 56.58,23.11 51.92,19.37 57.88,19.09" fill="#f6d878"/>
+            </svg>
+          </div>
+          <div class="cert-kind">독 서 왕</div>
           <div class="cert-title">상 장</div>
-          <div class="cert-recipient"><span id="certRecipient">김현균</span> 어린이</div>
-          <p class="cert-body">위 어린이는 하루에 이야기 5개씩 꾸준히 읽어 별 도장 10개를 모았기에 엄마·아빠의 기쁜 마음을 담아 이 상장을 수여합니다.</p>
-          <div class="cert-stat" id="certStat">⭐ 별 도장 0개 · 📖 총 읽은 이야기 0개</div>
+          <div class="cert-rule" aria-hidden="true"></div>
+
+          <div class="cert-recipient">
+            <span class="cert-rlabel">성 명 :</span>
+            <input type="text" id="certName" class="cert-name-input" value="김현균" maxlength="12" autocomplete="off" aria-label="상장에 넣을 이름" placeholder="현균">
+          </div>
+
+          <p class="cert-body">위 어린이는 하루에 이야기 5개씩 꾸준히 읽어<br><b>총 50권(별 도장 10개)</b>을 달성하였기에<br>엄마·아빠의 기쁜 마음을 담아 이 상장을 수여합니다.</p>
+          <div class="cert-stat" id="certStat">⭐ 별 도장 0/10개 · 누적 읽은 이야기 0권</div>
           <div class="cert-date" id="certDate">2027년 1월 2일</div>
-          <div class="cert-sign">엄마 · 아빠</div>
-          <div class="cert-stamp" aria-hidden="true">⭐</div>
+          <div class="cert-sign-row">
+            <div class="cert-sign">엄마 · 아빠</div>
+            <span class="cert-seal" aria-hidden="true">
+              <svg viewBox="0 0 64 64">
+                <rect x="3" y="3" width="58" height="58" rx="9" fill="rgba(190,40,34,0.08)" stroke="#be2822" stroke-width="4"/>
+                <rect x="9.5" y="9.5" width="45" height="45" rx="4" fill="none" stroke="#be2822" stroke-width="1.6"/>
+                <text x="32" y="28" text-anchor="middle" font-family="'AppleMyungjo','Batang','Nanum Myeongjo',serif" font-size="21" font-weight="800" fill="#be2822">칭</text>
+                <text x="32" y="51" text-anchor="middle" font-family="'AppleMyungjo','Batang','Nanum Myeongjo',serif" font-size="21" font-weight="800" fill="#be2822">찬</text>
+              </svg>
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -599,7 +754,6 @@
   const TTS_API = "https://auth.oioeh.com/hg/tts";
   const STT_API = "https://auth.oioeh.com/hg/stt";
   const BOOKS_KEY = "hg_books_v1";
-  const STARS_KEY = "hg_stars_v1";          // 예전 버전(이야기마다 별 1개) — 처음 한 번만 옮겨 담는다
   const READ_KEY = "hg_read_log_v1";       // { "YYYY-MM-DD": 그날 읽은 이야기 수 }
   const STARDAYS_KEY = "hg_star_days_v1"; // { "YYYY-MM-DD": 1 } — 하루 5개 이상 읽으면 별 도장 1개 (하루 최대 1개)
   const GIFT_KEY = "hg_gift_claimed_v1";   // 선물로 받은 별 도장 수(다음 10개를 새로 모음)
@@ -614,6 +768,8 @@
   ];
   const TTS_MAX_CHARS = 2400;
   const MIC_MAX_MS = 8000;
+  const LIVE_IDLE_MS = 12000;   // 실시간 받아쓰기: 말이 끊긴 뒤 12초 지나면 자동 종료
+  const LIVE_HARD_MS = 30000;   // 아무리 길어도 30초에서 자동 종료
   const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQQAAAAAAQAAAAAA";
   const MOOD_EMOJI = { "재밌는": "😆", "모험": "🗺️", "따뜻한": "🌷", "웃긴": "😂" };
   const QUICK = ["공룡", "우주", "소방차", "고양이", "로봇", "바다", "축구", "아이스크림"];
@@ -670,7 +826,7 @@
   const certBtn = $("certBtn");
   const certOverlay = $("certOverlay");
   const certNameInput = $("certName");
-  const certRecipient = $("certRecipient");
+  const certSerial = $("certSerial");
   const certStat = $("certStat");
   const certDate = $("certDate");
   const certPrintBtn = $("certPrintBtn");
@@ -701,6 +857,14 @@
   let micChunks = [];
   let micTimer = null;
   let micMode = "idle";
+  let liveRec = null;
+  let liveIdleTimer = null;
+  let liveHardTimer = null;
+  let liveStopTimer = null;
+  let liveBase = "";
+  let liveFinal = "";
+  let liveInterim = "";
+  let liveGotAny = false;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -742,6 +906,7 @@
   }
 
   function commitInput() {
+    if (micMode === "live" || (micMode === "listening" && liveRec)) cancelLive();
     const v = kwInput.value;
     if (!v) return;
     const parts = v.split(/[,，]/);
@@ -1038,13 +1203,158 @@
     playTts(url);
   }
 
-  /* ---------------- 말로 넣기 (녹음 → /hg/stt → 키워드) ---------------- */
+  /* ---------------- 말로 넣기 1) 말하는 대로 실시간 타이핑 (SpeechRecognition) ---------------- */
+  function getSpeechRec() {
+    return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  }
+  function liveJoin(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    return /[\s,，]$/.test(a) ? a + b : a + " " + b;
+  }
+  function liveCompose(base, fin, inter) {
+    let spoken = fin || "";
+    if (inter) spoken = liveJoin(spoken, inter);
+    spoken = spoken.replace(/\s+/g, " ").trim();
+    const b = String(base || "").replace(/\s+$/, "");
+    if (!b) return spoken;
+    if (!spoken) return b;
+    return /[,，]$/.test(b) ? b + " " + spoken : b + ", " + spoken;
+  }
+  function liveClearTimers() {
+    if (liveIdleTimer) { clearTimeout(liveIdleTimer); liveIdleTimer = null; }
+    if (liveHardTimer) { clearTimeout(liveHardTimer); liveHardTimer = null; }
+    if (liveStopTimer) { clearTimeout(liveStopTimer); liveStopTimer = null; }
+  }
+  function liveDetach(rec, keep) {
+    liveClearTimers();
+    if (liveRec === rec) liveRec = null;
+    try { rec.onresult = null; rec.onerror = null; rec.onend = null; } catch (_) {}
+    if (!keep) { try { rec.abort(); } catch (_) {} }
+  }
+  function liveArmIdle() {
+    if (liveIdleTimer) clearTimeout(liveIdleTimer);
+    liveIdleTimer = setTimeout(() => { if (micMode === "live") stopLiveRecognition(); }, LIVE_IDLE_MS);
+  }
+  function liveFinishMessage() {
+    micSetMode("idle");
+    if (liveGotAny && kwInput.value.trim()) {
+      showMsg("🎤 다 들었어요! 엔터나 추가를 눌러 키워드로 넣어요!", "");
+    } else {
+      showMsg("소리가 잘 안 들렸어요. 다시 한 번 말해 볼까요?", "warn");
+    }
+  }
+  function cancelLive() {
+    const rec = liveRec;
+    if (rec) liveDetach(rec, false);
+    liveClearTimers();
+    if (micMode === "live" || micMode === "listening") micSetMode("idle");
+  }
+  function startLiveRecognition() {
+    const SR = getSpeechRec();
+    if (!SR) { startRecorder(); return; }
+    showMsg("", "");
+    let rec = null;
+    try { rec = new SR(); } catch (_) { startRecorder(); return; }
+    liveRec = rec;
+    liveBase = String(kwInput.value || "").replace(/\s+$/, "");
+    liveFinal = "";
+    liveInterim = "";
+    liveGotAny = false;
+    try {
+      rec.lang = "ko-KR";
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+    } catch (_) {}
+    rec.onresult = (ev) => {
+      if (liveRec !== rec) return;
+      const res = (ev && ev.results) || [];
+      let fin = "", inter = "";
+      for (let i = 0; i < res.length; i++) {
+        const r = res[i];
+        if (!r || !r[0]) continue;
+        const txt = String(r[0].transcript || "");
+        if (!txt) continue;
+        if (r.isFinal) fin = liveJoin(fin, txt);
+        else inter = liveJoin(inter, txt);
+      }
+      fin = fin.replace(/\s+/g, " ").trim();
+      inter = inter.replace(/\s+/g, " ").trim();
+      if (fin || inter) { liveGotAny = true; liveArmIdle(); }
+      liveFinal = fin;
+      liveInterim = inter;
+      const next = liveCompose(liveBase, liveFinal, liveInterim);
+      if (kwInput.value !== next) kwInput.value = next;
+    };
+    rec.onerror = (ev) => {
+      if (liveRec !== rec) return;
+      const err = ev && ev.error ? String(ev.error) : "";
+      if (err === "aborted") return;
+      const gotAny = liveGotAny;
+      liveDetach(rec, false);
+      if (err === "not-allowed") {
+        micSetMode("idle");
+        showMsg("마이크 권한을 허용해 주셔야 말로 넣을 수 있어요!", "warn");
+        return;
+      }
+      if (err === "audio-capture") {
+        micSetMode("idle");
+        showMsg("마이크를 쓸 수 없어요. Safari에서 열어 보거나 마이크 권한을 허용해 주세요!", "warn");
+        return;
+      }
+      if (!gotAny && (err === "network" || err === "service-not-allowed" || err === "language-not-supported" || err === "bad-grammar" || !err)) {
+        micSetMode("idle");
+        startRecorder(); /* 실시간 받아쓰기를 못 쓰는 환경이면 기존 녹음 → /hg/stt 로 넘어간다 */
+        return;
+      }
+      if (err === "no-speech" || gotAny) { liveFinishMessage(); return; }
+      micSetMode("idle");
+      showMsg("말을 알아듣지 못했어요. 잠시 후 다시 한 번 말해 볼까요?", "warn");
+    };
+    rec.onend = () => {
+      if (liveRec !== rec) return;
+      liveDetach(rec, true);
+      liveFinishMessage();
+    };
+    try {
+      rec.start();
+    } catch (e) {
+      liveDetach(rec, false);
+      micSetMode("idle");
+      const nm = e && e.name ? String(e.name) : "";
+      if (nm === "NotAllowedError" || nm === "SecurityError") showMsg("마이크 권한을 허용해 주셔야 말로 넣을 수 있어요!", "warn");
+      else startRecorder();
+      return;
+    }
+    micSetMode("live");
+    liveArmIdle();
+    if (liveHardTimer) clearTimeout(liveHardTimer);
+    liveHardTimer = setTimeout(() => { if (micMode === "live") stopLiveRecognition(); }, LIVE_HARD_MS);
+  }
+  function stopLiveRecognition() {
+    const rec = liveRec;
+    if (!rec) { micSetMode("idle"); return; }
+    if (liveIdleTimer) { clearTimeout(liveIdleTimer); liveIdleTimer = null; }
+    if (liveHardTimer) { clearTimeout(liveHardTimer); liveHardTimer = null; }
+    micSetMode("listening");
+    try { rec.stop(); } catch (_) { try { rec.abort(); } catch (_) {} }
+    if (liveStopTimer) clearTimeout(liveStopTimer);
+    liveStopTimer = setTimeout(() => {
+      if (liveRec !== rec) return;
+      liveDetach(rec, false);
+      liveFinishMessage();
+    }, 1500);
+  }
+
+  /* ---------------- 말로 넣기 2) 녹음 → /hg/stt → 키워드 (폴백) ---------------- */
   function micSetMode(mode) {
     micMode = mode;
     micBtn.disabled = false;
-    micBtn.classList.remove("recording", "listening");
-    micBtn.setAttribute("aria-pressed", mode === "recording" ? "true" : "false");
+    micBtn.classList.remove("recording", "listening", "live");
+    micBtn.setAttribute("aria-pressed", mode === "recording" || mode === "live" ? "true" : "false");
     if (mode === "recording") { micBtn.classList.add("recording"); micBtnInner.textContent = "⏹ 다 말했어요"; }
+    else if (mode === "live") { micBtn.classList.add("recording", "live"); micBtnInner.textContent = "⏹ 다 말했어요"; }
     else if (mode === "listening") { micBtn.classList.add("listening"); micBtnInner.textContent = "👂 듣고 있어요…"; micBtn.disabled = true; }
     else { micBtnInner.textContent = "🎤 말로 넣기"; }
   }
@@ -1111,6 +1421,11 @@
   async function toggleMic() {
     if (micMode === "listening") return;
     if (micMode === "recording") { stopMicRecording(); return; }
+    if (micMode === "live") { stopLiveRecognition(); return; }
+    if (getSpeechRec()) { startLiveRecognition(); return; }
+    await startRecorder();
+  }
+  async function startRecorder() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
       showMsg("마이크를 쓸 수 없어요. Safari에서 열어 보거나 마이크 권한을 허용해 주세요!", "warn");
       return;
@@ -1155,11 +1470,11 @@
     Object.keys(readLog).forEach((k) => { n += Math.max(0, Math.floor(Number(readLog[k]) || 0)); });
     return n;
   }
+  function isStarDateKey(k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }
   function starTotal() {
     let n = 0;
     Object.keys(starDays).forEach((k) => {
-      if (k === "_legacy") n += Math.max(0, Math.floor(Number(starDays[k]) || 0));
-      else if (starDays[k]) n += 1;
+      if (isStarDateKey(k) && starDays[k]) n += 1;
     });
     return n;
   }
@@ -1178,10 +1493,14 @@
     const out = {};
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
     Object.keys(raw).forEach((k) => {
-      if (k === "_legacy") { const n = Math.floor(Number(raw[k])); if (n > 0) out[k] = n; }
-      else if (/^\d{4}-\d{2}-\d{2}$/.test(k) && raw[k]) out[k] = 1;
+      if (isStarDateKey(k) && raw[k]) out[k] = 1;
     });
     return out;
+  }
+  function starMapNeedsCleanup(raw, cleaned) {
+    const rk = Object.keys(raw), ck = Object.keys(cleaned);
+    if (rk.length !== ck.length) return true;
+    return ck.some((k) => raw[k] !== cleaned[k]);
   }
 
   function loadProgress() {
@@ -1192,6 +1511,8 @@
     if (rawRead && typeof rawRead === "object" && !Array.isArray(rawRead) && rawDays && typeof rawDays === "object" && !Array.isArray(rawDays)) {
       readLog = cleanCountMap(rawRead);
       starDays = cleanStarMap(rawDays);
+      /* 예전 _legacy(이야기마다 별 1개) 값이나 잘못된 키가 남아 있으면 바로 지우고 저장한다 */
+      if (starMapNeedsCleanup(rawDays, starDays)) writeStore(STARDAYS_KEY, starDays);
       return;
     }
     /* 처음 한 번: 예전 '별 도장'(이야기마다 1개) 기록을 날짜별 읽기 기록으로 옮긴다 */
@@ -1205,8 +1526,6 @@
       readLog[key] = (readLog[key] || 0) + 1;
     });
     Object.keys(readLog).forEach((k) => { if (readLog[k] >= DAY_GOAL) starDays[k] = 1; });
-    const legacy = Math.max(0, Math.floor(Number(readStore(STARS_KEY, 0)) || 0) - Object.keys(starDays).length);
-    if (legacy > 0) starDays._legacy = legacy;
     writeStore(READ_KEY, readLog);
     writeStore(STARDAYS_KEY, starDays);
     saveBooks();
@@ -1363,8 +1682,12 @@
   /* ---------------- 상장 (인쇄용) ---------------- */
   function updateCertText() {
     const nm = (certNameInput && certNameInput.value.trim()) || "현균";
-    if (certRecipient) certRecipient.textContent = nm;
-    if (certStat) certStat.textContent = `⭐ 별 도장 ${starTotal()}개 · 📖 총 읽은 이야기 ${totalReads()}개`;
+    if (certNameInput) certNameInput.style.width = Math.max(4, nm.length + 1) + "em";
+    if (certSerial) {
+      const t = kstTodayStr();
+      certSerial.textContent = `제 ${t.slice(0, 4)}-${t.slice(5, 7)} 호`;
+    }
+    if (certStat) certStat.textContent = `⭐ 별 도장 ${Math.min(STAR_GOAL, roundStars())}/${STAR_GOAL}개 · 누적 읽은 이야기 ${totalReads()}권`;
     if (certDate) certDate.textContent = fmtKstDateKorean(kstTodayStr());
   }
   function openCert() {
@@ -1470,6 +1793,7 @@
 
   /* ---------------- events ---------------- */
   kwInput.addEventListener("input", () => {
+    if (micMode === "live" || (micMode === "listening" && liveRec)) cancelLive();
     const v = kwInput.value;
     if (/[,，\n]/.test(v)) {
       const parts = v.split(/[,，\n]/);
