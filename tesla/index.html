@@ -597,6 +597,54 @@
     white-space: nowrap;
     flex-shrink: 0;
   }
+  /* 현서·현균 시간표: 날짜 이동 (날짜 선택 + 오늘) */
+  .kid-date-jump { display: flex; align-items: center; gap: 6px; flex: 1 1 100%; min-width: 0; }
+  .kid-date-input {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kid-date-input::-webkit-date-and-time-value { text-align: center; }
+  .kid-date-input::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; margin: 0; padding: 0; }
+  .kid-date-input:focus { outline: none; border-color: var(--accent); }
+  .kid-date-input:active { background: var(--accent-soft); }
+  .kid-date-jump .detail-toggle {
+    height: 26px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+  }
+  .kid-date-jump .detail-toggle.kid-today-on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-fg);
+    font-weight: 700;
+  }
+  @media (max-width: 700px) {
+    .kid-date-input { height: 32px; padding: 0 11px; }
+    .kid-date-jump .detail-toggle { height: 32px; padding: 0 13px; font-size: 12.5px; }
+  }
   .sched-list.collapsed { display: none; }
 
   /* ---------- 오늘의 일정 (일정 탭) ---------- */
@@ -1556,6 +1604,10 @@
               <span id="kidSyncHint" style="font-size:11px;color:var(--accent)"></span>
               <button type="button" class="detail-toggle" id="toggleDetailBtn">▲ 접기</button>
             </div>
+            <div class="kid-date-jump">
+              <input type="date" id="kidDateInput" class="kid-date-input" aria-label="현서·현균 시간표 날짜 이동" title="원하는 날짜로 한 번에 이동" />
+              <button type="button" class="detail-toggle" id="kidTodayBtn" title="오늘로 이동">오늘</button>
+            </div>
           </div>
           <div id="kidDayTabs" style="display:flex;gap:4px;margin-bottom:8px"></div>
           <div class="sched-list" id="schedList">
@@ -2347,6 +2399,9 @@ function onUnlocked() {
   viewYear = Number(kstDateStr(0).slice(0, 4));
   viewMonth = Number(kstDateStr(0).slice(5, 7));
   selectedDate = kstDateStr(0);
+  kidViewDate = kstDateStr(0);
+  kidViewDay = kidDowOf(kidViewDate);
+  syncKidDateUI();
   renderCalFilterBar();
   renderCalendar();
   renderDayDetail();
@@ -2681,6 +2736,9 @@ function lockNow() {
   calEditCapable = false;
   document.getElementById("schedList").innerHTML = '<div class="empty">잠금을 풀면 시간표가 표시됩니다</div>';
   document.getElementById("kidDayTabs").innerHTML = "";
+  kidViewDate = kstDateStr(0);
+  kidViewDay = kidDowOf(kidViewDate);
+  syncKidDateUI();
   document.getElementById("calGrid").innerHTML = "";
   document.getElementById("calFilterBar").innerHTML = "";
   document.getElementById("calFilterBar").classList.remove("show");
@@ -3093,8 +3151,48 @@ const KID_STATUS_KEY = "tesla_kid_status_v1";
 const KID_DEL_KEY = "tesla_kid_makeup_deletes_v1";
 const KID_STATUS_CYCLE = ["", "결석", "휴강", "보강"];
 let kidChildFilter = "전체";
-let kidViewDay = new Date().getDay();
-if (kidViewDay === 0) kidViewDay = 1;
+/* 현서·현균 시간표에서 보고 있는 날짜(KST). 날짜 선택·요일 버튼·오늘 버튼이 모두 이 값을 바꾼다. */
+let kidViewDate = kstDateStr(0);
+let kidViewDay = kidDowOf(kidViewDate);
+
+function kidDowOf(ds) {
+  const p = String(ds || "").split("-").map(Number);
+  if (p.length !== 3 || p.some((n) => !Number.isFinite(n))) return new Date().getDay();
+  return new Date(p[0], p[1] - 1, p[2]).getDay();
+}
+function kidDateStrOf(ds) {
+  return `${Number(ds.slice(5, 7))}/${Number(ds.slice(8, 10))}`;
+}
+function syncKidDateUI() {
+  const inp = document.getElementById("kidDateInput");
+  if (inp && inp.value !== kidViewDate && document.activeElement !== inp) inp.value = kidViewDate;
+  const btn = document.getElementById("kidTodayBtn");
+  if (btn) {
+    const onToday = kidViewDate === kstDateStr(0);
+    btn.classList.toggle("kid-today-on", !onToday);
+    btn.setAttribute("aria-pressed", onToday ? "true" : "false");
+  }
+}
+function setKidViewDate(ds) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ds || "")) return;
+  kidViewDate = ds;
+  kidViewDay = kidDowOf(ds);
+  syncKidDateUI();
+  renderDayDetail();
+}
+(function initKidDateJump() {
+  const inp = document.getElementById("kidDateInput");
+  const btn = document.getElementById("kidTodayBtn");
+  if (inp) {
+    inp.value = kidViewDate;
+    inp.addEventListener("change", () => {
+      if (inp.value) setKidViewDate(inp.value);
+      else inp.value = kidViewDate;
+    });
+  }
+  if (btn) btn.addEventListener("click", () => setKidViewDate(kstDateStr(0)));
+  syncKidDateUI();
+})();
 
 function loadKidStatuses() {
   try { return JSON.parse(localStorage.getItem(KID_STATUS_KEY) || "{}"); } catch (_) { return {}; }
@@ -3218,6 +3316,7 @@ function renderTodayEvents() {
 
 function renderDayDetail() {
   renderTodayEvents();
+  syncKidDateUI();
   const tabsEl = document.getElementById("kidDayTabs");
   const list = document.getElementById("schedList");
   if (!decrypted) {
@@ -3225,23 +3324,28 @@ function renderDayDetail() {
     list.innerHTML = '<div class="empty">잠금을 풀면 시간표가 표시됩니다</div>';
     return;
   }
-  const todayDow = new Date().getDay();
+  const todayStr = kstDateStr(0);
   tabsEl.innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => {
-    const isSel = d === kidViewDay;
-    const isTd = d === todayDow;
-    return `<button type="button" class="cal-nav-btn${isSel ? " active" : ""}" data-kid-day="${d}" style="flex:1;padding:4px 0;text-align:center">${KID_DAY_NAMES[d]}${isTd ? "·오늘" : ""}</button>`;
+    const ds = targetDateForKidDay(d);
+    const isSel = ds === kidViewDate;
+    const isTd = ds === todayStr;
+    const suffix = isSel
+      ? (isTd ? "·오늘" : `·${kidDateStrOf(ds)}`)
+      : (isTd ? "·오늘" : "");
+    return `<button type="button" class="cal-nav-btn${isSel ? " active" : ""}" data-kid-day="${d}" style="flex:1;padding:4px 0;text-align:center">${KID_DAY_NAMES[d]}${suffix}</button>`;
   }).join("");
   tabsEl.querySelectorAll("[data-kid-day]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      kidViewDay = Number(btn.getAttribute("data-kid-day"));
-      renderDayDetail();
+      const d = Number(btn.getAttribute("data-kid-day"));
+      const ds = targetDateForKidDay(d);
+      if (ds !== kidViewDate) setKidViewDate(ds);
     });
   });
 
-  const isToday = kidViewDay === todayDow;
+  const isToday = kidViewDate === todayStr;
   const nowMin = kstNowMinutes();
   const statusMap = loadKidStatuses();
-  const targetDate = targetDateForKidDay(kidViewDay);
+  const targetDate = kidViewDate;
   const dayItems = getLiveKidBaseItems(kidViewDay);
   Object.keys(statusMap).forEach((k) => {
     const colon = k.indexOf(":");
@@ -3274,6 +3378,11 @@ function renderDayDetail() {
     }
   });
   dayItems.sort((a, b) => toMin(a.start) - toMin(b.start));
+
+  if (!dayItems.length && kidDateOutOfLoadedRange(kidViewDate)) {
+    list.innerHTML = '<div class="empty" style="padding:14px 6px;font-size:12px">구글 캘린더에서 불러온 기간(지난달~다음달) 밖이라 이 날짜의 시간표는 확인할 수 없어요</div>';
+    return;
+  }
 
   if (kidChildFilter === "전체") {
     const hs = dayItems.filter((x) => x.child === "현서");
@@ -3382,10 +3491,22 @@ document.getElementById("kidAttSave").addEventListener("click", () => {
   syncKidDayToGcal();
 });
 
+/* kidViewDate가 속한 주(월~일)의 기준 날짜. 요일 버튼은 항상 이 주 안에서 날짜를 고른다. */
 function targetDateForKidDay(dayNum) {
-  const todayDow = new Date().getDay();
-  const diff = dayNum - todayDow;
-  return kstDateStr(diff);
+  const dow = kidDowOf(kidViewDate); // 0=일 … 6=토
+  const backToMon = (dow + 6) % 7;
+  const monday = shiftDateStr(kidViewDate, -backToMon);
+  return shiftDateStr(monday, dayNum === 0 ? 6 : dayNum - 1);
+}
+/* 구글 캘린더에서 불러오는 기간(지난달 1일 ~ 다음달 말일, KST) 밖인지 확인 */
+function kidDateOutOfLoadedRange(ds) {
+  const [y, m] = kstDateStr(0).split("-").map(Number);
+  const py = m === 1 ? y - 1 : y;
+  const pm = m === 1 ? 12 : m - 1;
+  const start = `${py}-${pad2(pm)}-01`;
+  const endObj = new Date(y, m + 1, 0);
+  const end = `${endObj.getFullYear()}-${pad2(endObj.getMonth() + 1)}-${pad2(endObj.getDate())}`;
+  return ds < start || ds > end;
 }
 
 async function syncKidDayToGcal() {
