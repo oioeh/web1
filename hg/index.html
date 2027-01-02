@@ -219,28 +219,18 @@
   .label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin: 13px 0 6px; font-size: 12.5px; font-weight: 800; color: var(--text); min-width: 0; }
   .label span { font-size: 11px; color: var(--muted); font-weight: 400; min-width: 0; overflow-wrap: anywhere; }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; min-width: 0; }
-  .chip {
-    border: 1.5px dashed var(--border); background: var(--card);
-    color: var(--text); border-radius: 999px;
-    padding: 8px 12px; font-size: 14px; font-weight: 700; cursor: pointer;
-    line-height: 1.1;
-  }
-  .chip.on { border-style: solid; border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-  .chip:active { transform: scale(0.96); }
-
-  .moods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
+  .moods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
   .mood {
     min-width: 0; border: 1.5px solid var(--border); background: var(--bg); color: var(--muted);
-    border-radius: 12px; padding: 10px 4px;
-    font-size: 13px; font-weight: 800; cursor: pointer; line-height: 1.25;
+    border-radius: 12px; padding: 10px 3px;
+    font-size: 12.5px; font-weight: 800; cursor: pointer; line-height: 1.25;
     white-space: normal; word-break: keep-all; overflow-wrap: anywhere;
     display: flex; align-items: center; justify-content: center; text-align: center;
   }
   .mood.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   .mood:active { transform: scale(0.97); }
   @media (max-width: 359px) {
-    .moods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mood { font-size: 11.5px; padding: 10px 2px; }
   }
 
   .lengths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; width: 100%; min-width: 0; }
@@ -742,9 +732,6 @@
     <div class="kw-help">키워드를 2개 이상 넣어 보세요! 쉼표(,)나 Enter로 나눠 넣을 수 있어요 · 키워드는 20자까지, 최대 6개 · 비워 두고 눌러도 🎲 랜덤 주제로 만들어요</div>
     <div class="pills" id="kwPills" aria-live="polite"></div>
 
-    <div class="label">빠른 키워드 <span>눌러서 더하기 · 다시 누르면 빼기</span></div>
-    <div class="chips" id="quickChips"></div>
-
     <div class="label">어떤 분위기로 만들까?</div>
     <div class="moods" id="moodPills" role="radiogroup" aria-label="이야기 분위기"></div>
 
@@ -1001,7 +988,16 @@
   const DAY_GOAL = 5;            // 하루 목표 점수 (5.0점 = 별 도장 1개)
   const DAY_GOAL_UNITS = 10;     // 0.5점 = 1 unit — 정수로만 계산한다
   const STAR_GOAL = 10;
-  const MOODS = ["재밌는", "모험", "따뜻한", "웃긴"];
+  /* 분위기 3종 — 7살에게 맞는 이름과 id. 옛 저장값·모르는 값은 daily(포근한 일상)로 바꾼다. */
+  const MOODS = [
+    { id: "spooky", emoji: "👻", label: "오싹모험" },
+    { id: "comic", emoji: "😂", label: "웃긴 코믹" },
+    { id: "daily", emoji: "☀️", label: "포근한 일상" }
+  ];
+  const MOOD_IDS = MOODS.map((m) => m.id);
+  const MOOD_DEFAULT = "daily";
+  function normMood(v) { return MOOD_IDS.includes(v) ? v : MOOD_DEFAULT; }
+  function moodMeta(v) { return MOODS.find((m) => m.id === normMood(v)); }
   const LENGTHS = [
     { id: "short", label: "짧게", sub: "A4 ¼" },
     { id: "medium", label: "보통", sub: "A4 반" },
@@ -1068,8 +1064,6 @@
   const LIVE_IDLE_MS = 12000;   // 실시간 받아쓰기: 말이 끊긴 뒤 12초 지나면 자동 종료
   const LIVE_HARD_MS = 30000;   // 아무리 길어도 30초에서 자동 종료
   const SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQQAAAAAAQAAAAAA";
-  const MOOD_EMOJI = { "재밌는": "😆", "모험": "🗺️", "따뜻한": "🌷", "웃긴": "😂" };
-  const QUICK = ["공룡", "우주", "소방차", "고양이", "로봇", "바다", "축구", "아이스크림"];
   const MAX_KW = 6;
   const MAX_KW_LEN = 20;
   const MAX_BOOKS = 30;
@@ -1081,7 +1075,6 @@
   const $ = (id) => document.getElementById(id);
   const kwInput = $("kwInput");
   const kwPills = $("kwPills");
-  const quickChips = $("quickChips");
   const moodPills = $("moodPills");
   const makeBtn = $("makeBtn");
   const makeBtnInner = $("makeBtnInner");
@@ -1157,7 +1150,7 @@
   const dayErr = $("dayErr");
 
   let selected = [];
-  let mood = MOODS[0];
+  let mood = MOOD_DEFAULT;
   let storyLength = "medium";
   let lastTheme = "";
   let books = [];
@@ -1225,6 +1218,7 @@
     let fixed = false;
     out.forEach((b) => {
       if (!LENGTH_IDS.includes(b.length)) { b.length = "medium"; fixed = true; }
+      if (!MOOD_IDS.includes(b.mood)) { b.mood = MOOD_DEFAULT; fixed = true; }
     });
     if (fixed) { try { writeStore(BOOKS_KEY, out); } catch (_) {} }
     return out;
@@ -1258,19 +1252,12 @@
     parts.forEach((p) => { if (!addKeyword(p)) okAll = false; });
     kwInput.value = "";
     renderKeywordPills();
-    renderQuickChips();
     return okAll;
   }
 
   function removeKeyword(k) {
     selected = selected.filter((x) => x !== k);
     renderKeywordPills();
-    renderQuickChips();
-  }
-
-  function toggleQuick(k) {
-    if (selected.includes(k)) removeKeyword(k);
-    else if (addKeyword(k)) { renderKeywordPills(); renderQuickChips(); }
   }
 
   function renderKeywordPills() {
@@ -1284,18 +1271,9 @@
     });
   }
 
-  function renderQuickChips() {
-    quickChips.innerHTML = QUICK.map((k) =>
-      `<button type="button" class="chip${selected.includes(k) ? " on" : ""}" data-q="${esc(k)}" aria-pressed="${selected.includes(k) ? "true" : "false"}">${esc(k)}</button>`
-    ).join("");
-    quickChips.querySelectorAll("[data-q]").forEach((btn) => {
-      btn.addEventListener("click", () => toggleQuick(btn.dataset.q));
-    });
-  }
-
   function renderMoodPills() {
     moodPills.innerHTML = MOODS.map((m) =>
-      `<button type="button" class="mood${m === mood ? " on" : ""}" role="radio" aria-checked="${m === mood ? "true" : "false"}" data-mood="${esc(m)}">${MOOD_EMOJI[m] || ""} ${esc(m)}</button>`
+      `<button type="button" class="mood${m.id === mood ? " on" : ""}" role="radio" aria-checked="${m.id === mood ? "true" : "false"}" data-mood="${esc(m.id)}">${m.emoji} ${esc(m.label)}</button>`
     ).join("");
     moodPills.querySelectorAll("[data-mood]").forEach((btn) => {
       btn.addEventListener("click", () => { mood = btn.dataset.mood; renderMoodPills(); });
@@ -1399,7 +1377,7 @@
       id: (data.createdAt || new Date().toISOString()) + "-" + Math.random().toString(36).slice(2, 7),
       title: String(data.title || "현균이의 이야기"),
       keywords: Array.isArray(data.keywords) && data.keywords.length ? data.keywords.map(String) : selected.slice(),
-      mood: String(data.mood || mood),
+      mood: normMood(data.mood || mood),
       paragraphs: data.paragraphs.map(String),
       question: String(data.question || ""),
       charCount: Number(data.charCount) || data.paragraphs.join("\n").length,
@@ -1415,7 +1393,6 @@
 
     selected = [];
     renderKeywordPills();
-    renderQuickChips();
     if (autoTheme && kwInput.value === autoTheme) kwInput.value = "";
     showMsg("이야기를 만들었어요! 내 책장에도 저장했어요.", "ok");
     openStory(story.id, true);
@@ -2000,7 +1977,6 @@
       if (addKeyword(k) && selected.length > before) added.push(selected[selected.length - 1]);
     });
     renderKeywordPills();
-    renderQuickChips();
     if (added.length) showMsg(`🎤 들었어요: ${added.join(", ")}${selected.length >= MAX_KW ? ` (키워드는 최대 ${MAX_KW}개)` : ""}`, "ok");
     else if (selected.length >= MAX_KW) showMsg(`키워드는 ${MAX_KW}개까지 넣을 수 있어요.`, "warn");
     else showMsg("이미 들어 있는 키워드예요!", "");
@@ -2613,7 +2589,8 @@
     if (!s) return;
     currentId = id;
     rdTitle.textContent = s.title;
-    rdMood.textContent = (MOOD_EMOJI[s.mood] ? MOOD_EMOJI[s.mood] + " " : "") + (s.mood || "재밌는");
+    const mm = moodMeta(s.mood);
+    rdMood.textContent = `${mm.emoji} ${mm.label}`;
     const a4 = s.length === "audiobook" ? "🎧 오디오북 · 약 4~5분" : s.charCount < 400 ? "A4 1/4 정도" : s.charCount < 800 ? "A4 반 정도" : "A4 한 장 정도";
     rdLen.textContent = `약 ${s.charCount}자 · ${a4}`;
     rdKeywords.innerHTML = s.keywords.map((k) => `<span class="used-pill">#${esc(k)}</span>`).join("");
@@ -2710,7 +2687,6 @@
     parts.forEach((p) => addKeyword(p));
     kwInput.value = rest || "";
     renderKeywordPills();
-    renderQuickChips();
   }
   kwInput.addEventListener("compositionstart", () => { kwComposing = true; });
   kwInput.addEventListener("compositionend", () => {
@@ -2833,7 +2809,6 @@
   updateTimerDisplay();
   micSetMode("idle");
   renderKeywordPills();
-  renderQuickChips();
   renderMoodPills();
   renderLengthPills();
   renderShelf();
