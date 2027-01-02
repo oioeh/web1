@@ -283,6 +283,7 @@
   .syn-sec-title { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 800; }
   /* FileBrowser 전체 화면 뷰어 (고정 상단바) */
   body.syn-viewer-open { overflow: hidden; overscroll-behavior: none; }
+  body.syn-viewer-open #oioehThemeBtn { display: none !important; }
   .syn-viewer {
     position: fixed; inset: 0; z-index: 9999;
     display: flex; flex-direction: column;
@@ -1778,7 +1779,7 @@
       <div class="syn-notice" id="synNotice">아직 주소 연결 전이에요. 카드가 열리지 않으면 <b>주소 설정</b>에서 실제 도메인으로 바꾸거나, 아래 <b>연결 가이드</b>대로 Cloudflare Tunnel을 만들면 바로 열려요.</div>
 
       <div class="syn-cards">
-        <a class="syn-card" id="synCardFiles" href="https://nas.oioeh.com" target="_blank" rel="noopener noreferrer">
+        <a class="syn-card" id="synCardFiles" href="https://nas.oioeh.com">
           <span class="syn-tag">파일</span>
           <span class="syn-title">FileBrowser</span>
           <span class="syn-desc">파일 탐색 · 업로드 · 다운로드</span>
@@ -4824,7 +4825,7 @@ function estFutTilesHtml(data) {
       return `<div class="est-tile static"><span class="est-tile-name">${escapeHtml(f.name)}</span>` +
         `<span class="est-tile-px">-</span><span class="est-tile-chg flat">시세 없음</span></div>`;
     }
-    return `<a class="est-tile" href="https://finance.yahoo.com/quote/${encodeURIComponent(f.sym)}/" target="_blank" rel="noopener noreferrer" title="${escapeHtml(f.name)} · Yahoo Finance에서 보기">` +
+    return `<a class="est-tile" href="https://finance.yahoo.com/quote/${escapeHtml(f.sym)}/" target="_blank" rel="noopener noreferrer" title="${escapeHtml(f.name)} · Yahoo Finance에서 보기">` +
       `<span class="est-tile-name">${escapeHtml(f.name)}</span>` +
       `<span class="est-tile-px">${escapeHtml(fmtEstPrice(d.price))}</span>` +
       estChgHtml(d.ratio) +
@@ -7450,6 +7451,9 @@ function synSetSaved(text) {
     try { frame.setAttribute("src", "about:blank"); } catch (_) {}
   }
   card.addEventListener("click", (e) => {
+    /* 아이폰(좁은 화면 <680px)에서는 브라우저 자체 < > 뒤로가기로 돌아가도록 그냥 이동시킨다.
+       테슬라/데스크톱(>=680px)에서만 고정 상단바 달린 전체 화면 뷰어로 연다. */
+    if (window.innerWidth < 680) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     openSynViewer(e);
   });
