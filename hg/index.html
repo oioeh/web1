@@ -595,7 +595,7 @@
     </div>
 
     <div class="kw-row">
-      <input type="text" class="kw-input" id="kwInput" maxlength="20" autocomplete="off" autocapitalize="off" enterkeyhint="done"
+      <input type="text" class="kw-input" id="kwInput" maxlength="100" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"
              placeholder="예: 공룡, 소방차" aria-label="키워드 입력">
       <button type="button" class="kw-add" id="kwAdd">추가</button>
       <button type="button" class="mic-btn" id="micBtn" aria-pressed="false"><span id="micBtnInner">🎤 말로 넣기</span></button>
@@ -1997,20 +1997,30 @@
   }
 
   /* ---------------- events ---------------- */
-  kwInput.addEventListener("input", () => {
-    if (micMode === "live" || (micMode === "listening" && liveRec)) cancelLive();
+  let kwComposing = false;
+  function splitKeywordInput() {
     const v = kwInput.value;
-    if (/[,，\n]/.test(v)) {
-      const parts = v.split(/[,，\n]/);
-      const rest = parts.pop();
-      parts.forEach((p) => addKeyword(p));
-      kwInput.value = rest || "";
-      renderKeywordPills();
-      renderQuickChips();
-    }
+    if (!/[,，\n]/.test(v)) return;
+    const parts = v.split(/[,，\n]/);
+    const rest = parts.pop();
+    parts.forEach((p) => addKeyword(p));
+    kwInput.value = rest || "";
+    renderKeywordPills();
+    renderQuickChips();
+  }
+  kwInput.addEventListener("compositionstart", () => { kwComposing = true; });
+  kwInput.addEventListener("compositionend", () => {
+    kwComposing = false;
+    splitKeywordInput();
+  });
+  kwInput.addEventListener("input", (e) => {
+    if (micMode === "live" || (micMode === "listening" && liveRec)) cancelLive();
+    /* 한글 조합(IME) 중에는 입력칸 값을 다시 쓰지 않는다 — 조합 중 값을 덮어쓰면 글자가 지워진다 */
+    if (e.isComposing || kwComposing) return;
+    splitKeywordInput();
   });
   kwInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.isComposing) {
+    if (e.key === "Enter" && !e.isComposing && !kwComposing && e.keyCode !== 229) {
       e.preventDefault();
       commitInput();
     }
