@@ -235,7 +235,7 @@
   }
   /* ---------- 리스트 탭 (oioeh /list/ embed) ---------- */
   .list-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
-  .list-newtab { display: inline-flex; align-items: center; text-decoration: none; }
+  .list-newtab, .list-home { display: inline-flex; align-items: center; text-decoration: none; }
   .list-frame {
     width: 100%; min-height: calc(100vh - 140px); border: 0; border-radius: 12px;
     display: block; background: var(--surface-2);
@@ -1863,6 +1863,7 @@
           <div class="list-sub">oioeh.com 목차 · 만든 페이지 모아 보기</div>
         </div>
         <div class="head-actions">
+          <button type="button" class="toggle-btn list-home" id="listHomeBtn" aria-label="목차로 돌아가기">← 목차</button>
           <a class="toggle-btn list-newtab" id="listNewTab" href="https://oioeh.com/list/" target="_blank" rel="noopener noreferrer">새 탭 ↗</a>
         </div>
       </div>
@@ -8030,7 +8031,7 @@ function synSetSaved(text) {
   window.__synViewer = { open: openSynViewer, close: closeSynViewer, isOpen: viewerOpen };
 })();
 
-function setViewTab(view) {
+function setViewTab(view, fromUserClick) {
   viewTab = (view === "schedule" || view === "ranking" || view === "synology" || view === "list") ? view : "home";
   const gridEl = document.getElementById("mainGrid") || document.querySelector("main.grid");
   if (gridEl) gridEl.dataset.view = viewTab;
@@ -8050,7 +8051,8 @@ function setViewTab(view) {
     const lf = document.getElementById("listFrame");
     if (lf) {
       const cur = lf.getAttribute("src") || "";
-      if (!cur || cur === "about:blank") lf.setAttribute("src", "https://oioeh.com/list/");
+      /* 리스트 탭을 직접 누르면 하위 페이지(예: /camping/)에 있든 항상 목차로 돌아간다 */
+      if (fromUserClick || !cur || cur === "about:blank") lf.setAttribute("src", "https://oioeh.com/list/?t=" + Date.now());
     }
   }
   if (viewTab === "schedule") {
@@ -8065,8 +8067,15 @@ function setViewTab(view) {
   }
 }
 document.querySelectorAll(".view-tab").forEach((btn) => {
-  btn.addEventListener("click", () => setViewTab(btn.dataset.view));
+  btn.addEventListener("click", () => setViewTab(btn.dataset.view, true));
 });
+(function () {
+  const listHomeBtn = document.getElementById("listHomeBtn");
+  if (listHomeBtn) listHomeBtn.addEventListener("click", () => {
+    const lf = document.getElementById("listFrame");
+    if (lf) lf.setAttribute("src", "https://oioeh.com/list/?t=" + Date.now());
+  });
+})();
 setViewTab("home");
 
 renderClock();
