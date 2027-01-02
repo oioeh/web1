@@ -346,7 +346,7 @@
     if (btn) btn.textContent = t === 'auto' ? '🌓' : (t === 'dark' ? '🌙' : '☀️');
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#11151d' : '#f6f3ec');
+    if (meta) meta.setAttribute('content', dark ? '#0f1115' : '#f5f6f8');
   }
 
   /* ---------- AI reply formatting ---------- */

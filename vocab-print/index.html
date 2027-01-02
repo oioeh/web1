@@ -3,62 +3,73 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6f8">
 <title>초등 필수 영단어 1400 · 인쇄용 랜덤 시험지</title>
 <script src="../theme.js?v=day2" defer></script>
 <link rel="stylesheet" href="https://oioeh.com/nsr.css" />
 <style>
   :root {
-    --bg: #f4f5f7;
+    --bg: #f5f6f8;
     --panel: #ffffff;
-    --text: #111827;
+    --card-2: #f1f3f5;
+    --text: #18181b;
     --muted: #6b7280;
-    --border: #d1d5db;
-    --line: #e5e7eb;
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
-    --soft: #eff6ff;
+    --border: #e4e7ec;
+    --line: #e4e7ec;
+    --accent: #18181b;
+    --accent-hover: #3f3f46;
+    --accent-soft: rgba(24, 24, 27, 0.07);
+    --accent-fg: #ffffff;
+    --ring: rgba(24, 24, 27, 0.18);
+    --bad: #dc2626;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   }
   :root[data-theme="dark"] {
-    --bg: #11151d;
-    --panel: #1a202c;
+    --bg: #0f1115;
+    --panel: #171a20;
+    --card-2: #20242c;
     --text: #f3f4f6;
     --muted: #9ca3af;
-    --border: #334155;
-    --line: #2d3748;
-    --accent: #60a5fa;
-    --accent-hover: #3b82f6;
-    --soft: rgba(96, 165, 250, 0.16);
+    --border: #2a2f3a;
+    --line: #2a2f3a;
+    --accent: #f3f4f6;
+    --accent-hover: #d4d4d8;
+    --accent-soft: rgba(243, 244, 246, 0.10);
+    --accent-fg: #18181b;
+    --ring: rgba(243, 244, 246, 0.24);
+    --bad: #f87171;
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   }
-  :root[data-theme="dark"] .field label { color: #cbd5e1; }
+  :root[data-theme="dark"] .field label { color: var(--muted); }
   :root[data-theme="dark"] input[type="number"],
   :root[data-theme="dark"] input[type="text"],
   :root[data-theme="dark"] select,
   :root[data-theme="dark"] button:not(.primary) {
-    background: #0f172a;
-    color: #f3f4f6;
-    border-color: #334155;
+    background: var(--bg);
+    color: var(--text);
+    border-color: var(--border);
   }
   :root[data-theme="dark"] .ctrl-head a {
-    background: #0f172a !important;
-    color: #f3f4f6 !important;
-    border-color: #334155 !important;
+    background: var(--bg) !important;
+    color: var(--text) !important;
+    border-color: var(--border) !important;
   }
   :root[data-theme="dark"] .sheet {
-    background: #1a202c;
-    border-color: #2d3748;
-    color: #f3f4f6;
+    background: var(--panel);
+    border-color: var(--line);
+    color: var(--text);
   }
-  :root[data-theme="dark"] .sheet-head { border-bottom-color: #64748b; }
+  :root[data-theme="dark"] .sheet-head { border-bottom-color: var(--muted); }
   :root[data-theme="dark"] .sheet-meta,
   :root[data-theme="dark"] .sheet-info,
   :root[data-theme="dark"] .page-foot,
-  :root[data-theme="dark"] td.prompt .unit-tag { color: #9ca3af; }
-  :root[data-theme="dark"] .blank-line { border-bottom-color: #9ca3af; }
+  :root[data-theme="dark"] td.prompt .unit-tag { color: var(--muted); }
+  :root[data-theme="dark"] .blank-line { border-bottom-color: var(--muted); }
   :root[data-theme="dark"] table.qtable th,
-  :root[data-theme="dark"] table.qtable td { border-color: #334155; }
+  :root[data-theme="dark"] table.qtable td { border-color: var(--border); }
   :root[data-theme="dark"] table.qtable th,
-  :root[data-theme="dark"] td.num { background: #141a24; color: #cbd5e1; }
-  :root[data-theme="dark"] td.ans-key { color: #f3f4f6; }
+  :root[data-theme="dark"] td.num { background: var(--card-2); color: var(--muted); }
+  :root[data-theme="dark"] td.ans-key { color: var(--text); }
 
   @media print {
     :root[data-theme="dark"] .sheet,
@@ -92,7 +103,7 @@
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 14px;
-    box-shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+    box-shadow: var(--shadow);
   }
   .ctrl-head {
     display: flex;
@@ -121,7 +132,7 @@
     display: block;
     font-size: 12px;
     font-weight: 700;
-    color: #374151;
+    color: var(--muted);
     margin-bottom: 4px;
   }
   .range-row {
@@ -141,10 +152,10 @@
     border-radius: 8px;
     font-size: 15px;
     color: var(--text);
-    background: #fff;
+    background: var(--panel);
   }
   input:focus, select:focus {
-    outline: 2px solid rgba(37, 99, 235, 0.25);
+    outline: 2px solid var(--ring);
     border-color: var(--accent);
   }
   .ctrl-opts {
@@ -181,18 +192,18 @@
     padding: 0 14px;
     border-radius: 9px;
     border: 1px solid var(--border);
-    background: #fff;
+    background: var(--panel);
     color: var(--text);
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
   }
-  button:hover { background: #f9fafb; }
+  button:hover { background: var(--bg); }
   button.primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
   }
   button.primary:hover { background: var(--accent-hover); }
   .hint-line {
@@ -201,7 +212,7 @@
     color: var(--accent);
     font-weight: 600;
   }
-  .hint-line.err { color: #dc2626; }
+  .hint-line.err { color: var(--bad); }
 
   /* Printable sheet preview */
   .sheets {
@@ -215,7 +226,7 @@
     background: #fff;
     border: 1px solid var(--line);
     border-radius: 6px;
-    box-shadow: 0 4px 16px rgba(17, 24, 39, 0.06);
+    box-shadow: var(--shadow);
     padding: 20px 22px 24px;
   }
   .sheet-head {
@@ -325,7 +336,7 @@
     break-before: page;
   }
   .empty-state {
-    background: #fff;
+    background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 10px;
     padding: 28px;
@@ -434,7 +445,7 @@
       <h1>초등 필수 영단어 1400 · 인쇄용 랜덤 시험지</h1>
       <div class="ctrl-sub">Unit 1~50 (단어/숙어) · Unit 51~70 (테마별 Lesson 01-40) · 총 1390개</div>
     </div>
-    <a href="../vocab/" style="text-decoration:none;display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text);font-size:13px;font-weight:700;">← 영단어 시험으로</a>
+    <a href="../vocab/" style="text-decoration:none;display:inline-flex;align-items:center;height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;font-weight:700;">← 영단어 시험으로</a>
   </div>
 
   <div class="ctrl-grid">

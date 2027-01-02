@@ -20,11 +20,12 @@
     --text: #18181b;
     --muted: #6b7280;
     --border: #e4e7ec;
-    --accent: #0f766e;
-    --accent-soft: rgba(15, 118, 110, 0.09);
+    --accent: #18181b;
+    --accent-soft: rgba(24, 24, 27, 0.07);
+    --accent-fg: #ffffff;
     --link: #2563eb;
-    --green: #047857;
-    --green-soft: rgba(4, 120, 87, 0.1);
+    --green: #059669;
+    --green-soft: rgba(5, 150, 105, 0.1);
     --amber: #b45309;
     --amber-soft: rgba(180, 83, 9, 0.1);
     --red: #dc2626;
@@ -38,8 +39,9 @@
     --text: #f3f4f6;
     --muted: #9ca3af;
     --border: #2a2f3a;
-    --accent: #2dd4bf;
-    --accent-soft: rgba(45, 212, 191, 0.12);
+    --accent: #f3f4f6;
+    --accent-soft: rgba(243, 244, 246, 0.10);
+    --accent-fg: #18181b;
     --link: #60a5fa;
     --green: #34d399;
     --green-soft: rgba(52, 211, 153, 0.14);
@@ -108,8 +110,7 @@
     display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-align: center; line-height: 1.2;
   }
   .btn:active { transform: scale(0.98); }
-  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
-  :root[data-theme="dark"] .btn.primary { color: #0b1220; }
+  .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-fg); }
   .btn.small { font-size: 13px; padding: 7px 11px; min-height: 38px; border-radius: 10px; }
   .btn.ghost { background: transparent; }
   .btn.danger { color: var(--red); border-color: var(--red-soft); background: transparent; }
@@ -129,8 +130,7 @@
     font-size: 13px; font-weight: 700; padding: 0 12px; min-height: 38px; border-radius: 999px; cursor: pointer;
     white-space: nowrap;
   }
-  .chip.on { background: var(--accent); color: #fff; border-color: transparent; }
-  :root[data-theme="dark"] .chip.on { color: #0b1220; }
+  .chip.on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
   .chip:active { transform: scale(0.97); }
   .search-wrap { position: relative; margin-bottom: 10px; }
   .search-wrap .input { padding-left: 36px; }
@@ -254,6 +254,7 @@
     max-width: min(92vw, 420px); text-align: center;
   }
   .toast.show { opacity: 0.96; transform: translateX(-50%) translateY(0); }
+  :root[data-theme="dark"] .toast { background: #f3f4f6; color: #18181b; }
 
   /* ---------- 데스크톱 ---------- */
   @media (min-width: 720px) {

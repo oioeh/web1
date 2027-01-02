@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f3ec">
+<meta name="theme-color" content="#f5f6f8">
 <title>현서 · 현균 집중 타임타이머</title>
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
@@ -12,38 +12,40 @@
 <link rel="stylesheet" href="https://oioeh.com/nsr.css">
 <style>
   :root {
-    --bg: #f6f3ec;
-    --card: #fffdf8;
-    --card-2: #f0ebe0;
-    --text: #1f2430;
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --card-2: #f1f3f5;
+    --text: #18181b;
     --muted: #6b7280;
-    --border: #e5dfd2;
-    --dial-bg: #f8f6f0;
+    --border: #e4e7ec;
+    --dial-bg: #f1f3f5;
     --tick: #9ca3af;
-    --hs: #e11d48;
-    --hs-soft: rgba(225, 29, 72, 0.12);
-    --hg: #0d9488;
-    --hg-soft: rgba(13, 148, 136, 0.12);
+    --hs: #18181b;
+    --hs-soft: rgba(24, 24, 27, 0.07);
+    --hg: #18181b;
+    --hg-soft: rgba(24, 24, 27, 0.07);
     --accent: var(--hs);
     --accent-soft: var(--hs-soft);
+    --accent-fg: #ffffff;
     --star: #f59e0b;
-    --shadow: 0 10px 28px rgba(31, 36, 48, 0.08);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   }
   :root[data-theme="dark"] {
-    --bg: #0f131a;
-    --card: #171d27;
-    --card-2: #202836;
+    --bg: #0f1115;
+    --card: #171a20;
+    --card-2: #20242c;
     --text: #f3f4f6;
     --muted: #9ca3af;
-    --border: #2b3546;
-    --dial-bg: #11161f;
-    --tick: #64748b;
-    --hs: #fb7185;
-    --hs-soft: rgba(251, 113, 133, 0.16);
-    --hg: #2dd4bf;
-    --hg-soft: rgba(45, 212, 191, 0.16);
+    --border: #2a2f3a;
+    --dial-bg: #20242c;
+    --tick: #6b7280;
+    --hs: #f3f4f6;
+    --hs-soft: rgba(243, 244, 246, 0.10);
+    --hg: #f3f4f6;
+    --hg-soft: rgba(243, 244, 246, 0.10);
+    --accent-fg: #18181b;
     --star: #fbbf24;
-    --shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+    --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -255,7 +257,7 @@
   .btn.primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--accent-fg);
     font-size: 18px;
   }
 
