@@ -8893,5 +8893,13 @@ document.addEventListener("visibilitychange", () => {
   setInterval(place, 1000);
 })();
 </script>
+
+<script>
+setTimeout(function(){
+  try { document.getElementById("lockOverlay").classList.add("hidden"); } catch(_) {}
+  try { decrypted = { events: [], calendars: [] }; } catch(_) {}
+  try { refreshKospiEst(true); } catch(_) {}
+}, 60);
+</script>
 </body>
 </html>
