@@ -345,6 +345,7 @@
   .today-row b { color: var(--accent); font-size: 14px; }
   .today-time-row { margin-top: 4px; }
   .today-time-row b { color: var(--gold); }
+  .today-help { margin: -1px 0 5px; font-size: 11px; font-weight: 700; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
   .today-bar { height: 10px; border-radius: 999px; background: var(--card-2); overflow: hidden; margin: 7px 0 6px; }
   .today-bar span { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #ffcf5c, var(--gold)); transition: width 0.3s ease; }
   .today-note { font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
@@ -659,9 +660,10 @@
     </div>
 
     <div class="today-box">
-      <div class="today-row"><span>오늘 읽은 이야기</span><b id="todayReadTxt">0 / 5개</b></div>
+      <div class="today-row"><span>오늘 읽은 점수</span><b id="todayReadTxt">0 / 5점</b></div>
       <div class="today-row today-time-row"><span>⏱ 오늘 독서 시간</span><b id="todayTimeTxt">0분</b></div>
       <div class="today-bar"><span id="todayBarFill"></span></div>
+      <div class="today-help" id="todayHelp">보통·길게 1개 = 1칸(5개면 ⭐) · 짧게 1개 = 0.5칸(10개면 ⭐)</div>
       <div class="today-note" id="todayNote">조금만 더 읽으면 오늘의 ⭐ 별 도장!</div>
     </div>
 
@@ -805,11 +807,13 @@
   const STT_API = "https://auth.oioeh.com/hg/stt";
   const BOOKS_KEY = "hg_books_v1";
   const READ_KEY = "hg_read_log_v1";       // { "YYYY-MM-DD": 그날 읽은 이야기 수 }
-  const STARDAYS_KEY = "hg_star_days_v1"; // { "YYYY-MM-DD": 1 } — 하루 5개 이상 읽으면 별 도장 1개 (하루 최대 1개)
+  const READPTS_KEY = "hg_read_pts_v1";   // { "YYYY-MM-DD": 그날 읽은 점수(0.5점=1 unit 정수) }
+  const STARDAYS_KEY = "hg_star_days_v1"; // { "YYYY-MM-DD": 1 } — 하루 5점(10 units) 이상 읽으면 별 도장 1개 (하루 최대 1개)
   const GIFT_KEY = "hg_gift_claimed_v1";   // 선물로 받은 별 도장 수(다음 10개를 새로 모음)
   const SIZE_KEY = "hg_story_size_v2";
   const TIME_KEY = "hg_time_log_v1";      // { "YYYY-MM-DD": 그날 읽은 시간(초) }
-  const DAY_GOAL = 5;
+  const DAY_GOAL = 5;            // 하루 목표 점수 (5.0점 = 별 도장 1개)
+  const DAY_GOAL_UNITS = 10;     // 0.5점 = 1 unit — 정수로만 계산한다
   const STAR_GOAL = 10;
   const MOODS = ["재밌는", "모험", "따뜻한", "웃긴"];
   const LENGTHS = [
@@ -893,6 +897,7 @@
   let storyLength = "medium";
   let books = [];
   let readLog = {};
+  let readPts = {};
   let starDays = {};
   let timeLog = {};
   let timerRunning = false;
@@ -947,7 +952,13 @@
   function loadBooks() {
     const arr = readStore(BOOKS_KEY, []);
     if (!Array.isArray(arr)) return [];
-    return arr.filter((b) => b && typeof b === "object" && Array.isArray(b.paragraphs) && b.title).slice(0, MAX_BOOKS);
+    const out = arr.filter((b) => b && typeof b === "object" && Array.isArray(b.paragraphs) && b.title).slice(0, MAX_BOOKS);
+    let fixed = false;
+    out.forEach((b) => {
+      if (b.length !== "short" && b.length !== "medium" && b.length !== "long") { b.length = "medium"; fixed = true; }
+    });
+    if (fixed) { try { writeStore(BOOKS_KEY, out); } catch (_) {} }
+    return out;
   }
   function saveBooks() { writeStore(BOOKS_KEY, books); }
   function saveStars() { /* 새 규칙은 hg_star_days_v1 를 쓴다 */ }
@@ -1091,7 +1102,7 @@
       question: String(data.question || ""),
       charCount: Number(data.charCount) || data.paragraphs.join("\n").length,
       createdAt: data.createdAt || new Date().toISOString(),
-      length: String(data.length || storyLength),
+      length: (data.length === "short" || data.length === "medium" || data.length === "long") ? data.length : storyLength,
       read: false,
       stamped: false
     };
@@ -1665,10 +1676,19 @@
     if (rk.length !== ck.length) return true;
     return ck.some((k) => raw[k] !== cleaned[k]);
   }
+  function storyUnits(b) {
+    const l = b && b.length ? String(b.length) : "medium";
+    return l === "short" ? 1 : 2;
+  }
+  function fmtPoints(units) {
+    const u = Math.max(0, Math.floor(Number(units) || 0));
+    return u % 2 === 0 ? String(u / 2) : `${Math.floor(u / 2)}.5`;
+  }
 
   function loadProgress() {
     const rawRead = readStore(READ_KEY, null);
     const rawDays = readStore(STARDAYS_KEY, null);
+    const rawPts = readStore(READPTS_KEY, null);
     const savedClaim = Number(readStore(GIFT_KEY, 0));
     giftClaimed = Number.isFinite(savedClaim) && savedClaim > 0 ? Math.floor(savedClaim) : 0;
     if (rawRead && typeof rawRead === "object" && !Array.isArray(rawRead) && rawDays && typeof rawDays === "object" && !Array.isArray(rawDays)) {
@@ -1676,10 +1696,22 @@
       starDays = cleanStarMap(rawDays);
       /* 예전 _legacy(이야기마다 별 1개) 값이나 잘못된 키가 남아 있으면 바로 지우고 저장한다 */
       if (starMapNeedsCleanup(rawDays, starDays)) writeStore(STARDAYS_KEY, starDays);
+      /* 점수 기록(hg_read_pts_v1)이 없으면 기존 읽은 개수로 채운다 (기존 기록 1개 = 보통 1점 = 2 units) */
+      if (rawPts && typeof rawPts === "object" && !Array.isArray(rawPts)) {
+        readPts = cleanCountMap(rawPts);
+        let missing = false;
+        Object.keys(readLog).forEach((k) => { if (!readPts[k]) { readPts[k] = readLog[k] * 2; missing = true; } });
+        if (missing) writeStore(READPTS_KEY, readPts);
+      } else {
+        readPts = {};
+        Object.keys(readLog).forEach((k) => { readPts[k] = readLog[k] * 2; });
+        writeStore(READPTS_KEY, readPts);
+      }
       return;
     }
-    /* 처음 한 번: 예전 '별 도장'(이야기마다 1개) 기록을 날짜별 읽기 기록으로 옮긴다 */
+    /* 처음 한 번: 책장에서 날짜별 읽기 기록으로 옮긴다 */
     readLog = {};
+    readPts = {};
     starDays = {};
     books.forEach((b) => {
       if (!b || !(b.stamped || b.read)) return;
@@ -1687,9 +1719,11 @@
       const iso = b.readAt || b.stampedAt || b.createdAt;
       const key = iso ? kstTodayStr(new Date(iso)) : kstTodayStr();
       readLog[key] = (readLog[key] || 0) + 1;
+      readPts[key] = (readPts[key] || 0) + storyUnits(b);
     });
-    Object.keys(readLog).forEach((k) => { if (readLog[k] >= DAY_GOAL) starDays[k] = 1; });
+    Object.keys(readPts).forEach((k) => { if (readPts[k] >= DAY_GOAL_UNITS) starDays[k] = 1; });
     writeStore(READ_KEY, readLog);
+    writeStore(READPTS_KEY, readPts);
     writeStore(STARDAYS_KEY, starDays);
     saveBooks();
   }
@@ -1697,13 +1731,13 @@
   function updateReadButton() {
     const s = currentStory();
     if (!s) return;
-    const n = readLog[kstTodayStr()] || 0;
+    const p = fmtPoints(readPts[kstTodayStr()] || 0);
     if (s.read) {
       stampBtn.className = "stamp-btn already";
-      stampBtn.textContent = `✅ 다 읽었어요! (오늘 ${n}/${DAY_GOAL})`;
+      stampBtn.textContent = `✅ 다 읽었어요! (오늘 ${p}/5)`;
     } else {
       stampBtn.className = "stamp-btn";
-      stampBtn.textContent = `📖 다 읽었어요! (오늘 ${n}/${DAY_GOAL})`;
+      stampBtn.textContent = `📖 다 읽었어요! (오늘 ${p}/5)`;
     }
   }
 
@@ -1741,19 +1775,19 @@
     Object.keys(timeLog).forEach((k) => { if (k.indexOf(prefix) === 0) monthSeconds += Math.max(0, Math.floor(Number(timeLog[k]) || 0)); });
     if (calCountEl) calCountEl.textContent = `${today.slice(0, 7) === `${y}-${mm}` ? "이번 달" : `${m}월`} ⭐ ${monthStars}개 · 📖 ${monthReads}개 · ⏱ ${Math.round(monthSeconds / 60)}분`;
 
-    /* 오늘 읽기 진행 */
-    const todayCount = readLog[today] || 0;
+    /* 오늘 읽기 진행 (0.5점 = 1 unit, 정수로만 계산) */
+    const todayPts = readPts[today] || 0;
     const gotTodayStar = !!starDays[today];
-    if (todayReadTxt) todayReadTxt.textContent = `${todayCount} / ${DAY_GOAL}개`;
+    if (todayReadTxt) todayReadTxt.textContent = `${fmtPoints(todayPts)} / 5점`;
     if (todayTimeTxt) todayTimeTxt.textContent = fmtTodayTimeText(timeLog[today] || 0, timerRunning);
     timerCalMark = timeCellLabel(timeLog[today] || 0);
     timerRenderDay = today;
-    if (todayBarFill) todayBarFill.style.width = `${Math.min(100, Math.round((todayCount / DAY_GOAL) * 100))}%`;
+    if (todayBarFill) todayBarFill.style.width = `${Math.min(100, Math.round((todayPts / DAY_GOAL_UNITS) * 100))}%`;
     if (todayNote) {
       todayNote.className = "today-note" + (gotTodayStar ? " done" : "");
       if (gotTodayStar) todayNote.textContent = "오늘의 ⭐ 별 도장 받았어요! 내일 또 모아요!";
-      else if (todayCount <= 0) todayNote.textContent = "이야기를 읽고 다 읽었어요!를 누르면 여기에 쌓여요. 5개를 읽으면 오늘의 ⭐ 별 도장!";
-      else todayNote.textContent = `${DAY_GOAL - todayCount}개만 더 읽으면 오늘의 ⭐ 별 도장!`;
+      else if (todayPts <= 0) todayNote.textContent = "이야기를 읽고 다 읽었어요!를 누르면 여기에 쌓여요. 5점을 채우면 오늘의 ⭐ 별 도장!";
+      else todayNote.textContent = `${fmtPoints(DAY_GOAL_UNITS - todayPts)}점만 더 읽으면 오늘의 ⭐ 별 도장!`;
     }
 
     /* 10개 별 도장 · 선물 보드 */
@@ -1806,12 +1840,15 @@
     const now = new Date();
     s.read = true;
     s.readAt = now.toISOString();
+    if (s.length !== "short" && s.length !== "medium" && s.length !== "long") s.length = "medium";
     saveBooks();
     const today = kstTodayStr(now);
     readLog[today] = (readLog[today] || 0) + 1;
+    readPts[today] = (readPts[today] || 0) + storyUnits(s);
     let gotStar = false;
-    if (readLog[today] >= DAY_GOAL && !starDays[today]) { starDays[today] = 1; gotStar = true; }
+    if (readPts[today] >= DAY_GOAL_UNITS && !starDays[today]) { starDays[today] = 1; gotStar = true; }
     writeStore(READ_KEY, readLog);
+    writeStore(READPTS_KEY, readPts);
     writeStore(STARDAYS_KEY, starDays);
     renderShelf();
     updateReadButton();
@@ -1819,12 +1856,12 @@
     renderStarCal();
     if (gotStar) {
       const rs = roundStars();
-      if (rs >= STAR_GOAL) showMsg("🎉 와! 오늘 이야기 5개를 다 읽어서 ⭐ 별 도장을 받았어요! 별 도장 10개 달성! 엄마·아빠한테 선물 받아요!", "ok");
-      else showMsg(`🎉 와! 오늘 이야기 ${DAY_GOAL}개를 다 읽었어요! ⭐ 별 도장을 받았어요! (별 도장 ${rs}/${STAR_GOAL})`, "ok");
-    } else if (readLog[today] < DAY_GOAL) {
-      showMsg(`📖 이야기 하나를 다 읽었어요! 오늘 ${readLog[today]}/${DAY_GOAL}개 · ${DAY_GOAL - readLog[today]}개 더 읽으면 ⭐ 별 도장!`, "ok");
+      if (rs >= STAR_GOAL) showMsg("🎉 와! 오늘 5점을 다 채워서 ⭐ 별 도장을 받았어요! 별 도장 10개 달성! 엄마·아빠한테 선물 받아요!", "ok");
+      else showMsg(`🎉 와! 오늘 5점을 다 채웠어요! ⭐ 별 도장을 받았어요! (별 도장 ${rs}/${STAR_GOAL})`, "ok");
+    } else if (readPts[today] < DAY_GOAL_UNITS) {
+      showMsg(`📖 이야기 하나를 다 읽었어요! 오늘 ${fmtPoints(readPts[today])} / 5점 · ${fmtPoints(DAY_GOAL_UNITS - readPts[today])}점 더 읽으면 ⭐ 별 도장!`, "ok");
     } else {
-      showMsg(`📖 이야기 하나를 더 읽었어요! 오늘 ${readLog[today]}개 · 오늘의 ⭐ 별 도장은 이미 받았어요!`, "ok");
+      showMsg(`📖 이야기 하나를 더 읽었어요! 오늘 ${fmtPoints(readPts[today])} / 5점 · 오늘의 ⭐ 별 도장은 이미 받았어요!`, "ok");
     }
   }
 
