@@ -182,6 +182,7 @@
   .view-tab[data-view="schedule"] { box-shadow: inset 0 4px 0 #2563eb; }
   .view-tab[data-view="synology"] { box-shadow: inset 0 4px 0 #334155; }
   .view-tab[data-view="ranking"] { box-shadow: inset 0 4px 0 #dc2626; }
+  .view-tab[data-view="list"] { box-shadow: inset 0 4px 0 #64748b; }
   .view-tab.active {
     background: var(--surface); color: var(--text);
     border-bottom: 2px solid var(--surface);
@@ -190,29 +191,54 @@
   .view-tab.active[data-view="schedule"] { box-shadow: inset 0 5px 0 #2563eb; }
   .view-tab.active[data-view="synology"] { box-shadow: inset 0 5px 0 #334155; }
   .view-tab.active[data-view="ranking"] { box-shadow: inset 0 5px 0 #dc2626; }
+  .view-tab.active[data-view="list"] { box-shadow: inset 0 5px 0 #64748b; }
   .view-tab:active { color: var(--text); }
   main.grid[data-view="home"] .schedule-panel,
   main.grid[data-view="home"] .synology-panel,
-  main.grid[data-view="home"] .ranking-panel { display: none; }
+  main.grid[data-view="home"] .ranking-panel,
+  main.grid[data-view="home"] .list-panel { display: none; }
   main.grid[data-view="schedule"] .left-col,
   main.grid[data-view="schedule"] .right-col,
   main.grid[data-view="schedule"] .synology-panel,
-  main.grid[data-view="schedule"] .ranking-panel { display: none; }
+  main.grid[data-view="schedule"] .ranking-panel,
+  main.grid[data-view="schedule"] .list-panel { display: none; }
   main.grid[data-view="ranking"] .left-col,
   main.grid[data-view="ranking"] .right-col,
   main.grid[data-view="ranking"] .schedule-panel,
-  main.grid[data-view="ranking"] .synology-panel { display: none; }
+  main.grid[data-view="ranking"] .synology-panel,
+  main.grid[data-view="ranking"] .list-panel { display: none; }
   main.grid[data-view="synology"] .left-col,
   main.grid[data-view="synology"] .right-col,
   main.grid[data-view="synology"] .schedule-panel,
-  main.grid[data-view="synology"] .ranking-panel { display: none; }
+  main.grid[data-view="synology"] .ranking-panel,
+  main.grid[data-view="synology"] .list-panel { display: none; }
+  main.grid[data-view="list"] .left-col,
+  main.grid[data-view="list"] .right-col,
+  main.grid[data-view="list"] .schedule-panel,
+  main.grid[data-view="list"] .synology-panel,
+  main.grid[data-view="list"] .ranking-panel { display: none; }
   @media (min-width: 680px) {
     main.grid[data-view="schedule"],
     main.grid[data-view="synology"],
-    main.grid[data-view="ranking"] { grid-template-columns: 1fr; }
+    main.grid[data-view="ranking"],
+    main.grid[data-view="list"] { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 660px) {
+    .view-tab { min-width: 0; flex: 1 1 0; padding: 10px 6px; font-size: 15px; }
   }
   @media (max-width: 480px) {
     .view-tab { min-width: 0; flex: 1 1 0; padding: 9px 4px; font-size: 13.5px; }
+  }
+  @media (max-width: 400px) {
+    .view-tabs { gap: 4px; }
+    .view-tab { padding: 9px 2px; font-size: 13px; letter-spacing: -0.2px; }
+  }
+  /* ---------- 리스트 탭 (oioeh /list/ embed) ---------- */
+  .list-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .list-newtab { display: inline-flex; align-items: center; text-decoration: none; }
+  .list-frame {
+    width: 100%; min-height: calc(100vh - 140px); border: 0; border-radius: 12px;
+    display: block; background: var(--surface-2);
   }
   /* ---------- 시놀로지 빠른 열기 탭 ---------- */
   .syn-sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
@@ -1656,6 +1682,7 @@
     <button type="button" class="view-tab" data-view="schedule" role="tab" aria-selected="false">일정</button>
     <button type="button" class="view-tab" data-view="synology" role="tab" aria-selected="false">시놀로지</button>
     <button type="button" class="view-tab" data-view="ranking" role="tab" aria-selected="false">랭킹</button>
+    <button type="button" class="view-tab" data-view="list" role="tab" aria-selected="false">리스트</button>
   </nav>
 
   <main class="grid" id="mainGrid" data-view="home">
@@ -1826,6 +1853,20 @@
       <div class="ranking-grid" id="kinoFullGrid">
         <div class="empty" style="grid-column:1/-1">랭킹을 불러오는 중…</div>
       </div>
+    </section>
+
+    <!-- ===== list tab: oioeh.com/list/ embedded ===== -->
+    <section class="panel list-panel" style="grid-column: 1 / -1">
+      <div class="panel-head">
+        <div>
+          <h2 class="panel-title">📋 리스트</h2>
+          <div class="list-sub">oioeh.com 목차 · 만든 페이지 모아 보기</div>
+        </div>
+        <div class="head-actions">
+          <a class="toggle-btn list-newtab" id="listNewTab" href="https://oioeh.com/list/" target="_blank" rel="noopener noreferrer">새 탭 ↗</a>
+        </div>
+      </div>
+      <iframe id="listFrame" class="list-frame" title="oioeh 리스트" src="about:blank"></iframe>
     </section>
 
     <!-- ===== synology tab: DS218+ quick open / settings / guide / security ===== -->
@@ -7732,6 +7773,10 @@ refreshBtn.addEventListener("click", async () => {
   const refreshJobs = [refreshQuotes(), refreshFx(), refreshIssues()];
   if (stockTab === "kospi_est") refreshJobs.push(refreshKospiEst(true));
   await Promise.allSettled(refreshJobs);
+  if (viewTab === "list") {
+    const lf = document.getElementById("listFrame");
+    if (lf) lf.setAttribute("src", "https://oioeh.com/list/?t=" + Date.now());
+  }
   refreshBtn.textContent = "🔄 새로고침";
 });
 
@@ -7986,12 +8031,13 @@ function synSetSaved(text) {
 })();
 
 function setViewTab(view) {
-  viewTab = (view === "schedule" || view === "ranking" || view === "synology") ? view : "home";
+  viewTab = (view === "schedule" || view === "ranking" || view === "synology" || view === "list") ? view : "home";
   const gridEl = document.getElementById("mainGrid") || document.querySelector("main.grid");
   if (gridEl) gridEl.dataset.view = viewTab;
   document.body.classList.toggle("view-schedule", viewTab === "schedule");
   document.body.classList.toggle("view-synology", viewTab === "synology");
   document.body.classList.toggle("view-ranking", viewTab === "ranking");
+  document.body.classList.toggle("view-list", viewTab === "list");
   document.querySelectorAll(".view-tab").forEach((b) => {
     const on = b.dataset.view === viewTab;
     b.classList.toggle("active", on);
@@ -7999,6 +8045,13 @@ function setViewTab(view) {
   });
   if (viewTab === "ranking") {
     loadAndRenderKinoFull(false);
+  }
+  if (viewTab === "list") {
+    const lf = document.getElementById("listFrame");
+    if (lf) {
+      const cur = lf.getAttribute("src") || "";
+      if (!cur || cur === "about:blank") lf.setAttribute("src", "https://oioeh.com/list/");
+    }
   }
   if (viewTab === "schedule") {
     if (!calOpen) {
