@@ -4624,10 +4624,12 @@ function renderStockRank() {
 }
 
 /* ================= 해외추정 (kospilab.com 참고용) ================= */
-const KOSPI_EST_SRC = "https://kospilab.com/";
+/* kospilab.com/api/prices 실시간 JSON을 auth.oioeh.com/proxy로 받아 쓴다 (s-maxage=5 · 가벼운 응답 → 20초마다 갱신) */
+const KOSPI_EST_API = "https://kospilab.com/api/prices";
 const KOSPI_EST_HOME = "https://kospilab.com/#dashboard";
-const KOSPI_EST_TTL_MS = 60000;
-let kestData = null;      // { fx, stocks, fetchedAt }
+const KOSPI_EST_TTL_MS = 20000;
+const EST_NAVER_TTL_MS = 60000;
+let kestData = null;      // { fx, stocks, ts, fetchedAt }
 let kestError = "";
 /* r.jina.ai는 같은 주소의 응답을 캐시해 옛 값을 돌려준다(예: 삼성전자 168,955) → 매번 다른 쿼리로 캐시를 피한다 */
 function bustProxyCache(u) {
@@ -4648,60 +4650,54 @@ function fmtKstTime(ts) {
   }
 }
 
-/* kospilab.commarkdown(미리보기 프록시)에서 환율·종목 추정가 블록을 읽는다 */
-function parseKospiEstMarkdown(text) {
-  const out = { fx: null, stocks: [] };
-  if (!text) return out;
-  const norm = String(text).replace(/\r/g, "");
-  const fm = norm.match(/USD\s*\/\s*KRW\s*₩\s*([\d,]+(?:\.\d+)?)(?:\s+(-?[\d,.]+))?/);
-  if (fm) out.fx = { usdKrw: Number(fm[1].replace(/,/g, "")), change: fm[2] != null ? Number(fm[2].replace(/,/g, "")) : null };
-  const lines = norm.split("\n").map((l) => l.trim());
-  let cur = null;
-  let pendingCode = "";
-  for (let i = 0; i < lines.length; i++) {
-    const ln = lines[i];
-    if (!ln) continue;
-    const linkM = ln.match(/kospilab\.com\/stocks\/kr\/(\d{6})/);
-    if (linkM) { pendingCode = linkM[1]; continue; }
-    const h = ln.match(/^###\s+(.+)$/);
-    if (h) {
-      if (cur) out.stocks.push(cur);
-      cur = { name: h[1].trim(), code: pendingCode, krw: null, usd: null, pct: null, diffKrw: null, dir: 0, basis: "", isEst: false };
-      pendingCode = "";
-      continue;
-    }
-    if (!cur) continue;
-    if (ln.indexOf("해외 실시간 추정가") >= 0) { cur.isEst = true; continue; }
-    if (cur.krw == null) {
-      const m = ln.match(/^₩\s*([\d,]+)\s*원$/);
-      if (m) { cur.krw = Number(m[1].replace(/,/g, "")); continue; }
-    }
-    if (cur.usd == null) {
-      const m = ln.match(/^≈\s*\$([\d,.]+)\s*USD$/);
-      if (m) { cur.usd = Number(m[1].replace(/,/g, "")); continue; }
-    }
-    if (cur.pct == null && ln.indexOf("종가 대비") >= 0) {
-      const bm = ln.match(/^(\d{1,2}\/\d{1,2})\s*종가 대비/);
-      if (bm) cur.basis = bm[1];
-      const cm = ln.match(/([▲▼])\s*([\d,]+)\s*원\s*\|\s*([+-]?[\d.]+)\s*%/);
-      if (cm) {
-        cur.dir = cm[1] === "▲" ? 1 : -1;
-        cur.diffKrw = Number(cm[2].replace(/,/g, ""));
-        cur.pct = Number(cm[3]);
-      } else {
-        const zm = ln.match(/([\d,]+)\s*원\s*\|\s*([+-]?[\d.]+)\s*%/);
-        if (zm) { cur.dir = 0; cur.diffKrw = 0; cur.pct = Number(zm[2]); }
-      }
-    }
+/* kospilab.com/api/prices JSON을 화면용 { fx, stocks, ts } 로 옮긴다.
+   kospilab 화면과 같은 값이 되도록 원화 추정가는 반올림한 원 단위, 종가 대비 등락률은 % 로 바꾼다. */
+function parseKospiEstJson(data) {
+  const out = { fx: null, stocks: [], ts: null };
+  if (!data || typeof data !== "object") return out;
+  if (typeof data.ts === "number" && isFinite(data.ts)) out.ts = data.ts;
+  const f = data.fx;
+  if (f && isFinite(Number(f.usdKrw)) && Number(f.usdKrw) > 0) {
+    out.fx = {
+      usdKrw: Number(f.usdKrw),
+      change: (f.usdKrwChange != null && isFinite(Number(f.usdKrwChange))) ? Number(f.usdKrwChange) : null
+    };
   }
-  if (cur) out.stocks.push(cur);
-  out.stocks = out.stocks.filter((s) => s.isEst && s.krw != null && s.pct != null);
+  const basisOf = (eod) => {
+    const s = String(eod || "");
+    if (!/^\d{8}$/.test(s)) return "";
+    return `${Number(s.slice(4, 6))}/${Number(s.slice(6, 8))}`;
+  };
+  (Array.isArray(data.stocks) ? data.stocks : []).forEach((s) => {
+    if (!s || !s.meta || !s.computed) return;
+    const meta = s.meta, c = s.computed, kr = s.kr || {};
+    const name = String(meta.name || "").trim();
+    const priceKrw = Number(c.priceKrw);
+    const vsPct = Number(c.vsClosePct);
+    if (!name || !isFinite(priceKrw) || priceKrw <= 0 || !isFinite(vsPct)) return;
+    const pct = vsPct * 100;
+    const krw = Math.round(priceKrw);
+    let diffKrw = Number(c.vsCloseKrw);
+    if (!isFinite(diffKrw)) diffKrw = priceKrw - Number(kr.close);
+    const usd = Number(s.overseasUsd);
+    out.stocks.push({
+      name: name,
+      code: String(meta.krxTicker || ""),
+      krw: krw,
+      usd: isFinite(usd) ? usd : null,
+      pct: pct,
+      diffKrw: isFinite(diffKrw) ? Math.abs(Math.round(diffKrw)) : null,
+      dir: pct > 0 ? 1 : pct < 0 ? -1 : 0,
+      basis: basisOf(kr.eodDate),
+      isEst: true
+    });
+  });
   return out;
 }
 
 /* ---- 해외추정 종목 목록 (편집 가능 · localStorage tesla_est_list_v1) ---- */
 const EST_LIST_KEY = "tesla_est_list_v1";
-const EST_KOSPILAB_PRESETS = ["삼성전자", "SK하이닉스", "현대차", "삼성전기"];
+const EST_KOSPILAB_PRESETS = ["삼성전자", "SK하이닉스", "현대차", "삼성전기", "한미반도체", "NAVER", "LG전자"];
 const EST_DEFAULT_LIST = [
   { src: "kospilab", name: "삼성전자" },
   { src: "kospilab", name: "SK하이닉스" },
@@ -4787,7 +4783,7 @@ async function refreshEstNaver(force) {
   if (!force) {
     if (!decrypted || !watchOpen) return;
     if (stockTab !== "kospi_est") return;
-    if (estNaverAt && !estNaverErr && now - estNaverAt < KOSPI_EST_TTL_MS) return;
+    if (estNaverAt && !estNaverErr && now - estNaverAt < EST_NAVER_TTL_MS) return;
     if (now - estNaverTryAt < (estNaverAt ? 20000 : 15000)) return;
   }
   const items = estList.filter((x) => x.src === "naver");
@@ -4849,21 +4845,22 @@ async function refreshKospiEst(force) {
   kestLastTry = now;
   if (stockTab === "kospi_est") renderKospiEst(document.getElementById("stockRankBox"));
   try {
-    /* kospilab.com은 CORS 헤더가 없어 브라우저에서 직접 읽을 수 없음 → 이미 쓰고 있는 r.jina.ai 텍스트 프록시 사용 (60초에 1회 이하)
-       r.jina.ai 캐시에 옛 스냅샷이 남지 않도록 주소에 시각을 붙여 요청한다 */
+    /* kospilab.com은 CORS 헤더가 없어 브라우저에서 직접 읽을 수 없음 → auth.oioeh.com/proxy가 kospilab.com/api/prices 실시간 JSON을 그대로 중계
+       중간 캐시에 옛 값이 남지 않도록 주소에 시각을 붙이고 no-store로 요청한다 */
     const ctl = new AbortController();
-    const tid = setTimeout(() => ctl.abort(), 22000);
-    let text = "";
+    const tid = setTimeout(() => ctl.abort(), 15000);
+    let data = null;
     try {
-      const res = await fetch("https://r.jina.ai/" + bustProxyCache(KOSPI_EST_SRC), { signal: ctl.signal, cache: "no-store" });
+      const apiUrl = KOSPI_EST_API + "?_=" + Date.now();
+      const res = await fetch("https://auth.oioeh.com/proxy?url=" + encodeURIComponent(apiUrl), { signal: ctl.signal, cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
-      text = await res.text();
+      data = await res.json();
     } finally {
       clearTimeout(tid);
     }
-    const parsed = parseKospiEstMarkdown(text);
+    const parsed = parseKospiEstJson(data);
     if (!parsed.stocks.length) throw new Error("parse_empty");
-    kestData = { fx: parsed.fx, stocks: parsed.stocks, fetchedAt: Date.now() };
+    kestData = { fx: parsed.fx, stocks: parsed.stocks, ts: parsed.ts, fetchedAt: Date.now() };
     kestError = "";
   } catch (e) {
     kestError = (e && (e.name === "AbortError" ? "timeout" : e.message)) || "fetch_failed";
@@ -4950,7 +4947,7 @@ function renderEstNaverRow(it) {
     activeRatio = showOver ? overRatio : q.ratio;
     const rTxt = isFinite(q.ratio) ? ` (${signOf(q.ratio)}${Math.abs(q.ratio).toFixed(2)}%)` : "";
     const fx = estUsdKrwRate();
-    const fxTxt = fx ? Number(fx).toLocaleString("ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : "";
+    const fxTxt = fx ? Math.round(Number(fx)).toLocaleString("ko-KR") : "";
     const krw = fx ? ` · ≈ ₩${Math.round(activePrice * fx).toLocaleString("ko-KR")} (환율 ₩${fxTxt})` : "";
     sub = `정규 $${q.price.toFixed(2)}${rTxt}${krw}`;
     priceTxt = "$" + activePrice.toFixed(2);
@@ -4996,7 +4993,8 @@ function renderKospiEst(box) {
       else if (fx.change < 0) ch = ` <span class="down">▼ ${Math.abs(fx.change).toFixed(2)}원</span>`;
       else ch = ` <span class="flat">0.00원</span>`;
     }
-    const fxNum = Number(fx.usdKrw).toLocaleString("ko-KR", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    /* kospilab 화면처럼 원 단위로 반올림해 표시 (환산에는 정확한 fx.usdKrw 사용) */
+    const fxNum = Math.round(Number(fx.usdKrw)).toLocaleString("ko-KR");
     fxHtml = `USD/KRW <strong>₩${fxNum}</strong>${ch}`;
   }
   const statusTxt = kestFetching
@@ -5100,7 +5098,7 @@ function renderEstEditBox() {
   const chipHtml = chips.length
     ? `<div class="kest-presets"><span class="kest-presets-lbl">kospilab 추정가 빠른 추가</span>` +
         chips.map((nm) => `<button type="button" class="kest-chip" data-est-preset="${escapeHtml(nm)}">+ ${escapeHtml(nm)}</button>`).join("") + `</div>`
-    : `<div class="kest-presets"><span class="kest-presets-lbl">kospilab 추정가 종목 4개 모두 추가됨</span></div>`;
+    : `<div class="kest-presets"><span class="kest-presets-lbl">kospilab 추정가 종목 ${EST_KOSPILAB_PRESETS.length}개 모두 추가됨</span></div>`;
   box.innerHTML =
     `<div class="kest-edit">` +
       `<div class="kest-addrow">` +
