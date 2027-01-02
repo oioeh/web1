@@ -913,7 +913,7 @@
     if (!ttsAudio) {
       ttsAudio = new Audio();
       ttsAudio.preload = "auto";
-      ttsAudio.addEventListener("ended", () => { ttsPlaying = false; ttsSetBtn("idle"); try { ttsAudio.currentTime = 0; } catch (_) {} });
+      ttsAudio.addEventListener("ended", () => { if (!ttsPlaying) return; ttsPlaying = false; ttsSetBtn("idle"); try { ttsAudio.currentTime = 0; } catch (_) {} });
     }
     return ttsAudio;
   }
