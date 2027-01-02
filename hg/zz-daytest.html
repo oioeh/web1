@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>hg preview frames</title>
+<title>hg day edit preview frames</title>
 <style>
   body { margin: 0; background: #333; display: flex; gap: 10px; align-items: flex-start; font-family: sans-serif; }
   .fw { background: #333; }
@@ -16,8 +16,9 @@
   localStorage.setItem("hg_star_days_v1", JSON.stringify({"2027-01-01":1}));
   localStorage.setItem("hg_time_log_v1", JSON.stringify({"2027-01-01":640}));
   localStorage.setItem("hg_gift_claimed_v1", "0");
+  localStorage.removeItem("hg_books_v1");
   var q = Date.now();
-  document.getElementById("f390").src = "/hg/?seed=390&t=" + q;
-  document.getElementById("f360").src = "/hg/?seed=360&t=" + q;
+  document.getElementById("f390").src = "/hg/?frame=390a&t=" + q;
+  document.getElementById("f360").src = "/hg/?frame=360a&t=" + q;
 })();
 </script>
