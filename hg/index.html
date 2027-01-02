@@ -81,6 +81,42 @@
   }
   .stamp-pill b { font-size: 15px; }
 
+  /* ---------- ⏱ 독서 타이머 ---------- */
+  .timer-card {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-width: 0; background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 11px 13px; margin-bottom: 12px;
+    box-shadow: 0 3px 12px rgba(42,36,29,0.05);
+  }
+  .timer-info { flex: 1 1 auto; min-width: 0; }
+  .timer-label { font-size: 12.5px; font-weight: 800; color: var(--muted); line-height: 1.3; }
+  .timer-time {
+    margin-top: 1px; font-size: 25px; font-weight: 800; line-height: 1.15; color: var(--text);
+    letter-spacing: 0.3px; font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .timer-card.running .timer-time { color: #c96a10; }
+  .timer-btn {
+    flex: none; min-height: 46px; border-radius: 14px; padding: 8px 14px;
+    border: 1.5px solid rgba(31,138,85,0.35); background: #e6f7ee; color: #1f8a55;
+    font-family: inherit; font-size: 15.5px; font-weight: 800; line-height: 1.25; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    white-space: nowrap; word-break: keep-all;
+  }
+  .timer-btn:active { transform: scale(0.97); }
+  .timer-btn.running { border-color: rgba(224,124,18,0.5); background: #fff1dc; color: #c2570a; }
+  .timer-btn.running::after {
+    content: ""; width: 9px; height: 9px; border-radius: 50%; background: #f08c1a; flex: none;
+    animation: timerPulse 1s ease-in-out infinite;
+  }
+  @keyframes timerPulse { 0%,100% { opacity: 0.35; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.15); } }
+  @media (max-width: 400px) {
+    .timer-card { padding: 10px 11px; gap: 8px; }
+    .timer-label { font-size: 11.5px; }
+    .timer-time { font-size: 22px; }
+    .timer-btn { font-size: 14px; padding: 8px 11px; }
+  }
+
   /* ---------- generator card ---------- */
   .gen-card {
     width: 100%; min-width: 0; overflow: hidden;
@@ -307,6 +343,8 @@
   }
   .today-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; font-size: 13px; font-weight: 800; color: var(--text); }
   .today-row b { color: var(--accent); font-size: 14px; }
+  .today-time-row { margin-top: 4px; }
+  .today-time-row b { color: var(--gold); }
   .today-bar { height: 10px; border-radius: 999px; background: var(--card-2); overflow: hidden; margin: 7px 0 6px; }
   .today-bar span { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #ffcf5c, var(--gold)); transition: width 0.3s ease; }
   .today-note { font-size: 12.5px; font-weight: 700; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; }
@@ -470,7 +508,7 @@
   .cal-dow.sun { color: var(--pink); }
   .cal-dow.sat { color: var(--sky); }
   .cal-cell {
-    min-width: 0; min-height: 64px; border: 1.5px solid transparent; border-radius: 10px; background: var(--bg);
+    min-width: 0; min-height: 70px; border: 1.5px solid transparent; border-radius: 10px; background: var(--bg);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 1px; line-height: 1;
     overflow: hidden;
   }
@@ -481,16 +519,19 @@
   .cal-mark { font-size: 12px; font-weight: 800; white-space: nowrap; line-height: 1.1; }
   .cal-mark.read { color: var(--sky); }
   .cal-mark.star { font-size: 17px; line-height: 1; }
+  .cal-mark.time { font-size: 11px; font-weight: 800; color: #1f8a55; letter-spacing: -0.2px; line-height: 1.1; }
   @media (max-width: 400px) {
     .cal-dow { font-size: 12.5px; }
+    .cal-mark.time { font-size: 10px; letter-spacing: -0.3px; }
   }
   @media (min-width: 520px) {
     .cal-grid { gap: 6px; }
     .cal-dow { font-size: 15px; }
-    .cal-cell { min-height: 88px; gap: 3px; border-radius: 12px; }
+    .cal-cell { min-height: 96px; gap: 3px; border-radius: 12px; }
     .cal-day { font-size: 18px; }
     .cal-mark { font-size: 15px; }
     .cal-mark.star { font-size: 23px; }
+    .cal-mark.time { font-size: 13.5px; }
   }
   .cal-cell.today { border-color: var(--accent); background: var(--accent-soft); }
   .cal-cell.today .cal-day { color: var(--accent); }
@@ -537,6 +578,14 @@
     </div>
     <div class="stamp-pill" id="stampPill" role="button" tabindex="0" title="별 도장 달력 보기">⭐ 별 도장 <b id="stampCount">0</b>/10개</div>
   </header>
+
+  <section class="timer-card" id="timerCard" aria-label="독서 타이머">
+    <div class="timer-info">
+      <div class="timer-label">⏱ 오늘 독서 시간</div>
+      <div class="timer-time" id="timerTime">0분 00초</div>
+    </div>
+    <button type="button" class="timer-btn" id="timerBtn" aria-pressed="false"><span id="timerBtnInner">▶ 독서 시작</span></button>
+  </section>
 
   <section class="gen-card" id="genCard">
     <div class="gen-head">
@@ -611,6 +660,7 @@
 
     <div class="today-box">
       <div class="today-row"><span>오늘 읽은 이야기</span><b id="todayReadTxt">0 / 5개</b></div>
+      <div class="today-row today-time-row"><span>⏱ 오늘 독서 시간</span><b id="todayTimeTxt">0분</b></div>
       <div class="today-bar"><span id="todayBarFill"></span></div>
       <div class="today-note" id="todayNote">조금만 더 읽으면 오늘의 ⭐ 별 도장!</div>
     </div>
@@ -758,6 +808,7 @@
   const STARDAYS_KEY = "hg_star_days_v1"; // { "YYYY-MM-DD": 1 } — 하루 5개 이상 읽으면 별 도장 1개 (하루 최대 1개)
   const GIFT_KEY = "hg_gift_claimed_v1";   // 선물로 받은 별 도장 수(다음 10개를 새로 모음)
   const SIZE_KEY = "hg_story_size_v2";
+  const TIME_KEY = "hg_time_log_v1";      // { "YYYY-MM-DD": 그날 읽은 시간(초) }
   const DAY_GOAL = 5;
   const STAR_GOAL = 10;
   const MOODS = ["재밌는", "모험", "따뜻한", "웃긴"];
@@ -819,6 +870,11 @@
   const todayReadTxt = $("todayReadTxt");
   const todayBarFill = $("todayBarFill");
   const todayNote = $("todayNote");
+  const todayTimeTxt = $("todayTimeTxt");
+  const timerCard = $("timerCard");
+  const timerTimeEl = $("timerTime");
+  const timerBtn = $("timerBtn");
+  const timerBtnInner = $("timerBtnInner");
   const giftCountEl = $("giftCount");
   const giftSlotsEl = $("giftSlots");
   const giftDoneEl = $("giftDone");
@@ -838,6 +894,14 @@
   let books = [];
   let readLog = {};
   let starDays = {};
+  let timeLog = {};
+  let timerRunning = false;
+  let timerLastAt = 0;
+  let timerLastSave = 0;
+  let timerTick = null;
+  let timerMsRemain = {};
+  let timerRenderDay = "";
+  let timerCalMark = "";
   let giftClaimed = 0;
   let calView = { y: 0, m: 0 };
   let giftArmTimer = null;
@@ -1464,6 +1528,105 @@
     return books.find((b) => b.id === currentId) || null;
   }
 
+  /* ---------------- ⏱ 독서 타이머 (하루 단위 누적 · KST 자정 넘김 안전) ---------------- */
+  const KST_OFFSET_MS = 9 * 3600 * 1000;
+  const DAY_MS = 24 * 3600 * 1000;
+  function kstNextMidnightMs(ms) {
+    return (Math.floor((ms + KST_OFFSET_MS) / DAY_MS) + 1) * DAY_MS - KST_OFFSET_MS;
+  }
+  function cleanTimeMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+    Object.keys(raw).forEach((k) => {
+      const n = Math.floor(Number(raw[k]));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && n > 0) out[k] = n;
+    });
+    return out;
+  }
+  function fmtMinSec(totalSec) {
+    const s = Math.max(0, Math.floor(totalSec));
+    return `${Math.floor(s / 60)}분 ${String(s % 60).padStart(2, "0")}초`;
+  }
+  function fmtTodayTimeText(sec, running) {
+    const s = Math.max(0, Math.floor(sec));
+    if (running) return fmtMinSec(s);
+    if (s <= 0) return "0분";
+    if (s < 60) return "1분 미만";
+    return `${Math.floor(s / 60)}분`;
+  }
+  function timeCellLabel(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return s >= 60 ? `${Math.floor(s / 60)}분` : "";
+  }
+  function timerAddElapsedMs(key, ms) {
+    if (!(ms > 0)) return;
+    const total = (timerMsRemain[key] || 0) + ms;
+    const whole = Math.floor(total / 1000);
+    timerMsRemain[key] = total - whole * 1000;
+    if (whole > 0) timeLog[key] = (timeLog[key] || 0) + whole;
+  }
+  function timerFlush() {
+    if (!timerRunning) return;
+    const now = Date.now();
+    let remain = now - timerLastAt;
+    timerLastAt = now;
+    if (!(remain > 0)) return;
+    if (remain > DAY_MS) remain = DAY_MS;
+    let cursor = now - remain;
+    let guard = 0;
+    while (remain > 0 && guard++ < 4) {
+      const boundary = kstNextMidnightMs(cursor);
+      const take = Math.min(remain, Math.max(1, boundary - cursor));
+      timerAddElapsedMs(kstTodayStr(new Date(cursor)), take);
+      cursor += take;
+      remain -= take;
+    }
+  }
+  function timerSaveNow() { writeStore(TIME_KEY, timeLog); }
+  function updateTimerDisplay() {
+    const today = kstTodayStr();
+    const dayChanged = !!timerRenderDay && timerRenderDay !== today;
+    timerRenderDay = today;
+    const sec = timeLog[today] || 0;
+    if (timerTimeEl) { const t = fmtMinSec(sec); if (timerTimeEl.textContent !== t) timerTimeEl.textContent = t; }
+    if (timerCard) timerCard.classList.toggle("running", timerRunning);
+    if (timerBtn) {
+      timerBtn.classList.toggle("running", timerRunning);
+      timerBtn.setAttribute("aria-pressed", timerRunning ? "true" : "false");
+    }
+    if (timerBtnInner) { const b = timerRunning ? "⏸ 잠깐 멈춤" : "▶ 독서 시작"; if (timerBtnInner.textContent !== b) timerBtnInner.textContent = b; }
+    if (todayTimeTxt) { const tt = fmtTodayTimeText(sec, timerRunning); if (todayTimeTxt.textContent !== tt) todayTimeTxt.textContent = tt; }
+    const mark = timeCellLabel(sec);
+    if (dayChanged || (mark !== timerCalMark && typeof renderStarCal === "function")) renderStarCal();
+  }
+  function timerTickFn() {
+    timerFlush();
+    const now = Date.now();
+    if (now - timerLastSave >= 5000) { timerLastSave = now; timerSaveNow(); }
+    updateTimerDisplay();
+  }
+  function timerStart() {
+    if (timerRunning) return;
+    timerRunning = true;
+    timerLastAt = Date.now();
+    timerLastSave = timerLastAt;
+    timerRenderDay = kstTodayStr();
+    if (timerTick) clearInterval(timerTick);
+    timerTick = setInterval(timerTickFn, 250);
+    updateTimerDisplay();
+    renderStarCal();
+  }
+  function timerStop() {
+    if (!timerRunning) return;
+    timerFlush();
+    timerRunning = false;
+    if (timerTick) { clearInterval(timerTick); timerTick = null; }
+    timerSaveNow();
+    updateTimerDisplay();
+    renderStarCal();
+  }
+  function timerToggle() { if (timerRunning) timerStop(); else timerStart(); }
+
   /* ---------------- 읽기 기록 · 별 도장 · 선물 · 달력 ---------------- */
   function totalReads() {
     let n = 0;
@@ -1572,15 +1735,19 @@
     const prefix = `${y}-${mm}-`;
     if (calMonthEl) calMonthEl.textContent = `${y}년 ${m}월`;
 
-    let monthStars = 0, monthReads = 0;
+    let monthStars = 0, monthReads = 0, monthSeconds = 0;
     Object.keys(readLog).forEach((k) => { if (k.indexOf(prefix) === 0) monthReads += readLog[k]; });
     Object.keys(starDays).forEach((k) => { if (k.indexOf(prefix) === 0 && starDays[k]) monthStars += 1; });
-    if (calCountEl) calCountEl.textContent = `${today.slice(0, 7) === `${y}-${mm}` ? "이번 달" : `${m}월`} ⭐ ${monthStars}개 · 📖 ${monthReads}개`;
+    Object.keys(timeLog).forEach((k) => { if (k.indexOf(prefix) === 0) monthSeconds += Math.max(0, Math.floor(Number(timeLog[k]) || 0)); });
+    if (calCountEl) calCountEl.textContent = `${today.slice(0, 7) === `${y}-${mm}` ? "이번 달" : `${m}월`} ⭐ ${monthStars}개 · 📖 ${monthReads}개 · ⏱ ${Math.round(monthSeconds / 60)}분`;
 
     /* 오늘 읽기 진행 */
     const todayCount = readLog[today] || 0;
     const gotTodayStar = !!starDays[today];
     if (todayReadTxt) todayReadTxt.textContent = `${todayCount} / ${DAY_GOAL}개`;
+    if (todayTimeTxt) todayTimeTxt.textContent = fmtTodayTimeText(timeLog[today] || 0, timerRunning);
+    timerCalMark = timeCellLabel(timeLog[today] || 0);
+    timerRenderDay = today;
     if (todayBarFill) todayBarFill.style.width = `${Math.min(100, Math.round((todayCount / DAY_GOAL) * 100))}%`;
     if (todayNote) {
       todayNote.className = "today-note" + (gotTodayStar ? " done" : "");
@@ -1618,10 +1785,11 @@
       const key = `${prefix}${String(d).padStart(2, "0")}`;
       const cnt = readLog[key] || 0;
       const st = !!starDays[key];
+      const tmin = Math.floor(Math.max(0, Math.floor(Number(timeLog[key]) || 0)) / 60);
       const dow = (first + d - 1) % 7;
       const cls = ["cal-cell", dow === 0 ? "sun" : dow === 6 ? "sat" : "", key === today ? "today" : "", st ? "has-star" : ""].filter(Boolean).join(" ");
-      const marks = (st ? `<span class="cal-mark star" aria-label="별 도장">⭐</span>` : "") + (cnt ? `<span class="cal-mark read" aria-label="읽은 이야기 ${cnt}개">📖${cnt}</span>` : "");
-      html += `<div class="${cls}" aria-label="${m}월 ${d}일${cnt ? `, 읽은 이야기 ${cnt}개` : ""}${st ? ", 별 도장" : ""}"><span class="cal-day">${d}</span>${marks}</div>`;
+      const marks = (st ? `<span class="cal-mark star" aria-label="별 도장">⭐</span>` : "") + (cnt ? `<span class="cal-mark read" aria-label="읽은 이야기 ${cnt}개">📖${cnt}</span>` : "") + (tmin >= 1 ? `<span class="cal-mark time" aria-label="독서 시간 ${tmin}분">⏱ ${tmin}분</span>` : "");
+      html += `<div class="${cls}" aria-label="${m}월 ${d}일${cnt ? `, 읽은 이야기 ${cnt}개` : ""}${st ? ", 별 도장" : ""}${tmin >= 1 ? `, 독서 시간 ${tmin}분` : ""}"><span class="cal-day">${d}</span>${marks}</div>`;
     }
     const rem = (7 - ((first + dim) % 7)) % 7;
     for (let i = 0; i < rem; i++) html += `<div class="cal-cell empty" aria-hidden="true"></div>`;
@@ -1843,12 +2011,21 @@
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stopSpeak();
+    if (document.hidden) {
+      stopSpeak();
+      if (timerRunning) { timerFlush(); timerSaveNow(); }
+    } else {
+      updateTimerDisplay();
+    }
   });
+  window.addEventListener("pagehide", () => { if (timerRunning) { timerFlush(); timerSaveNow(); } });
+  window.addEventListener("beforeunload", () => { if (timerRunning) { timerFlush(); timerSaveNow(); } });
+  if (timerBtn) timerBtn.addEventListener("click", timerToggle);
 
   /* ---------------- init ---------------- */
   books = loadBooks();
   loadProgress();
+  timeLog = cleanTimeMap(readStore(TIME_KEY, null));
   initCalView();
   const savedSize = Number(readStore(SIZE_KEY, SIZE_DEFAULT));
   fontSize = Number.isFinite(savedSize) ? Math.min(SIZE_MAX, Math.max(SIZE_MIN, savedSize)) : SIZE_DEFAULT;
@@ -1856,6 +2033,7 @@
   applyFontSize();
   renderStampCount();
   renderStarCal();
+  updateTimerDisplay();
   micSetMode("idle");
   renderKeywordPills();
   renderQuickChips();
