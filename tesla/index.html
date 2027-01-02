@@ -4695,6 +4695,189 @@ function parseKospiEstJson(data) {
   return out;
 }
 
+/* ---- kospilab 미국주식 실시간 추정가 (kospilab.com/stocks/us/{티커} SSR HTML) ----
+   kospilab /api/prices JSON에는 국내 종목만 있어서, 미국 종목은 상세 페이지의 Next.js SSR payload
+   (initialQuote.closedEstimate)를 읽는다. closedEstimate가 있을 때만 'kospilab 해외 실시간 추정가'로 보여 주고,
+   없거나(null·페이지 없음·요청 실패)면 네이버 금융 정규 시세 줄로 넘어간다. */
+const EST_US_KEST_TTL_MS = KOSPI_EST_TTL_MS;
+let estUsKestMap = {};    // { TQQQ: { quote, closedEstimate, fetchedAt, err } }
+let estUsKestErr = "";
+let estUsKestAt = 0;
+let estUsKestTryAt = 0;
+let estUsKestFetching = false;
+
+function estUsTickerOf(it) {
+  const c = String((it && (it.code || it.reutersCode)) || "").trim();
+  if (!c) return "";
+  return c.replace(/\.(O|N|Q|K|A|P)$/i, "");
+}
+
+/* self.__next_f.push([1,"..."]) 스크립트 조각을 이어 붙여 Next.js flight 문자열을 만든다 */
+function kospilabUsFlightText(html) {
+  let out = "";
+  const re = /self\.__next_f\.push\((\[[\s\S]*?\])\)<\/script>/g;
+  let m;
+  while ((m = re.exec(html))) {
+    try {
+      const arr = JSON.parse(m[1]);
+      if (arr && typeof arr[1] === "string") out += arr[1];
+    } catch (_) {}
+  }
+  return out;
+}
+
+/* text에서 "key":{...} 객체를 문자열·중괄호 짝을 지키며 잘라 JSON.parse */
+function extractJsonObjectAfter(text, key) {
+  const k = text.indexOf('"' + key + '"');
+  if (k < 0) return null;
+  const colon = text.indexOf(":", k + key.length + 2);
+  if (colon < 0) return null;
+  let p = colon + 1;
+  while (p < text.length && /\s/.test(text[p])) p++;
+  if (text[p] !== "{") return null;
+  const start = p;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') { inStr = true; continue; }
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(text.slice(start, i + 1)); } catch (_) { return null; }
+      }
+    }
+  }
+  return null;
+}
+
+function parseKospilabUsHtml(html) {
+  if (!html) return null;
+  const flight = kospilabUsFlightText(html);
+  if (!flight || flight.indexOf("initialQuote") < 0) return null;
+  const iq = extractJsonObjectAfter(flight, "initialQuote");
+  if (!iq) return null;
+  const item = (Array.isArray(iq.items) && iq.items[0]) || null;
+  if (!item) return null;
+  const numOrNull = (v) => (v != null && v !== "" && isFinite(Number(v))) ? Number(v) : null;
+  const priceUsd = numOrNull(item.priceUsd);
+  const ceRaw = item.closedEstimate;
+  let ce = null;
+  if (ceRaw && typeof ceRaw === "object") {
+    const px = numOrNull(ceRaw.priceUsd);
+    if (px != null && px > 0) {
+      ce = {
+        priceUsd: px,
+        changeUsd: numOrNull(ceRaw.changeUsd),
+        changePct: numOrNull(ceRaw.changePct),
+        asOf: numOrNull(ceRaw.asOf),
+        validUntil: numOrNull(ceRaw.validUntil)
+      };
+    }
+  }
+  if (ce == null && priceUsd == null) return null;
+  return {
+    ticker: String(item.ticker || ""),
+    stockName: String(item.stockName || item.name || ""),
+    priceUsd: priceUsd,
+    priceKrw: numOrNull(item.priceKrw),
+    changeUsd: numOrNull(item.changeUsd),
+    changePct: numOrNull(item.changePct),
+    marketStatus: String(item.marketStatus || ""),
+    lastTradeAt: numOrNull(item.lastTradeAt),
+    tradingVolume: numOrNull(item.tradingVolume),
+    tradingValueLabel: String(item.tradingValueLabel || ""),
+    closedEstimate: ce
+  };
+}
+
+async function fetchKospilabUsQuote(ticker) {
+  const ctl = new AbortController();
+  const tid = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const pageUrl = "https://kospilab.com/stocks/us/" + encodeURIComponent(ticker) + "?_=" + Date.now();
+    const res = await fetch("https://auth.oioeh.com/proxy?url=" + encodeURIComponent(pageUrl), { signal: ctl.signal, cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const html = await res.text();
+    return parseKospilabUsHtml(html);
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+/* 미국 종목은 kospilab에 부담을 주지 않도록 한 종목씩 차례로 요청한다 (TTL 20초) */
+async function refreshEstUsKest(force) {
+  if (estUsKestFetching) return;
+  const now = Date.now();
+  const tickers = [];
+  estList.forEach((it) => {
+    if (it.src !== "naver" || it.nation !== "USA" || it.isIndex) return;
+    const t = estUsTickerOf(it);
+    if (t && tickers.indexOf(t) < 0) tickers.push(t);
+  });
+  if (!force) {
+    if (!decrypted || !watchOpen) return;
+    if (stockTab !== "kospi_est") return;
+    if (estUsKestAt && !estUsKestErr && now - estUsKestAt < EST_US_KEST_TTL_MS) return;
+    if (now - estUsKestTryAt < 20000) return;
+  }
+  if (!tickers.length) {
+    estUsKestMap = {}; estUsKestErr = ""; estUsKestAt = now;
+    return;
+  }
+  estUsKestFetching = true;
+  estUsKestTryAt = now;
+  let hadErr = false;
+  try {
+    for (let i = 0; i < tickers.length; i++) {
+      const t = tickers[i];
+      try {
+        const q = await fetchKospilabUsQuote(t);
+        estUsKestMap[t] = { quote: q, closedEstimate: q ? q.closedEstimate : null, fetchedAt: Date.now(), err: "" };
+      } catch (e) {
+        hadErr = true;
+        estUsKestMap[t] = { quote: null, closedEstimate: null, fetchedAt: 0, err: (e && (e.name === "AbortError" ? "timeout" : e.message)) || "fetch_failed" };
+      }
+      if (i < tickers.length - 1) await new Promise((r) => setTimeout(r, 120));
+    }
+    estUsKestErr = hadErr ? "partial" : "";
+    estUsKestAt = Date.now();
+  } finally {
+    estUsKestFetching = false;
+    if (stockTab === "kospi_est") renderKospiEst(document.getElementById("stockRankBox"));
+  }
+}
+
+function estUsKestQuoteOf(it) {
+  if (!it || it.src !== "naver" || it.nation !== "USA" || it.isIndex) return null;
+  const t = estUsTickerOf(it);
+  const e = t && estUsKestMap[t];
+  if (!e || e.err || !e.closedEstimate) return null;
+  const ce = e.closedEstimate;
+  if (!isFinite(ce.priceUsd) || ce.priceUsd <= 0) return null;
+  return e;
+}
+
+/* 미국 정규장 종가 날짜(미국 거래일, 예: 12/31) */
+function fmtEstUsBasisDate(ts) {
+  if (ts == null || !isFinite(Number(ts))) return "";
+  try {
+    const p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date(Number(ts))).forEach((x) => { p[x.type] = x.value; });
+    return `${p.month}/${p.day}`;
+  } catch (_) {
+    const d = new Date(Number(ts));
+    return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+  }
+}
+
 /* ---- 해외추정 종목 목록 (편집 가능 · localStorage tesla_est_list_v1) ---- */
 const EST_LIST_KEY = "tesla_est_list_v1";
 const EST_KOSPILAB_PRESETS = ["삼성전자", "SK하이닉스", "현대차", "삼성전기", "한미반도체", "NAVER", "LG전자"];
@@ -4833,6 +5016,7 @@ async function refreshEstNaver(force) {
 async function refreshKospiEst(force) {
   refreshEstIdx(force);
   refreshEstNaver(force);
+  refreshEstUsKest(force);
   if (kestFetching) return;
   const now = Date.now();
   if (!force) {
@@ -4904,6 +5088,38 @@ function renderEstKospilabRow(it, d) {
     ? `<a class="kest-row" href="https://kospilab.com/stocks/kr/${encodeURIComponent(s.code)}" target="_blank" rel="noopener noreferrer">${inner}</a>`
     : `<div class="kest-row">${inner}</div>`;
   return `<div class="kest-item">${rowMain}${del}</div>`;
+}
+
+function renderEstUsKestRow(it, e) {
+  const ce = e.closedEstimate;
+  const q = e.quote || {};
+  const del = estEditing ? `<button type="button" class="kest-del" data-est-del="${escapeHtml(estItemId(it))}" aria-label="${escapeHtml(it.name)} 삭제" title="삭제">×</button>` : "";
+  const dirNum = isFinite(ce.changePct) ? ce.changePct : (isFinite(ce.changeUsd) ? ce.changeUsd : 0);
+  const dirCls = dirNum > 0 ? "up" : dirNum < 0 ? "down" : "flat";
+  const arrow = dirNum > 0 ? "▲" : dirNum < 0 ? "▼" : "";
+  const pctTxt = isFinite(ce.changePct) ? `${arrow ? arrow + " " : ""}${Math.abs(ce.changePct).toFixed(2)}%` : "-";
+  const priceTxt = "$" + Number(ce.priceUsd).toFixed(2);
+  const fx = estUsdKrwRate();
+  const krwTxt = fx ? `≈ ₩${Math.round(Number(ce.priceUsd) * fx).toLocaleString("ko-KR")}원` : "";
+  const basisDate = fmtEstUsBasisDate(q.lastTradeAt);
+  const basis = basisDate ? `${basisDate} 종가 대비` : "전일 종가 대비";
+  const chParts = [];
+  if (isFinite(ce.changeUsd)) chParts.push(`${arrow ? arrow + " " : ""}$${Math.abs(ce.changeUsd).toFixed(2)}`);
+  if (isFinite(ce.changePct)) chParts.push(`${ce.changePct > 0 ? "+" : ce.changePct < 0 ? "-" : ""}${Math.abs(ce.changePct).toFixed(2)}%`);
+  const chTxt = chParts.length ? ` <span class="${dirCls}">${escapeHtml(chParts.join(" | "))}</span>` : "";
+  const sub1 = krwTxt ? `<div class="kest-sub">${escapeHtml(krwTxt)}</div>` : "";
+  const inner =
+    `<div class="kest-left">` +
+      `<div class="kest-name"><span class="kest-name-txt">${escapeHtml(it.name)}</span><span class="kest-badge">kospilab</span><span class="kest-badge">해외 실시간 추정가</span></div>` +
+      sub1 +
+      `<div class="kest-sub">${escapeHtml(basis)}${chTxt}</div>` +
+    `</div>` +
+    `<div class="kest-right">` +
+      `<div class="kest-pct ${dirCls}">${escapeHtml(pctTxt)}</div>` +
+      `<div class="kest-krw">${escapeHtml(priceTxt + " USD")}</div>` +
+    `</div>`;
+  const href = "https://kospilab.com/stocks/us/" + encodeURIComponent(estUsTickerOf(it));
+  return `<div class="kest-item"><a class="kest-row" href="${href}" target="_blank" rel="noopener noreferrer">${inner}</a>${del}</div>`;
 }
 
 function renderEstNaverRow(it) {
@@ -5030,7 +5246,9 @@ function renderKospiEst(box) {
     if (it.src === "kospilab") {
       if (d) rows.push(renderEstKospilabRow(it, d));
     } else {
-      rows.push(renderEstNaverRow(it));
+      const usKest = estUsKestQuoteOf(it);
+      if (usKest) rows.push(renderEstUsKestRow(it, usKest));
+      else rows.push(renderEstNaverRow(it));
     }
   });
   if (!estList.length) {
@@ -5038,8 +5256,10 @@ function renderKospiEst(box) {
   }
   const rowsHtml = rows.length ? `<div class="kest-rows">${rows.join("")}</div>` : "";
   const hasNaver = estList.some((it) => it.src === "naver");
+  const hasUsStock = estList.some((it) => it.src === "naver" && it.nation === "USA" && !it.isIndex);
   const foot = `<div class="kest-foot">추정가는 해외 시장 가격을 원/달러 환율로 환산한 참고용 값이며 공식 거래소 시세가 아니에요. 투자 판단의 책임은 본인에게 있습니다.` +
-    (hasNaver ? `<br>‘미국 시세’ · ‘국내 시세’ 배지가 붙은 종목은 네이버 금융 시세예요.` : "") + `</div>`;
+    (hasNaver ? `<br>‘미국 시세’ · ‘국내 시세’ 배지가 붙은 종목은 네이버 금융 시세예요.` : "") +
+    (hasUsStock ? `<br>‘kospilab 해외 실시간 추정가’ 배지가 붙은 미국 종목은 kospilab.com의 실시간 추정가예요.` : "") + `</div>`;
   box.innerHTML = head + meta + notice + rowsHtml + foot;
 
   const rf = document.getElementById("kestRefreshBtn");
@@ -5251,8 +5471,10 @@ function estAddItem(it) {
   renderKospiEst(document.getElementById("stockRankBox"));
   renderEstEditBox();
   estSetAddMsg(`✓ ${norm.name} 추가됨`);
-  if (norm.src === "naver") refreshEstNaver(true);
-  else if (!kestData) refreshKospiEst(true);
+  if (norm.src === "naver") {
+    refreshEstNaver(true);
+    if (norm.nation === "USA" && !norm.isIndex) refreshEstUsKest(true);
+  } else if (!kestData) refreshKospiEst(true);
   return true;
 }
 
