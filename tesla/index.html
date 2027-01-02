@@ -1644,6 +1644,40 @@
     color: var(--fg); border-radius: 7px; padding: 5px 9px; font-size: 11.5px; font-weight: 700;
     cursor: pointer; font-family: inherit; white-space: nowrap; flex-shrink: 0;
   }
+  /* ---------- 하단 플로팅 새로고침 (나이트 버튼 옆) ---------- */
+  #floatRefreshBtn {
+    position: fixed;
+    right: 86px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 9998;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(148,163,184,0.45);
+    background: rgba(255,255,255,0.92);
+    color: #111827;
+    font: 800 18px/1 -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard', sans-serif;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.18);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+    line-height: 1;
+  }
+  #floatRefreshBtn:active { transform: scale(0.94); }
+  #floatRefreshBtn[hidden] { display: none !important; }
+  :root[data-theme="dark"] #floatRefreshBtn {
+    background: rgba(20,26,34,0.92);
+    color: #f3f6fa;
+    border-color: rgba(148,163,184,0.35);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+  }
+  body.syn-viewer-open #floatRefreshBtn { display: none !important; }
+  @media print { #floatRefreshBtn { display: none !important; } }
 </style>
 </head>
 <body>
@@ -2171,6 +2205,8 @@
     </div>
   </div>
 </div>
+
+<button type="button" id="floatRefreshBtn" title="새로고침" aria-label="새로고침">↻</button>
 
 <script>
 /* ================= 공통 유틸 ================= */
@@ -8578,6 +8614,36 @@ document.addEventListener("visibilitychange", () => {
     backdrop.classList.add("show");
     loadChart();
   };
+})();
+
+/* ================= 하단 플로팅 새로고침 버튼 ================= */
+(function () {
+  const btn = document.getElementById("floatRefreshBtn");
+  if (!btn) return;
+  /* iframe 안(예: 미리보기 프레임)에서는 숨김 */
+  let inFrame = false;
+  try { inFrame = window.self !== window.top; } catch (_) { inFrame = true; }
+  if (inFrame) { btn.hidden = true; return; }
+  btn.addEventListener("click", () => { try { location.reload(); } catch (_) {} });
+  let watched = null;
+  function place() {
+    const tb = document.getElementById("oioehThemeBtn");
+    const fallback = "12px";
+    if (!tb) { if (btn.style.right !== fallback) btn.style.right = fallback; return; }
+    const r = tb.getBoundingClientRect();
+    if (!r.width) { if (btn.style.right !== fallback) btn.style.right = fallback; return; }
+    const px = Math.ceil(window.innerWidth - r.left + 6) + "px";
+    if (btn.style.right !== px) btn.style.right = px;
+    if (watched !== tb && window.MutationObserver) {
+      watched = tb;
+      try { new MutationObserver(place).observe(tb, { childList: true, characterData: true, subtree: true, attributes: true }); } catch (_) {}
+    }
+  }
+  place();
+  window.addEventListener("load", place);
+  window.addEventListener("resize", place);
+  document.addEventListener("DOMContentLoaded", place);
+  setInterval(place, 1000);
 })();
 </script>
 </body>
