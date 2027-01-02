@@ -8646,7 +8646,8 @@ document.addEventListener("visibilitychange", () => {
     if (!tb) { if (btn.style.right !== fallback) btn.style.right = fallback; return; }
     const r = tb.getBoundingClientRect();
     if (!r.width) { if (btn.style.right !== fallback) btn.style.right = fallback; return; }
-    const px = Math.ceil(window.innerWidth - r.left + 6) + "px";
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const px = Math.ceil(vw - r.left + 6) + "px";
     if (btn.style.right !== px) btn.style.right = px;
     if (watched !== tb && window.MutationObserver) {
       watched = tb;
