@@ -27,6 +27,11 @@
 
   applyTheme(getSavedTheme() || getSystemTheme());
 
+  /* 다른 페이지 안에 iframe으로 들어온 경우(예: 응태의 하루 > 리스트): 테마는 적용하되 버튼은 띄우지 않는다 */
+  var inFrame = false;
+  try { inFrame = window.self !== window.top; } catch (_) { inFrame = true; }
+  if (inFrame) return;
+
   function mountButton() {
     if (document.getElementById("oioehThemeBtn")) return;
     if (!document.getElementById("oioehThemeStyle")) {
