@@ -987,9 +987,11 @@
     { id: "long", label: "길게", sub: "A4 1장" }
   ];
   const TTS_MAX_CHARS = 2400;
-  const TTS_FIRST_MAX = 110;      // 첫 청크는 짧게 — 누르고 2~3초 안에 첫 소리가 나오도록
-  const TTS_CHUNK_MAX = 170;      // 두 번째 청크부터 최대 글자 수
-  const TTS_PARA_MIN = 80;        // 문단이 끝났을 때 이만큼 찼으면 거기서 청크를 끊는다
+  /* 2패스 청크: 첫 덩어리(80~110자)로 빨리 재생을 시작하고, 나머지는 한 번에(아주 길면 두 번에) 받아 이어 읽는다.
+     Gemini TTS 무료 한도가 모델당 하루 10회라 요청을 아껴 한 편에 최대 3번만 보낸다. */
+  const TTS_FIRST_MAX = 110;      // 첫 청크 최대 글자 수 — 누르고 3~4초 안에 첫 소리가 나오도록
+  const TTS_HEAD_MIN = 80;        // 첫 청크는 이만큼은 채워서 끊는다 (문단이 일찍 끝나도 다음 문단까지)
+  const TTS_LONG_TOTAL = 900;     // 이보다 긴 이야기는 남은 본문을 둘로 나눠 최대 3번 요청
   const TTS_CACHE_MAX = 48;       // 메모리에 붙들어 두는 청크(오브젝트 URL) 최대 개수
   const MIC_MAX_MS = 8000;
   const LIVE_IDLE_MS = 12000;   // 실시간 받아쓰기: 말이 끊긴 뒤 12초 지나면 자동 종료
@@ -1366,8 +1368,8 @@
     return t.trim().slice(0, TTS_MAX_CHARS);
   }
 
-  /* 이야기 본문을 문장 경계에서 잘라 청크로 묶는다. 첫 청크는 110자 이하로 짧게, 나머지는 170자 이하.
-     문단이 끝나는 곳을 우선 끊는 자리로 삼아 읽는 흐름이 자연스럽게 이어지게 한다. */
+  /* 이야기 본문을 '첫 청크 + 나머지' 두 덩어리(아주 길면 세 덩어리)로 나눈다.
+     첫 청크는 110자 이하로 짧게 잡고 문단이 끝나는 곳을 우선 끊는 자리로 삼는다. */
   function splitTtsSentences(block) {
     const out = [];
     const re = /[^.!?…]+(?:[.!?…]+["'”’)\]]*|$)/g;
@@ -1396,31 +1398,53 @@
   function splitTtsChunks(text) {
     const rawBlocks = String(text || "").split(/\n+/).map((b) => b.trim()).filter(Boolean);
     const blocks = rawBlocks.slice();
-    /* 첫 블록은 제목 — 제목만 따로 읽지 않도록 첫 문단과 붙여 청크를 만든다 */
+    /* 첫 블록은 제목 — 제목만 따로 읽지 않도록 첫 문단과 붙인다 */
     if (blocks.length >= 2) blocks.splice(0, 2, blocks[0] + " " + blocks[1]);
-    const chunks = [];
-    let cur = "";
-    function limit() { return chunks.length === 0 ? TTS_FIRST_MAX : TTS_CHUNK_MAX; }
-    function flush() { if (cur.trim()) chunks.push(cur.trim()); cur = ""; }
+
+    /* 문장 단위로 잘라 두고, 110자가 넘는 문장은 쉼표·자리에서 나눈다 */
+    const units = [];
     blocks.forEach((block) => {
       const sents = splitTtsSentences(block);
       sents.forEach((sent, si) => {
-        const isLast = si === sents.length - 1;
-        const pieces = sent.length > limit() ? splitLongSentence(sent, limit()) : [sent];
-        pieces.forEach((piece, pi) => {
-          const pieceIsLast = pi === pieces.length - 1;
-          if (cur && cur.length + 1 + piece.length > limit()) flush();
-          cur = cur ? cur + " " + piece : piece;
-          if (isLast && pieceIsLast) {
-            /* 첫 청크는 첫 문단이 끝나면 바로 끊고, 이후 청크는 충분히 찼을 때만 문단에서 끊는다 */
-            if (chunks.length === 0 || cur.length >= TTS_PARA_MIN) flush();
-          }
-        });
+        const paraEnd = si === sents.length - 1;
+        const pieces = sent.length > TTS_FIRST_MAX ? splitLongSentence(sent, TTS_FIRST_MAX) : [sent];
+        pieces.forEach((p, pi) => units.push({ text: p, paraEnd: paraEnd && pi === pieces.length - 1 }));
       });
-      if (cur && chunks.length === 0) flush();
     });
-    flush();
-    return chunks;
+    if (!units.length) return [];
+
+    /* 첫 청크: 110자 안에서 최대한 담고, 문단이 끝나고 80자 이상 찼으면 거기서 끊는다 */
+    const headUnits = [];
+    let headLen = 0;
+    let i = 0;
+    for (; i < units.length; i++) {
+      const u = units[i];
+      const add = (headUnits.length ? 1 : 0) + u.text.length;
+      if (headUnits.length && headLen + add > TTS_FIRST_MAX) break;
+      headUnits.push(u);
+      headLen += add;
+      if (u.paraEnd && headLen >= TTS_HEAD_MIN) { i++; break; }
+    }
+    const head = headUnits.map((u) => u.text).join(" ");
+    const restUnits = units.slice(i);
+    if (!restUnits.length) return [head];
+    const restText = restUnits.map((u) => u.text).join(" ");
+
+    /* 보통은 나머지 전체를 한 청크로. 900자가 넘는 긴 이야기만 나머지를 둘로 나눈다 */
+    if (String(text).length <= TTS_LONG_TOTAL || restUnits.length < 2) return [head, restText];
+    let acc = 0;
+    let bestIdx = restUnits.length - 2;
+    let bestScore = Infinity;
+    const target = restText.length / 2;
+    for (let j = 0; j < restUnits.length - 1; j++) {
+      acc += restUnits[j].text.length + (j ? 1 : 0);
+      let score = Math.abs(acc - target);
+      if (restUnits[j].paraEnd) score -= 80;   // 비슷하면 문단 경계에서 끊는다
+      if (score < bestScore) { bestScore = score; bestIdx = j; }
+    }
+    const mid = restUnits.slice(0, bestIdx + 1).map((u) => u.text).join(" ");
+    const tail = restUnits.slice(bestIdx + 1).map((u) => u.text).join(" ");
+    return [head, mid, tail];
   }
 
   function stopSpeak() {
@@ -1561,9 +1585,12 @@
     ttsPlaying = false;
     if (ttsAudio) { try { ttsAudio.pause(); } catch (_) {} }
     const busy = status === 429 || code === "rate-limited";
-    const note = idx > 0
-      ? (busy ? "AI 목소리가 잠시 바빠서 기기의 목소리로 이어서 읽어 줄게요." : "AI 목소리를 이어서 불러오지 못해 기기의 목소리로 마저 읽어 줄게요.")
-      : (busy ? "AI 목소리가 잠시 바빠서 기기의 목소리로 읽어 줄게요." : "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
+    const quotaOut = /429/.test(code) && !busy;   // 세 TTS 모델의 하루 한도를 모두 쓴 경우(worker 502 gemini-upstream-429)
+    const note = quotaOut
+      ? (idx > 0 ? "오늘 AI 목소리 한도를 다 써서 기기의 목소리로 이어서 읽어 줄게요." : "오늘 AI 목소리 한도를 다 써서 기기의 목소리로 읽어 줄게요.")
+      : idx > 0
+        ? (busy ? "AI 목소리가 잠시 바빠서 기기의 목소리로 이어서 읽어 줄게요." : "AI 목소리를 이어서 불러오지 못해 기기의 목소리로 마저 읽어 줄게요.")
+        : (busy ? "AI 목소리가 잠시 바빠서 기기의 목소리로 읽어 줄게요." : "AI 목소리를 불러오지 못해 기기의 목소리로 읽어 줄게요.");
     if (idx > 0) fallbackSpeak(null, note, run.chunks.slice(idx).join(" "));
     else fallbackSpeak(run.story, note, "");
   }
