@@ -10,6 +10,7 @@
 <script>
 (function(){
   try {
+    localStorage.removeItem("tesla_est_list_v1");
     localStorage.setItem("tesla_stock_tab", "kospi_est");
     var f = {};
     try { f = JSON.parse(localStorage.getItem("tesla_panel_folds_v1") || "{}"); } catch(_) {}
@@ -4865,7 +4866,7 @@ function renderEstNaverRow(it) {
     const showOver = overPrice > 0 && (overOpen || ms !== "OPEN");
     activePrice = showOver ? overPrice : q.price;
     activeRatio = showOver ? overRatio : q.ratio;
-    const rTxt = isFinite(q.ratio) ? ` (${q.ratio.toFixed(2)}%)` : "";
+    const rTxt = isFinite(q.ratio) ? ` (${signOf(q.ratio)}${Math.abs(q.ratio).toFixed(2)}%)` : "";
     const fx = estUsdKrwRate();
     const krw = fx ? ` · ≈ ₩${Math.round(activePrice * fx).toLocaleString("ko-KR")}` : "";
     sub = `정규 $${q.price.toFixed(2)}${rTxt}${krw}`;
