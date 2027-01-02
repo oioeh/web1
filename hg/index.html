@@ -1364,6 +1364,7 @@
     if (!selected.length) {
       autoTheme = fillRandomTheme();
       commitInput();
+      kwInput.value = autoTheme;   // 고른 주제를 만드는 동안에도 입력칸에 보이게 둔다
     }
     if (!selected.length) {
       showMsg("키워드를 1개 이상 넣어 주세요! 2개 이상 넣으면 더 재미있는 이야기가 돼요.", "warn");
@@ -1415,6 +1416,7 @@
     selected = [];
     renderKeywordPills();
     renderQuickChips();
+    if (autoTheme && kwInput.value === autoTheme) kwInput.value = "";
     showMsg("이야기를 만들었어요! 내 책장에도 저장했어요.", "ok");
     openStory(story.id, true);
   }
